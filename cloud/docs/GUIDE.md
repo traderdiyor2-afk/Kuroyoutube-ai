@@ -645,14 +645,14 @@ help with it.
 | `SUPABASE_URL` | yes | Supabase Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | Supabase service_role key |
 | `SUPABASE_STORAGE_BUCKET` | yes | `lumen-media` (public bucket) |
-| `GROQ_API_KEY` | yes | Google AI Studio key |
-| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | no | override the Groq models |
+| `GROQ_API_KEY` | yes | Groq API key from https://console.groq.com/keys |
+| `GROQ_MODEL`, `GROQ_FALLBACK_MODEL` | no | override the Groq models |
 | `PEXELS_API_KEY` | for stock video | Pexels key |
 | `POLLINATIONS_TOKEN` | no | raises the AI image rate limit |
 | `ELEVENLABS_API_KEY` | for ElevenLabs voices | ElevenLabs API key |
 | `WAN2GP_WORKER_SECRET` | for AI video | random; also a Colab secret for the Wan2GP worker |
 | `GITHUB_DISPATCH_TOKEN` | yes | GitHub fine-grained token |
-| `GITHUB_REPO_OWNER`, `GITHUB_REPO_NAME` | yes | `gyuv`, `youtube-ai-agent` |
+| `GITHUB_REPO_OWNER`, `GITHUB_REPO_NAME` | yes | this project's GitHub owner and repository name |
 | `RENDER_WEBHOOK_SECRET` | yes | random; also a GitHub secret |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | for YouTube | Google OAuth client |
 | `GOOGLE_REDIRECT_URI` | for YouTube | `https://<your address>/api/oauth/google/callback` |
