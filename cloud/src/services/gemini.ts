@@ -16,6 +16,14 @@ export type GeminiClient = {
   };
 };
 
+/** Gemini keys are retained only for the optional Gemini TTS voice provider. */
+export function geminiApiKeys(env: Record<string, string | undefined> = process.env): string[] {
+  const keys = [env.GEMINI_API_KEY, env.GEMINI_API_KEY_2, env.GEMINI_API_KEY_3, env.GEMINI_API_KEY_4, env.GEMINI_API_KEY_5]
+    .map((key) => key?.trim())
+    .filter((key): key is string => Boolean(key));
+  return [...new Set(keys)];
+}
+
 export function geminiModels(): string[] {
   return [...new Set([
     optionalEnv("GROQ_MODEL", "llama-3.3-70b-versatile"),
