@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { VideoFormat } from "@/generated/prisma/enums";
 import { generateGeminiJson, parseJsonText, sanitizeSchema, type GeminiClient } from "./gemini";
 
-/** Gemini picks the next video for a channel when the operator's topic backlog is empty. */
+/** Groq picks the next video for a channel when the operator's topic backlog is empty. */
 
 const TopicSchema = z.object({
   topic: z.string().min(8).max(200).describe("One specific video idea, phrased the way a viewer would search for it."),
@@ -17,7 +17,7 @@ export interface TopicRequest {
   language?: string;
   format: VideoFormat;
   channelPrompt?: string | null;
-  /** Gemini's lessons from the channel's YouTube stats (see analytics.ts). */
+  /** AI model's lessons from the channel's YouTube stats (see analytics.ts). */
   performanceNotes?: string | null;
   /** Growth goal brief and the Growth Lab mastermind's strategy (see growthGoal.ts). */
   growth?: string | null;
@@ -53,10 +53,10 @@ export function buildTopicPrompt(req: TopicRequest): { system: string; prompt: s
 
 export function parseTopic(text: string | undefined, recentTopics: string[]): string {
   const parsed = TopicSchema.safeParse(parseJsonText(text));
-  if (!parsed.success) throw new Error(`Gemini topic did not match the schema: ${z.prettifyError(parsed.error)}`);
+  if (!parsed.success) throw new Error(`Groq topic did not match the schema: ${z.prettifyError(parsed.error)}`);
   const topic = parsed.data.topic.replace(/\s+/g, " ").trim();
   if (recentTopics.some((t) => normalise(t) === normalise(topic))) {
-    throw new Error(`Gemini repeated a recent topic: "${topic}"`); // retried by generateGeminiJson
+    throw new Error(`Groq repeated a recent topic: "${topic}"`); // retried by generateGeminiJson
   }
   return topic;
 }
