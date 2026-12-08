@@ -69,7 +69,7 @@ export interface ScriptRequest {
   targetAudience?: string | null;
   /** Channel.defaultScriptPrompt: house style, persona, recurring segments... */
   channelPrompt?: string | null;
-  /** Gemini's lessons from the channel's YouTube stats (see analytics.ts). */
+  /** AI model's lessons from the channel's YouTube stats (see analytics.ts). */
   performanceNotes?: string | null;
   /** Growth goal brief and the Growth Lab mastermind's strategy (see growthGoal.ts). */
   growth?: string | null;
@@ -203,7 +203,7 @@ export const GEMINI_RESPONSE_SCHEMA = sanitizeSchema(z.toJSONSchema(ScriptSchema
 export function parseScriptResponse(text: string | undefined): VideoScript {
   const parsed = ScriptSchema.safeParse(parseJsonText(text));
   if (!parsed.success) {
-    throw new Error(`Gemini JSON did not match the script schema: ${z.prettifyError(parsed.error)}`);
+    throw new Error(`Groq JSON did not match the script schema: ${z.prettifyError(parsed.error)}`);
   }
   return normalizeMetadata(parsed.data);
 }
@@ -233,7 +233,7 @@ function normalizeMetadata(script: VideoScript): VideoScript {
 // Generation
 // ─────────────────────────────────────────────────────────────
 
-/** Generate a structured script with Gemini on the free tier (see gemini.ts for retries/fallback). */
+/** Generate a structured script with Groq (see gemini.ts for retries/fallback). */
 export async function generateScript(
   req: ScriptRequest,
   options: { client?: GeminiClient; models?: string[]; retryDelayMs?: number } = {},
