@@ -1,20 +1,28 @@
-import { GoogleGenAI } from "@google/genai";
 import { optionalEnv, requireEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
 
 /**
- * Structured-JSON calls to Gemini on the free tier, shared by the script writer and the
- * autopilot's topic planner. Each model gets two tries (a malformed answer is retried once),
- * then GEMINI_FALLBACK_MODEL, because free-tier quotas are per model.
+ * Groq's OpenAI-compatible chat-completions API, shared by script writing and topic planning.
+ * The legacy GeminiClient injection shape is kept for the existing unit-test seam.
  */
 
-export type GeminiClient = { models: Pick<GoogleGenAI["models"], "generateContent"> };
+export type GeminiClient = {
+  models: {
+    generateContent: (request: {
+      model: string;
+      contents: string;
+      config?: Record<string, unknown>;
+    }) => Promise<{ text?: string }>;
+  };
+};
 
 export function geminiModels(): string[] {
-  return [...new Set([optionalEnv("GEMINI_MODEL", "gemini-3.7-flash"), optionalEnv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")])];
+  return [...new Set([
+    optionalEnv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+    optionalEnv("GROQ_FALLBACK_MODEL", "llama-3.1-8b-instant"),
+  ])];
 }
 
-/** Gemini's structured output accepts a JSON-Schema subset; drop keywords it may reject. */
 const UNSUPPORTED_SCHEMA_KEYS = new Set(["$schema", "minLength", "maxLength", "pattern"]);
 
 export function sanitizeSchema(node: unknown): unknown {
@@ -29,31 +37,23 @@ export function sanitizeSchema(node: unknown): unknown {
   return node;
 }
 
-/** Strip a markdown fence and parse, with an error message that shows what came back. */
 export function parseJsonText(text: string | undefined): unknown {
-  if (!text?.trim()) throw new Error("Gemini returned an empty response");
-  const json = text
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "");
+  if (!text?.trim()) throw new Error("Groq returned an empty response");
+  const json = text.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
   try {
     return JSON.parse(json);
   } catch {
-    throw new Error(`Gemini returned invalid JSON: ${json.slice(0, 120)}...`);
+    throw new Error(`Groq returned invalid JSON: ${json.slice(0, 120)}...`);
   }
 }
 
 export interface GeminiJsonRequest<T> {
-  /** Used in the final error, e.g. "Script generation". */
   task: string;
   systemInstruction: string;
   prompt: string;
-  /** Extra parts sent before the prompt, e.g. a YouTube video as `{ fileData: { fileUri, mimeType } }`. */
   parts?: unknown[];
-  /** Extra generation config, e.g. `{ mediaResolution }` for video input. */
   config?: Record<string, unknown>;
   responseJsonSchema: unknown;
-  /** Validate and shape the raw text; throwing retries the call. */
   parse: (text: string | undefined) => T;
   client?: GeminiClient;
   models?: string[];
@@ -67,35 +67,63 @@ function httpStatusOf(error: unknown): number | undefined {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Every Gemini key the studio has: GEMINI_API_KEY plus optional GEMINI_API_KEY_2 … GEMINI_API_KEY_5.
- * Each free key has its own daily quota, so when one is spent (429) the next one is used.
- */
-export function geminiApiKeys(env: Record<string, string | undefined> = process.env): string[] {
-  const keys = [env.GEMINI_API_KEY, env.GEMINI_API_KEY_2, env.GEMINI_API_KEY_3, env.GEMINI_API_KEY_4, env.GEMINI_API_KEY_5]
-    .map((k) => k?.trim())
-    .filter((k): k is string => Boolean(k));
-  return [...new Set(keys)];
+function getGroqApiKey(): string {
+  return requireEnv("GROQ_API_KEY");
+}
+
+async function requestGroq(model: string, systemInstruction: string, prompt: string, schema: unknown): Promise<string | undefined> {
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getGroqApiKey()}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.6,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: `${systemInstruction}\n\nReturn a single valid JSON object matching this schema:\n${JSON.stringify(schema)}`,
+        },
+        { role: "user", content: prompt },
+      ],
+    }),
+    signal: AbortSignal.timeout(90_000),
+  });
+
+  const payload = await response.json().catch(() => null) as
+    | { choices?: Array<{ message?: { content?: string | null } }>; error?: { message?: string } }
+    | null;
+  if (!response.ok) {
+    const error = Object.assign(
+      new Error(payload?.error?.message || `Groq API returned HTTP ${response.status}`),
+      { status: response.status },
+    );
+    throw error;
+  }
+  return payload?.choices?.[0]?.message?.content ?? undefined;
 }
 
 export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Promise<{ model: string; value: T }> {
-  const keys = request.client ? [null] : geminiApiKeys();
-  if (!keys.length) requireEnv("GEMINI_API_KEY");
+  if (request.parts?.length) {
+    throw new PipelineError("PROVIDER", "Groq text generation does not accept Gemini file/video parts. Remove the unsupported media input or use a text transcript.");
+  }
+
   const models = [...new Set(request.models ?? geminiModels())];
+  if (!request.client) getGroqApiKey();
   const retryDelayMs = request.retryDelayMs ?? 1500;
   const failures: string[] = [];
 
-  for (const [k, key] of keys.entries()) {
-    const client = request.client ?? new GoogleGenAI({ apiKey: key! });
-    let quotaOnly = true;
-    for (const model of models) {
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        try {
-          const response = await client.models.generateContent({
+  for (const model of models) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        let responseText: string | undefined;
+        if (request.client) {
+          const response = await request.client.models.generateContent({
             model,
-            contents: request.parts?.length
-              ? ([{ role: "user", parts: [...request.parts, { text: request.prompt }] }] as never)
-              : request.prompt,
+            contents: request.prompt,
             config: {
               ...request.config,
               systemInstruction: request.systemInstruction,
@@ -103,22 +131,22 @@ export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Prom
               responseJsonSchema: request.responseJsonSchema,
             },
           });
-          return { model, value: request.parse(response.text) };
-        } catch (error) {
-          const status = httpStatusOf(error);
-          failures.push(`${keys.length > 1 ? `key ${k + 1} ` : ""}${model} (attempt ${attempt}): ${errorMessage(error)}`);
-          if (status === 400 || status === 401 || status === 403) {
-            // Bad key, disabled API or malformed request: retrying or switching models won't help.
-            throw new PipelineError("PROVIDER", `Gemini rejected the request (${status}): ${errorMessage(error)}`, { cause: error });
-          }
-          if (status !== 429) quotaOnly = false;
-          if (status === 429 || status === 404) break; // quota exhausted or model retired: next model
-          if (attempt < 2) await sleep(retryDelayMs * attempt);
+          responseText = response.text;
+        } else {
+          responseText = await requestGroq(model, request.systemInstruction, request.prompt, request.responseJsonSchema);
         }
+        return { model, value: request.parse(responseText) };
+      } catch (error) {
+        const status = httpStatusOf(error);
+        failures.push(`${model} (attempt ${attempt}): ${errorMessage(error)}`);
+        if (status === 400 || status === 401 || status === 403) {
+          throw new PipelineError("PROVIDER", `Groq rejected the request (${status}): ${errorMessage(error)}`, { cause: error });
+        }
+        if (status === 429 || status === 404) break;
+        if (attempt < 2) await sleep(retryDelayMs * attempt);
       }
     }
-    // Only a spent quota is worth another key; other failures would fail the same way.
-    if (!quotaOnly) break;
   }
-  throw new PipelineError("PROVIDER", `${request.task} failed on every Gemini model:\n${failures.join("\n")}`);
+
+  throw new PipelineError("PROVIDER", `${request.task} failed on every Groq model:\n${failures.join("\n")}`);
 }
