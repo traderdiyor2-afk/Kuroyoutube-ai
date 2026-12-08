@@ -10,7 +10,7 @@ export type GeminiClient = {
   models: {
     generateContent: (request: {
       model: string;
-      contents: string;
+      contents: string | Array<{ role: string; parts: Array<Record<string, unknown>> }>;
       config?: Record<string, unknown>;
     }) => Promise<{ text?: string }>;
   };
@@ -24,10 +24,18 @@ export function geminiApiKeys(env: Record<string, string | undefined> = process.
   return [...new Set(keys)];
 }
 
-export function geminiModels(): string[] {
+export function groqModels(): string[] {
   return [...new Set([
     optionalEnv("GROQ_MODEL", "llama-3.3-70b-versatile"),
     optionalEnv("GROQ_FALLBACK_MODEL", "llama-3.1-8b-instant"),
+  ])];
+}
+
+/** Models used only by the optional Gemini video-transcription fallback. */
+export function geminiModels(): string[] {
+  return [...new Set([
+    optionalEnv("GEMINI_MODEL", "gemini-2.5-flash"),
+    optionalEnv("GEMINI_FALLBACK_MODEL", "gemini-2.0-flash-lite"),
   ])];
 }
 
@@ -119,7 +127,7 @@ export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Prom
     throw new PipelineError("PROVIDER", "Groq text generation does not accept Gemini file/video parts. Remove the unsupported media input or use a text transcript.");
   }
 
-  const models = [...new Set(request.models ?? geminiModels())];
+  const models = [...new Set(request.models ?? groqModels())];
   if (!request.client) getGroqApiKey();
   const retryDelayMs = request.retryDelayMs ?? 1500;
   const failures: string[] = [];
