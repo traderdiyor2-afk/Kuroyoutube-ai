@@ -35,7 +35,7 @@ Allow about **1½ hours** the first time: 40 minutes to deploy, 15 minutes to co
      │  sign in with your studio password
      ▼
  Studio on Vercel ──── Supabase: database + media files
-     │  writes scripts with Gemini, voices with Microsoft Edge TTS,
+     │  writes scripts with Groq, voices with Microsoft Edge TTS,
      │  finds visuals on Pollinations (AI images) or Pexels (stock video)
      │
      │  "Dispatch Cloud Render"
@@ -51,7 +51,7 @@ A video moves through these stages. The studio shows the current one on every vi
 | Stage | Meaning |
 | --- | --- |
 | Draft | only a topic so far |
-| Scripted | Gemini wrote the script; scenes need a voice and a visual |
+| Scripted | Groq wrote the script; scenes need a voice and a visual |
 | Assets ready | every scene has a voice and a visual; ready to render |
 | Queued, Rendering | GitHub is making the video |
 | Rendered | the MP4 is stored; you can download it |
@@ -69,7 +69,7 @@ Everything uses free tiers, and the dashboard shows the spend to date: $0.00.
 | [GitHub](https://github.com) | holds the code (your copy is `gyuv/youtube-ai-agent`) and renders videos |
 | [Vercel](https://vercel.com) (Hobby plan) | runs the studio website |
 | [Supabase](https://supabase.com) | database and file storage |
-| Google account | Gemini API key, Google Cloud (YouTube API), and the YouTube channel itself |
+| Groq account, Google Cloud (YouTube API), and the YouTube channel itself |
 | [Pexels](https://www.pexels.com/api/) | free stock videos (optional, but recommended) |
 
 **Keep a notes file open.** You'll collect about 20 values. Treat it like a password list: keep
@@ -79,7 +79,7 @@ it private, and don't send it to anyone.
 | --- | --- | --- |
 | `DATABASE_URL`, `DIRECT_URL` | Supabase | 3 |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Supabase | 3 |
-| `GEMINI_API_KEY` | Google AI Studio | 4 |
+| `GROQ_API_KEY` | Google AI Studio | 4 |
 | `PEXELS_API_KEY` | Pexels | 4 |
 | `GITHUB_DISPATCH_TOKEN` | GitHub | 4 |
 | `STUDIO_PASSWORD`, `SESSION_SECRET`, `RENDER_WEBHOOK_SECRET`, `TOKEN_ENCRYPTION_KEY` | you make them | 4 |
@@ -109,10 +109,10 @@ You don't need to create any tables. The first deploy does that (step 5).
 
 ## 4. Free API keys and secrets
 
-**Gemini** (writes scripts, titles, descriptions and topic ideas)
+**Groq** (writes scripts, titles, descriptions and topic ideas)
 
-1. Go to [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and click **Create API key**.
-2. Copy it: this is `GEMINI_API_KEY`.
+1. Go to [console.groq.com/keys](https://console.groq.com/keys) and click **Create API key**.
+2. Copy it: this is `GROQ_API_KEY`.
 
 **Pexels** (free stock video clips)
 
@@ -171,7 +171,7 @@ You don't need to create any tables. The first deploy does that (step 5).
    SUPABASE_URL=
    SUPABASE_SERVICE_ROLE_KEY=
    SUPABASE_STORAGE_BUCKET=lumen-media
-   GEMINI_API_KEY=
+   GROQ_API_KEY=
    PEXELS_API_KEY=
    GITHUB_DISPATCH_TOKEN=
    GITHUB_REPO_OWNER=gyuv
@@ -326,7 +326,7 @@ Click **Create channel**. Then, on the channel's page:
 1. Click **New video** (top right).
 2. Enter the topic, for example *5 deductions salaried people forget under the new tax regime*,
    choose the channel, then choose **Decide later**, **Next free slot** or **Pick a time**. Leave
-   **Write the script with Gemini right away** on and create it.
+   **Write the script with Groq right away** on and create it.
 3. You're in the **Scene Repair Studio**. After about 20 seconds the scenes appear: a hook, the main
    points and a call to action.
 4. Click **Generate missing assets**. Each scene gets a voice-over and a visual, one by one, with
@@ -343,7 +343,7 @@ Click **Create channel**. Then, on the channel's page:
 7. When it finishes, the **Output** card offers **Rendered MP4** (download) and, with auto-publish
    on, **Watch on YouTube**.
 
-Always check the facts yourself before publishing. Gemini can be wrong, and tax and legal content
+Always check the facts yourself before publishing. Groq can be wrong, and tax and legal content
 must be accurate.
 
 ## 10. Turn on the autopilot
@@ -356,7 +356,7 @@ Open your channel, scroll to **Autopilot**, and set:
 | **Let me review each video before it renders** | **on** to start with (and while the audit is open). The autopilot prepares each video and waits for you to click **Dispatch Cloud Render**. |
 | **Start production** | 36 hours before each slot, which leaves time to review |
 | **Visuals** | **Stock B-roll (Pexels)** looks more real; **AI images (Pollinations)** needs no key |
-| **Topic backlog** | one topic per line, used first and in order; when it runs out, Gemini suggests fresh topics that don't repeat your earlier videos |
+| **Topic backlog** | one topic per line, used first and in order; when it runs out, Groq suggests fresh topics that don't repeat your earlier videos |
 
 Click **Save changes**, then **Run now** in the dashboard's *Autopilot* panel to start immediately.
 
@@ -367,7 +367,7 @@ What it does on each run, one step at a time:
 3. adds a missing voice or visual;
 4. writes the script for a planned video;
 5. checks that a published video actually went live after its scheduled time;
-6. plans a video for the next open slot, from your backlog or a Gemini idea.
+6. plans a video for the next open slot, from your backlog or a Groq idea.
 
 Safety rules built in:
 
@@ -429,11 +429,11 @@ yourself in YouTube Studio if you want it public.
 - **Full automation with learning**: set a morning posting time (Channels → posting schedule, e.g.
   the *Daily 7 am* preset with your time zone), and turn on **Autopilot**, **Auto-publish** and
   **Learn from YouTube performance**. The autopilot then makes each video ahead of its slot, posts it,
-  reads every published video's views, likes and comments once a day, and has Gemini turn the
+  reads every published video's views, likes and comments once a day, and has Groq turn the
   best-versus-weakest comparison into lessons (shown on the channel page) that shape every new topic
   and script. Lessons start once 3 videos are at least 2 days old.
 - **Create a video now** (dashboard → Autopilot): makes one video immediately, without waiting for
-  a slot to come within the lead time. It takes the next topic (backlog first, then Gemini) and the
+  a slot to come within the lead time. It takes the next topic (backlog first, then Groq) and the
   channel's next free posting slot. On autopilot channels it then starts an autopilot run; on other
   channels it opens the new video and writes its script.
 - **Publishing to YouTube**: a video page's **YouTube** box has a **Publish to YouTube** button for
@@ -548,7 +548,7 @@ Pin it finds. Like Wan2GP, it collects work from your studio, so Lumen never con
 2. Under **Turn this video into Shorts**, pick the channel, how many clips, the maximum length and the
    framing (**Fill 9:16** crops around the speaker; **Whole frame** puts the full picture on a blurred
    background). Tick the box confirming you own the video or have the rights to clip it, then click
-   **Find best moments**. Gemini reads the timed transcript (or watches the video when YouTube blocks the
+   **Find best moments**. Groq reads the timed transcript (or watches the video when YouTube blocks the
    transcript) and picks the strongest standalone moments, each with a title, a hook and a score.
 3. On the clip job page, play each moment, adjust its start and end (`m:ss`), rename it, untick the
    ones you don't want, then click **Render clips**. GitHub Actions (`.github/workflows/clip-video.yml`)
@@ -569,7 +569,7 @@ signed in to YouTube (any "Get cookies.txt" browser extension), then render agai
 | Unaudited Google project | uploads stay private until the audit passes (step 11) |
 | GitHub Actions | unlimited for public repositories; 2,000 minutes a month for private ones (a Short uses about 4) |
 | Supabase free plan | 500 MB database, 1 GB storage, 50 MB per file (fine for Shorts); projects pause after a week with no activity; the autopilot's runs every 3 hours keep yours active |
-| Gemini free tier | limited requests per minute and per day; the studio falls back to a lighter model when rate-limited |
+| Groq free tier | limited requests per minute and per day; the studio falls back to a lighter model when rate-limited |
 | Long-form 1080p videos | can exceed 50 MB; for those, switch storage to Cloudflare R2 (see `.env.example`) |
 | GitHub schedules | GitHub pauses scheduled workflows after 60 days with no commits; open **Actions**, then **Autopilot**, and re-enable it if that happens |
 
@@ -645,8 +645,8 @@ help with it.
 | `SUPABASE_URL` | yes | Supabase Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | Supabase service_role key |
 | `SUPABASE_STORAGE_BUCKET` | yes | `lumen-media` (public bucket) |
-| `GEMINI_API_KEY` | yes | Google AI Studio key |
-| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | no | override the Gemini models |
+| `GROQ_API_KEY` | yes | Google AI Studio key |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | no | override the Groq models |
 | `PEXELS_API_KEY` | for stock video | Pexels key |
 | `POLLINATIONS_TOKEN` | no | raises the AI image rate limit |
 | `ELEVENLABS_API_KEY` | for ElevenLabs voices | ElevenLabs API key |
