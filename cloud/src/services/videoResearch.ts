@@ -283,7 +283,7 @@ const LANGUAGE_NAMES: Record<string, string> = {
 export async function transcribeWithGemini(
   videoId: string,
   language: string,
-  client: GeminiClient = new GoogleGenAI({ apiKey: requireEnv("GEMINI_API_KEY") }),
+  client: GeminiClient = new GoogleGenAI({ apiKey: requireEnv("GEMINI_API_KEY") }) as unknown as GeminiClient,
 ): Promise<{ language: string; text: string }> {
   const target = language ? `in ${LANGUAGE_NAMES[base(language)] ?? language} (translate if the video is in another language)` : "in the language that is spoken";
   const failures: string[] = [];
