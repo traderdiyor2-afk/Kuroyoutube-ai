@@ -236,6 +236,12 @@ model Scene {
   videoClipUrl String?
   visualSource VisualSource @default(POLLINATIONS)
 
+  // Dedicated Kokoro voice worker lease; separate from visual clip worker state.
+  voiceJobStatus    String?   // QUEUED | RUNNING | FAILED
+  voiceJobUpdatedAt DateTime?
+  voiceJobError     String?   @db.Text
+  voiceJobAttempts  Int       @default(0)
+
   // Wan2GP clip requests. The GPU worker polls for QUEUED scenes; until a clip arrives the
   // scene keeps its current visual, so a render never waits on the worker.
   aiClipStatus    AiClipStatus?
