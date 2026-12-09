@@ -4,7 +4,6 @@ import { ProjectStatus } from "@/generated/prisma/enums";
 import { PipelineError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { createSignedUpload, publicObjectUrl } from "@/lib/storage";
-import { refreshAssetStatus } from "./pipeline";
 
 const LEASE_MS = 12 * 60 * 1000;
 const MAX_ATTEMPTS = 4;
@@ -15,7 +14,7 @@ function objectPath(sceneId: string, claimedAt: Date) {
   return `kokoro/${sceneId}/${hash}.mp3`;
 }
 
-export async function claimKokoroVoice(now = new Date()) {
+export async function queueKokoroVoice(sceneId: string) {\n  await prisma.scene.updateMany({ where: { id: sceneId, voiceAudioUrl: null, locked: false, project: { status: { in: CLAIMABLE }, channel: { language: { startsWith: "en" } } } }, data: { voiceJobStatus: "QUEUED", voiceJobError: null } });\n}\n\nexport async function claimKokoroVoice(now = new Date()) {
   const stale = new Date(now.getTime() - LEASE_MS);
   for (let attempt = 0; attempt < 5; attempt++) {
     const scene = await prisma.scene.findFirst({
@@ -69,6 +68,6 @@ export async function completeKokoroVoice(report: z.infer<typeof KokoroReportSch
     where: { id: scene.id, voiceJobStatus: "RUNNING", voiceJobUpdatedAt: claimedAt, voiceAudioUrl: null },
     data: { voiceAudioUrl: publicObjectUrl(objectPath(scene.id, claimedAt)), durationSeconds: report.durationSeconds, wordTimings: report.wordTimings, voiceJobStatus: "DONE", voiceJobUpdatedAt: new Date(), voiceJobError: null },
   });
-  if (count) await refreshAssetStatus(scene.projectId);
+  if (count) {\n    const scenes = await prisma.scene.findMany({ where: { projectId: scene.projectId }, select: { voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true } });\n    const ready = scenes.length > 0 && scenes.every((s) => Boolean(s.voiceAudioUrl && (s.imageUrl || s.videoClipUrl) && s.durationSeconds > 0));\n    await prisma.videoProject.updateMany({ where: { id: scene.projectId, status: { in: [ProjectStatus.SCRIPTED, ProjectStatus.ASSETS_READY, ProjectStatus.RENDERED, ProjectStatus.FAILED] } }, data: { status: ready ? ProjectStatus.ASSETS_READY : ProjectStatus.SCRIPTED } });\n  }
   return { applied: count > 0 };
 }
