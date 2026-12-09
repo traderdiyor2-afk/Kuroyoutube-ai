@@ -1,5 +1,5 @@
 import { createWriteStream } from "node:fs";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -92,9 +92,16 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     };
   });
 
-  const avatar = job.brand?.avatarUrl
-    ? await downloadFile(job.brand.avatarUrl, path.join(publicDir, "trendkuro-avatar"), options.downloadOptions)
-    : null;
+  // TrendKuro's canonical avatar is the user-approved artwork committed with this renderer.
+  // Never fall back to the legacy fox image from the channel's older brand-asset record.
+  let avatar: string | null = null;
+  if (job.brand?.name === "TrendKuro") {
+    const encoded = await readFile(new URL("../../remotion/trendkuro-avatar.jpg.base64", import.meta.url), "utf8");
+    avatar = path.join(publicDir, "trendkuro-avatar.jpg");
+    await writeFile(avatar, Buffer.from(encoded.trim(), "base64"));
+  } else if (job.brand?.avatarUrl) {
+    avatar = await downloadFile(job.brand.avatarUrl, path.join(publicDir, "brand-avatar"), options.downloadOptions);
+  }
   const brand = job.brand ? {
     name: job.brand.name,
     color: job.brand.color,
