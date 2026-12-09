@@ -60,7 +60,7 @@ export async function completeKokoroVoice(report: z.infer<typeof KokoroReportSch
   const claimedAt = new Date(report.claimedAt);
   const scene = await prisma.scene.findUnique({ where: { id: report.sceneId }, select: { id: true, projectId: true, voiceJobStatus: true, voiceJobUpdatedAt: true, voiceAudioUrl: true, locked: true, project: { select: { status: true } } } });
   if (!scene) throw new PipelineError("NOT_FOUND", "Voice scene not found.");
-  const current = scene.voiceJobStatus === "RUNNING" && scene.voiceJobUpdatedAt?.getTime() === claimedAt.getTime() && !scene.voiceAudioUrl && !scene.locked && CLAIMABLE.includes(scene.project.status as ProjectStatus);
+  const current = scene.voiceJobStatus === "RUNNING" && scene.voiceJobUpdatedAt?.getTime() === claimedAt.getTime() && !scene.voiceAudioUrl && !scene.locked && (scene.project.status === ProjectStatus.SCRIPTED || scene.project.status === ProjectStatus.FAILED);
   if (!current) return { applied: false };
   if (!report.ok) {
     await prisma.scene.updateMany({ where: { id: scene.id, voiceJobStatus: "RUNNING", voiceJobUpdatedAt: claimedAt }, data: { voiceJobStatus: "FAILED", voiceJobUpdatedAt: new Date(), voiceJobError: (report.error || "Kokoro synthesis failed").slice(0, 2000) } });
