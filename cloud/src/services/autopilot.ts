@@ -111,7 +111,7 @@ function autopilotVisualSource(source: VisualSource): "POLLINATIONS" | "PEXELS" 
  */
 export const FLOW_WAIT_MS = 4 * 60 * 60 * 1000;
 /** Give the free Agnes image-to-video provider time to finish one scene before a still fallback. */
-export const AGNES_SCENE_WAIT_MS = 20 * 60 * 1000;
+export const AGNES_SCENE_WAIT_MS = 31 * 60 * 1000;
 
 /** A Flow clip being generated is waited for this long at most (the worker's claim expires then). */
 const FLOW_RUNNING_WAIT_MS = 45 * 60 * 1000;
@@ -390,12 +390,12 @@ async function tick(now: Date): Promise<TickResult> {
       const scene = await prisma.scene.findFirst({
         where: {
           locked: false,
-          imageUrl: { not: null },
+          voiceAudioUrl: { not: null },
           videoClipUrl: null,
           aiClipStatus: null,
           aiClipEngine: null,
           project: {
-            status: ProjectStatus.ASSETS_READY,
+            status: { in: [ProjectStatus.SCRIPTED, ProjectStatus.ASSETS_READY] },
             autopilot: true,
             channel: { autopilot: true, autopilotReview: false, flowOnly: false },
           },
@@ -406,7 +406,8 @@ async function tick(now: Date): Promise<TickResult> {
       if (scene) {
         try {
           await queueAgnesClip(scene.id);
-          const message = `"${scene.project.title ?? scene.project.topic}": Agnes is animating scene ${scene.sceneIndex + 1}; the next scene is queued on a later autopilot run.`;
+          const mode = scene.imageUrl ? "animating the scene image" : "generating a video directly from the scene prompt";
+          const message = `"${scene.project.title ?? scene.project.topic}": Agnes is ${mode} for scene ${scene.sceneIndex + 1}; the next scene is queued on a later autopilot run.`;
           await log("info", "agnes", message, { projectId: scene.project.id, channelId: scene.project.channelId });
           return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
         } catch (error) {

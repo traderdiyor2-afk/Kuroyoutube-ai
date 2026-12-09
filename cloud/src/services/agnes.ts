@@ -54,21 +54,22 @@ export async function queueAgnesClip(sceneId: string, prompt?: string) {
   }
   if (scene.locked) throw new PipelineError("LOCKED", `Scene ${scene.sceneIndex + 1} is locked.`);
   if (scene.project.channel.flowOnly) throw new PipelineError("CONFLICT", "This channel is Google Flow only.");
-  if (!scene.imageUrl) throw new PipelineError("CONFLICT", "Generate a scene image first; Agnes animates that image.");
-
+  // Agnes supports both image-to-video and text-to-video. Omitting the image field lets
+  // autopilot keep working when a separate image provider is unavailable.
   const text = (prompt?.trim() || clipPromptFor(scene, scene.project.channel.defaultVisualPrompt)).slice(0, 1500);
   const isShort = scene.project.format === "SHORT";
+  const payload: Record<string, unknown> = {
+    model: "agnes-video-v2.0",
+    prompt: text,
+    width: isShort ? 720 : 1152,
+    height: isShort ? 1280 : 768,
+    num_frames: 121,
+    frame_rate: 24,
+  };
+  if (scene.imageUrl) payload.image = scene.imageUrl;
   const data = await agnesFetch("/v1/videos", {
     method: "POST",
-    body: JSON.stringify({
-      model: "agnes-video-v2.0",
-      prompt: text,
-      image: scene.imageUrl,
-      width: isShort ? 720 : 1152,
-      height: isShort ? 1280 : 768,
-      num_frames: 121,
-      frame_rate: 24,
-    }),
+    body: JSON.stringify(payload),
   });
   const videoId = typeof data.video_id === "string" ? data.video_id : null;
   if (!videoId) throw new PipelineError("PROVIDER", "Agnes accepted no video_id; the clip was not queued.");
