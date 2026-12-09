@@ -449,7 +449,9 @@ export async function generateManusScript(
         {},
         fetcher,
       );
-      if (!detail.task?.has_running_background_jobs) {
+      // Structured extraction is delivered after the main agent stops; allow later polls
+      // to receive that event instead of treating the first stopped event as a missing result.
+      if (!detail.task?.has_running_background_jobs && attempt === maxPolls - 1) {
         throw new PipelineError("PROVIDER", "Manus task stopped without returning the required structured script.");
       }
     }
