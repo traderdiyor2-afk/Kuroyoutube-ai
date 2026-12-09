@@ -64,11 +64,12 @@ export async function queueAgnesClip(sceneId: string, prompt?: string) {
     mode: scene.imageUrl ? "keyframe" : "text",
     seconds: "5",
     size: "720P",
-    aspect_ratio: isShort ? "9:16" : "16:9",
     n: 1,
   };
-  // Agnes Video 2.5 uses first_frame in keyframe mode; the legacy top-level image field is invalid.
+  // Keyframe mode inherits the input image ratio; Agnes rejects aspect_ratio in that mode.
+  // Text mode needs an explicit ratio for the requested video format.
   if (scene.imageUrl) payload.first_frame = scene.imageUrl;
+  else payload.aspect_ratio = isShort ? "9:16" : "16:9";
   const data = await agnesFetch("/v1/videos", {
     method: "POST",
     body: JSON.stringify(payload),
