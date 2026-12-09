@@ -1,5 +1,5 @@
 import type { Channel, Scene, VideoProject } from "@/generated/prisma/client";
-import { ProjectStatus, VisualSource } from "@/generated/prisma/enums";
+import { AiClipStatus, ProjectStatus, VisualSource } from "@/generated/prisma/enums";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { analyzeChannel, findChannelToAnalyze } from "./analytics";
