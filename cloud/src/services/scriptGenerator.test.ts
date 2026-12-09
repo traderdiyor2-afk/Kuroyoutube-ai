@@ -106,6 +106,9 @@ describe("generateScript", () => {
     const request = vi.mocked(client.models.generateContent).mock.calls[0][0];
     expect(request.config?.responseMimeType).toBe("application/json");
     expect(request.config?.systemInstruction).toContain("urban explainers");
+    expect(request.config?.systemInstruction).toContain("VISUAL STORYTELLING IS A HARD REQUIREMENT");
+    expect(request.config?.systemInstruction).toContain("Never use generic filler visuals");
+    expect(request.config?.systemInstruction).toContain("Do not invent dates, numbers, quotes");
     expect(request.contents).toContain("YouTube Short");
   });
 
