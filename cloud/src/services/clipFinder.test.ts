@@ -73,13 +73,16 @@ describe("findMoments", () => {
     expect(String(call.contents)).toContain("[50.0]");
   });
 
-  it("falls back to Gemini watching the video when YouTube blocks the transcript", async () => {
+  it("fails safely when YouTube blocks timed captions instead of sending video to text-only Groq", async () => {
     research.getTimedTranscript.mockRejectedValueOnce(new TranscriptError("BLOCKED", "bot"));
-    const generateContent = vi.fn(async () => reply([{ ...raw(50, 80, 88), focusX: 0.3, captions: [{ start: 51, end: 53, text: "hi" }] }]));
-    const out = await findMoments({ videoId: "dQw4w9WgXcQ", title: "Talk", durationSeconds: 300, count: 3, client: { models: { generateContent } } as never });
-    expect(out.source).toBe("video");
-    expect(out.moments[0]).toMatchObject({ focusX: 0.3, captions: [{ text: "hi" }] });
-    const call = (generateContent.mock.calls[0] as unknown as [{ contents: Array<{ parts: Array<{ fileData?: { fileUri: string } }> }> }])[0];
-    expect(call.contents[0].parts[0].fileData?.fileUri).toContain("dQw4w9WgXcQ");
+    const generateContent = vi.fn();
+    await expect(findMoments({
+      videoId: "dQw4w9WgXcQ",
+      title: "Talk",
+      durationSeconds: 300,
+      count: 3,
+      client: { models: { generateContent } } as never,
+    })).rejects.toThrow(/timed captions.*blocked/i);
+    expect(generateContent).not.toHaveBeenCalled();
   });
 });
