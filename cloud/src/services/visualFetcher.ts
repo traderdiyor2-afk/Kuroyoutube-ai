@@ -94,6 +94,66 @@ export async function generatePollinationsImage(prompt: string, options: Pollina
 }
 
 // ─────────────────────────────────────────────────────────────
+// Agnes Image 2.5 Flash
+// ─────────────────────────────────────────────────────────────
+
+/** Generate a 1K scene still with Agnes and download it before handing it to the renderer. */
+export async function generateAgnesImage(prompt: string, options: Pick<Canvas, "orientation"> & { timeoutMs?: number }): Promise<GeneratedImage> {
+  if (!prompt.trim()) throw new PipelineError("CONFLICT", "The scene has no visual prompt.");
+  const ratio = options.orientation === "portrait" ? "9:16" : "16:9";
+  let res: Response;
+  try {
+    res = await fetch("https://apihub.agnes-ai.com/v1/images/generations", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${requireEnv("AGNES_API_KEY")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "agnes-image-2.5-flash",
+        prompt: prompt.replace(/\\s+/g, " ").trim().slice(0, 4000),
+        size: "1K",
+        ratio,
+        n: 1,
+        extra_body: { response_format: "url" },
+      }),
+      signal: AbortSignal.timeout(options.timeoutMs ?? 90_000),
+    });
+  } catch (error) {
+    if (error instanceof PipelineError) throw error;
+    throw new PipelineError("PROVIDER", `Agnes Image request failed: ${errorMessage(error)}`, { cause: error });
+  }
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new PipelineError("PROVIDER", `Agnes Image returned ${res.status}: ${detail.slice(0, 300)}`);
+  }
+  const payload = (await res.json()) as {
+    data?: Array<{ url?: string; b64_json?: string }>;
+    error?: { message?: string };
+  };
+  const item = payload.data?.[0];
+  if (item?.b64_json) {
+    const bytes = Buffer.from(item.b64_json, "base64");
+    if (bytes.length < 2048) throw new PipelineError("PROVIDER", "Agnes Image returned an unexpectedly small image.");
+    return { bytes, contentType: "image/png", seed: randomSeed(), sourceUrl: "agnes-image-2.5-flash:base64" };
+  }
+  if (!item?.url) throw new PipelineError("PROVIDER", `Agnes Image returned no image URL: ${payload.error?.message ?? "empty response"}`);
+  let imageResponse: Response;
+  try {
+    imageResponse = await fetch(item.url, { signal: AbortSignal.timeout(options.timeoutMs ?? 90_000) });
+  } catch (error) {
+    throw new PipelineError("PROVIDER", `Agnes Image download failed: ${errorMessage(error)}`, { cause: error });
+  }
+  const contentType = (imageResponse.headers.get("content-type") ?? "image/png").split(";")[0];
+  if (!imageResponse.ok || !contentType.startsWith("image/")) {
+    throw new PipelineError("PROVIDER", `Agnes Image download returned ${imageResponse.status} ${contentType}`);
+  }
+  const bytes = Buffer.from(await imageResponse.arrayBuffer());
+  if (bytes.length < 2048) throw new PipelineError("PROVIDER", "Agnes Image returned an unexpectedly small image.");
+  return { bytes, contentType, seed: randomSeed(), sourceUrl: item.url };
+}
+
+// ─────────────────────────────────────────────────────────────
 // Pexels
 // ─────────────────────────────────────────────────────────────
 
