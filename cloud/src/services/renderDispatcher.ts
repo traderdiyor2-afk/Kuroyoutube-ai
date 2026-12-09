@@ -27,7 +27,7 @@ function repo() {
  */
 function githubDispatchToken(): string {
   const raw = requireEnv("GITHUB_DISPATCH_TOKEN");
-  const parts = raw.split(/\\s+/).filter(Boolean);
+  const parts = raw.split(/\s+/).filter(Boolean);
   if (parts.length === 0) {
     throw new PipelineError("CONFIG", "GITHUB_DISPATCH_TOKEN is empty.");
   }
