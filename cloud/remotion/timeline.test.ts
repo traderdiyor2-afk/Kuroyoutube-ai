@@ -26,9 +26,10 @@ describe("timeline", () => {
     const secondEnd = firstEnd + sceneFrames(1);
 
     expect(slots[0]).toEqual({ from: 0, durationInFrames: sceneFrames(2), transitionInFrames: 0 });
-    expect(slots[1].transitionInFrames).toBe(TRANSITION_FRAMES);
-    expect(slots[1].from).toBe(firstEnd - TRANSITION_FRAMES);
-    expect(slots[1].durationInFrames).toBe(sceneFrames(1) + TRANSITION_FRAMES);
+    const expectedTransition = Math.min(TRANSITION_FRAMES, Math.floor((sceneFrames(2) - 1) / 4), Math.floor((sceneFrames(1) - 1) / 4));
+    expect(slots[1].transitionInFrames).toBe(expectedTransition);
+    expect(slots[1].from).toBe(firstEnd - expectedTransition);
+    expect(slots[1].durationInFrames).toBe(sceneFrames(1) + expectedTransition);
     // The second narration begins exactly when the first scene's narration slot ends.
     expect(slots[1].from + slots[1].transitionInFrames).toBe(firstEnd);
     expect(slots[2].from + slots[2].transitionInFrames).toBe(secondEnd);
