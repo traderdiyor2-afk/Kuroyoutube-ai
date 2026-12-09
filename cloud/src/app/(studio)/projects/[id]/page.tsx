@@ -14,6 +14,7 @@ import { ProjectStatus } from "@/generated/prisma/enums";
 import { EDITABLE_STATUSES, IN_FLIGHT_STATUSES, RENDERABLE_STATUSES } from "@/lib/statuses";
 import { sceneHasAssets } from "@/services/pipeline";
 import { MUAPI_VIDEO_MODELS, muapiEnabled, pollMuapiClips } from "@/services/muapi";
+import { agnesEnabled, pollAgnesClips } from "@/services/agnes";
 import { getStudioProject } from "@/services/projects";
 import { actionsRunUrl } from "@/services/renderDispatcher";
 import { formatSlot } from "@/services/schedule";
@@ -46,6 +47,7 @@ export default async function StudioPage({ params, searchParams }: Params) {
   const [{ id }, { autoscript }] = await Promise.all([params, searchParams]);
   // Collect any finished Muapi clips first (the page auto-refreshes while clips are pending).
   await pollMuapiClips(id).catch((error) => console.error("Muapi poll failed", error));
+  await pollAgnesClips(id).catch((error) => console.error("Agnes poll failed", error));
   const project = await getStudioProject(id);
   if (!project) notFound();
 
@@ -322,7 +324,7 @@ export default async function StudioPage({ params, searchParams }: Params) {
               <TimelineStrip scenes={scenes} />
               {scenes.map((scene) => (
                 // Remount when the server copy changes so local edits never shadow fresh data.
-                <SceneCard key={`${scene.id}-${scene.updatedAt}`} projectId={project.id} scene={scene} format={project.format} editable={editable} muapi={muapiEnabled() ? MUAPI_VIDEO_MODELS.map((m) => ({ ...m })) : null} />
+                <SceneCard key={`${scene.id}-${scene.updatedAt}`} projectId={project.id} scene={scene} format={project.format} editable={editable} muapi={muapiEnabled() ? MUAPI_VIDEO_MODELS.map((m) => ({ ...m })) : null} agnes={agnesEnabled()} />
               ))}
             </>
           )}
