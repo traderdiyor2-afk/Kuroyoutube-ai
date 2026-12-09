@@ -6,6 +6,7 @@ import {
   buildSystemInstruction,
   estimateSpeechSeconds,
   generateScript,
+  generateManusScript,
   parseScriptResponse,
   planScenes,
   type GeminiClient,
@@ -138,6 +139,60 @@ describe("generateScript", () => {
     expect(error).toBeInstanceOf(PipelineError);
     expect(error.code).toBe("PROVIDER");
     expect(error.message).toMatch(/a \(attempt 1\)[\s\S]*b \(attempt 2\)/);
+  });
+});
+
+describe("generateManusScript", () => {
+  it("creates a private Manus task and validates its structured script result", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const fetcher: typeof fetch = vi.fn(async (input, init) => {
+      const url = String(input);
+      calls.push({ url, init });
+      if (url.endsWith("/v2/task.create")) {
+        return new Response(JSON.stringify({ ok: true, task_id: "task_trendkuro_123" }), { status: 200 });
+      }
+      return new Response(JSON.stringify({
+        ok: true,
+        messages: [
+          { type: "status_update", status_update: { agent_status: "stopped" } },
+          { type: "structured_output_result", structured_output_result: { success: true, value: SCRIPT, error: null } },
+        ],
+      }), { status: 200 });
+    }) as typeof fetch;
+
+    const result = await generateManusScript(REQUEST, {
+      apiKey: "test-secret",
+      fetcher,
+      maxPolls: 1,
+      pollIntervalMs: 0,
+    });
+
+    expect(result.model).toBe("manus-api-v2");
+    expect(result.script.title).toBe(SCRIPT.title);
+    expect(result.scenes).toHaveLength(4);
+    expect(calls).toHaveLength(2);
+    expect(calls[0].url).toBe("https://api.manus.ai/v2/task.create");
+    expect((calls[0].init?.headers as Record<string, string>)["x-manus-api-key"]).toBe("test-secret");
+    expect(String(calls[0].init?.body)).toContain('"share_visibility":"private"');
+  });
+
+  it("rejects Manus structured output that does not match the script contract", async () => {
+    const fetcher: typeof fetch = vi.fn(async (input) => {
+      if (String(input).endsWith("/v2/task.create")) {
+        return new Response(JSON.stringify({ ok: true, task_id: "task_bad" }), { status: 200 });
+      }
+      return new Response(JSON.stringify({
+        ok: true,
+        messages: [{ type: "structured_output_result", structured_output_result: { success: true, value: { title: "incomplete" } } }],
+      }), { status: 200 });
+    }) as typeof fetch;
+
+    await expect(generateManusScript(REQUEST, {
+      apiKey: "test-secret",
+      fetcher,
+      maxPolls: 1,
+      pollIntervalMs: 0,
+    })).rejects.toThrow();
   });
 });
 
