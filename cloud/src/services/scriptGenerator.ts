@@ -278,3 +278,182 @@ export async function generateScript(
     },
   };
 }
+
+
+// ─────────────────────────────────────────────────────────────
+// Manus API v2 fallback
+// ─────────────────────────────────────────────────────────────
+
+const MANUS_API_BASE = "https://api.manus.ai";
+const MANUS_SCRIPT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "description", "tags", "hook", "sections", "cta"],
+  properties: {
+    title: { type: "string" },
+    description: { type: "string" },
+    tags: { type: "array", items: { type: "string" } },
+    hook: { $ref: "#/$defs/beat" },
+    sections: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["heading", "narration", "imagePrompt", "stockQuery"],
+        properties: {
+          heading: { type: "string" },
+          narration: { type: "string" },
+          imagePrompt: { type: "string" },
+          stockQuery: { type: "string" },
+        },
+      },
+    },
+    cta: { $ref: "#/$defs/beat" },
+  },
+  $defs: {
+    beat: {
+      type: "object",
+      additionalProperties: false,
+      required: ["narration", "imagePrompt", "stockQuery"],
+      properties: {
+        narration: { type: "string" },
+        imagePrompt: { type: "string" },
+        stockQuery: { type: "string" },
+      },
+    },
+  },
+} as const;
+
+type ManusEnvelope = {
+  ok?: boolean;
+  task_id?: string;
+  error?: { code?: string; message?: string };
+  messages?: Array<{
+    status_update?: { agent_status?: string };
+    structured_output_result?: { success?: boolean; value?: unknown; error?: string | null };
+    error_message?: { content?: string };
+  }>;
+};
+
+async function manusRequest<T>(
+  apiKey: string,
+  endpoint: string,
+  init: RequestInit = {},
+  fetcher: typeof fetch = fetch,
+): Promise<T> {
+  const response = await fetcher(`${MANUS_API_BASE}${endpoint}`, {
+    ...init,
+    headers: {
+      "x-manus-api-key": apiKey,
+      ...(init.body ? { "content-type": "application/json" } : {}),
+      ...init.headers,
+    },
+    signal: init.signal ?? AbortSignal.timeout(25_000),
+    cache: "no-store",
+  });
+  const payload = (await response.json().catch(() => null)) as (T & ManusEnvelope) | null;
+  if (!response.ok || !payload || payload.ok === false) {
+    const message = payload && "error" in payload ? payload.error?.message : undefined;
+    throw new PipelineError("PROVIDER", `Manus API ${endpoint} failed (${response.status}): ${message ?? response.statusText}`);
+  }
+  return payload as T;
+}
+
+/**
+ * Script-only Manus fallback. It uses the official asynchronous task API and structured output,
+ * then validates the result with the exact same Zod schema as Gemini before storing anything.
+ * It never publishes or uploads to YouTube.
+ */
+export async function generateManusScript(
+  req: ScriptRequest,
+  options: { apiKey?: string; fetcher?: typeof fetch; maxPolls?: number; pollIntervalMs?: number } = {},
+): Promise<GeneratedScript> {
+  const apiKey = options.apiKey ?? process.env.MANUS_API_KEY;
+  if (!apiKey?.trim()) throw new PipelineError("PROVIDER", "Manus fallback is not configured (MANUS_API_KEY is missing).");
+  if (!req.topic.trim()) throw new PipelineError("CONFLICT", "The project has no topic to write about.");
+
+  const fetcher = options.fetcher ?? fetch;
+  const created = await manusRequest<{ task_id?: string; task_title?: string }>(
+    apiKey,
+    "/v2/task.create",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        title: `TrendKuro script: ${req.topic.trim().slice(0, 90)}`,
+        share_visibility: "private",
+        agent_profile: "standard",
+        structured_output_schema: MANUS_SCRIPT_SCHEMA,
+        message: {
+          content: [{
+            type: "text",
+            visibility: "visible",
+            text: [
+              "Create a fully original, fact-checked YouTube script and shot list for TrendKuro.",
+              "Follow this system instruction exactly:",
+              buildSystemInstruction(req),
+              "Task requirements:",
+              buildUserPrompt(req),
+              "Research important claims before writing. Prefer primary sources and reputable reporting. Separate verified facts, allegations, responses and unknowns. Do not copy any creator's script or footage.",
+              "Return every required field in the structured output. Make each imagePrompt a specific, immersive shot matching its narration exactly. No generic filler visuals.",
+            ].join("\n\n"),
+          }],
+        },
+      }),
+    },
+    fetcher,
+  );
+
+  if (!created.task_id) throw new PipelineError("PROVIDER", "Manus accepted the request but did not return a task ID.");
+  const maxPolls = options.maxPolls ?? 24;
+  const pollIntervalMs = options.pollIntervalMs ?? 2500;
+
+  for (let attempt = 0; attempt < maxPolls; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+    const query = new URLSearchParams({ task_id: created.task_id, order: "desc", limit: "50" });
+    const page = await manusRequest<ManusEnvelope>(apiKey, `/v2/task.listMessages?${query.toString()}`, {}, fetcher);
+    const messages = page.messages ?? [];
+    const failure = messages.find((m) => m.error_message?.content)?.error_message?.content;
+    if (failure) throw new PipelineError("PROVIDER", `Manus task failed: ${failure.slice(0, 500)}`);
+
+    const structured = messages.find((m) => m.structured_output_result)?.structured_output_result;
+    const status = messages.find((m) => m.status_update)?.status_update?.agent_status;
+    if (status === "waiting") {
+      throw new PipelineError("PROVIDER", "Manus task is waiting for a manual confirmation; unattended fallback will not approve external actions.");
+    }
+    if (status === "error") throw new PipelineError("PROVIDER", "Manus reported an unrecoverable task error.");
+    if (structured) {
+      if (!structured.success) throw new PipelineError("PROVIDER", `Manus could not produce a valid structured script: ${structured.error ?? "unknown error"}`);
+      const script = ScriptSchema.parse(structured.value);
+      if (req.maxSections && script.sections.length > req.maxSections) script.sections = script.sections.slice(0, req.maxSections);
+      const scenes = planScenes(script);
+      const model = "manus-api-v2";
+      return {
+        model,
+        script,
+        scenes,
+        stored: {
+          version: 1,
+          model,
+          generatedAt: new Date().toISOString(),
+          ...script,
+          timestamps: scenes.map(({ sceneIndex, kind, heading, startSeconds, endSeconds }) => ({
+            sceneIndex, kind, heading, startSeconds, endSeconds,
+          })),
+        },
+      };
+    }
+    if (status === "stopped") {
+      const detail = await manusRequest<{ task?: { has_running_background_jobs?: boolean; status?: string } }>(
+        apiKey,
+        `/v2/task.detail?${new URLSearchParams({ task_id: created.task_id }).toString()}`,
+        {},
+        fetcher,
+      );
+      if (!detail.task?.has_running_background_jobs) {
+        throw new PipelineError("PROVIDER", "Manus task stopped without returning the required structured script.");
+      }
+    }
+  }
+
+  throw new PipelineError("PROVIDER", `Manus script task timed out after ${Math.round((maxPolls * pollIntervalMs) / 1000)} seconds (task ${created.task_id}).`);
+}
