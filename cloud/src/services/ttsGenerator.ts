@@ -171,29 +171,27 @@ export async function synthesizeSpeech(
   } catch (error) {
     if (error instanceof PipelineError) throw error;
     const edgeError = `edge-tts failed for voice ${voice}: ${errorMessage(error)}`;
-    // Edge can refuse cloud connections (HTTP 403). Try Groq Orpheus, then Gemini.
+    // Free-first fallback: Edge is free but can reject cloud connections (HTTP 403).
+    // Groq Orpheus has a free-plan quota; do not silently fall through to a billable provider.
+    let groqErrorMessage = "";
     if (!deps.createEngine && process.env.GROQ_API_KEY) {
       try {
         return await synthesizeGroq(narration, "groq:troy", options.timeoutMs);
       } catch (groqError) {
-        if (process.env.GEMINI_API_KEY) {
-          try {
-            return await synthesizeGemini(narration, EDGE_FALLBACK_GEMINI_VOICE, GEMINI_PREFIX + EDGE_FALLBACK_GEMINI_VOICE, options.timeoutMs);
-          } catch (geminiError) {
-            throw new PipelineError("PROVIDER", edgeError + "; Groq fallback failed: " + errorMessage(groqError) + "; Gemini fallback failed: " + errorMessage(geminiError), { cause: error });
-          }
-        }
-        throw new PipelineError("PROVIDER", edgeError + "; Groq fallback failed: " + errorMessage(groqError), { cause: error });
+        groqErrorMessage = "; Groq fallback failed: " + errorMessage(groqError);
       }
     }
-    if (!deps.createEngine && process.env.GEMINI_API_KEY) {
+
+    // Gemini TTS is not assumed to have a free allowance. Enable paid fallback only
+    // with an explicit deployment setting after the owner has reviewed billing.
+    if (!deps.createEngine && process.env.ALLOW_PAID_TTS_FALLBACK === "true" && process.env.GEMINI_API_KEY) {
       try {
         return await synthesizeGemini(narration, EDGE_FALLBACK_GEMINI_VOICE, GEMINI_PREFIX + EDGE_FALLBACK_GEMINI_VOICE, options.timeoutMs);
-      } catch (fallbackError) {
-        throw new PipelineError("PROVIDER", edgeError + "; Gemini fallback also failed: " + errorMessage(fallbackError), { cause: error });
+      } catch (geminiError) {
+        throw new PipelineError("PROVIDER", edgeError + groqErrorMessage + "; Gemini fallback failed: " + errorMessage(geminiError), { cause: error });
       }
     }
-    throw new PipelineError("PROVIDER", edgeError, { cause: error });
+    throw new PipelineError("PROVIDER", edgeError + groqErrorMessage + (process.env.GEMINI_API_KEY && process.env.ALLOW_PAID_TTS_FALLBACK !== "true" ? "; Gemini fallback skipped to prevent unapproved charges (set ALLOW_PAID_TTS_FALLBACK=true only after enabling billing intentionally)." : ""), { cause: error });
   } finally {
     engine.close();
   }
