@@ -4,6 +4,7 @@ import { PipelineError, errorMessage } from "@/lib/errors";
 import { DEFAULT_VOICE, ELEVENLABS_PREFIX, GEMINI_PREFIX, elevenLabsVoiceId, geminiVoiceName, isValidVoice } from "@/lib/voices";
 import { synthesizeElevenLabs } from "./elevenLabsTts";
 import { synthesizeGemini } from "./geminiTts";
+import { synthesizeGroq } from "./groqTts";
 
 /**
  * Free neural voiceover through Microsoft Edge's Read Aloud service (the engine behind the
@@ -170,13 +171,26 @@ export async function synthesizeSpeech(
   } catch (error) {
     if (error instanceof PipelineError) throw error;
     const edgeError = `edge-tts failed for voice ${voice}: ${errorMessage(error)}`;
-    // Edge's free service sometimes refuses connections (HTTP 403); a video should not stall on it,
-    // so fall back to Gemini's free voice, which speaks the narration's language (Tamil included).
+    // Edge can refuse cloud connections (HTTP 403). Try Groq Orpheus, then Gemini.
+    if (!deps.createEngine && process.env.GROQ_API_KEY) {
+      try {
+        return await synthesizeGroq(narration, "groq:troy", options.timeoutMs);
+      } catch (groqError) {
+        if (process.env.GEMINI_API_KEY) {
+          try {
+            return await synthesizeGemini(narration, EDGE_FALLBACK_GEMINI_VOICE, GEMINI_PREFIX + EDGE_FALLBACK_GEMINI_VOICE, options.timeoutMs);
+          } catch (geminiError) {
+            throw new PipelineError("PROVIDER", edgeError + "; Groq fallback failed: " + errorMessage(groqError) + "; Gemini fallback failed: " + errorMessage(geminiError), { cause: error });
+          }
+        }
+        throw new PipelineError("PROVIDER", edgeError + "; Groq fallback failed: " + errorMessage(groqError), { cause: error });
+      }
+    }
     if (!deps.createEngine && process.env.GEMINI_API_KEY) {
       try {
-        return await synthesizeGemini(narration, EDGE_FALLBACK_GEMINI_VOICE, `${GEMINI_PREFIX}${EDGE_FALLBACK_GEMINI_VOICE}`, options.timeoutMs);
+        return await synthesizeGemini(narration, EDGE_FALLBACK_GEMINI_VOICE, GEMINI_PREFIX + EDGE_FALLBACK_GEMINI_VOICE, options.timeoutMs);
       } catch (fallbackError) {
-        throw new PipelineError("PROVIDER", `${edgeError}; Gemini fallback also failed: ${errorMessage(fallbackError)}`, { cause: error });
+        throw new PipelineError("PROVIDER", edgeError + "; Gemini fallback also failed: " + errorMessage(fallbackError), { cause: error });
       }
     }
     throw new PipelineError("PROVIDER", edgeError, { cause: error });
