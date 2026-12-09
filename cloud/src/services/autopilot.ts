@@ -10,6 +10,7 @@ import { dropQueuedFlowClips, flowWorkerStatus } from "./flowWorker";
 import { growthBrief } from "./growthGoal";
 import { findChannelForMastermind, runMastermind } from "./mastermind";
 import { pollMuapiClips } from "./muapi";
+import { pollAgnesClips } from "./agnes";
 import { runOfficer } from "./officer";
 import { rescheduleOverdue } from "./overdue";
 import { findVideoToAutoPublish, publishRenderedProject } from "./publish";
@@ -373,6 +374,7 @@ async function tick(now: Date): Promise<TickResult> {
     officerError = `Mastermind officer failed: ${errorMessage(error).slice(0, 300)}`;
   }
   await pollMuapiClips(undefined, now).catch((error) => console.error("Muapi poll failed", error));
+  await pollAgnesClips(undefined, now).catch((error) => console.error("Agnes poll failed", error));
 
   // Rendered videos waiting for YouTube go first: on auto-publish channels they shouldn't sit idle,
   // whether or not the channel also runs the autopilot.
