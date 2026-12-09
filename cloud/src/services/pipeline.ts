@@ -320,7 +320,7 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
 export interface SceneFillResult {
   sceneIndex: number;
   skipped: "locked" | null;
-  generated: Array<"audio" | "visual">;
+  generated: Array<"audio" | "audio queued" | "visual">;
   errors: string[];
   /** Every error came from an outside service (outage, quota, payment wall), so retrying later may work. */
   providerOnly?: boolean;
@@ -382,7 +382,7 @@ export interface AssetRunSummary {
 export async function generateProjectAssets(projectId: string): Promise<AssetRunSummary> {
   const project = await prisma.videoProject.findUnique({
     where: { id: projectId },
-    include: { scenes: { orderBy: { sceneIndex: "asc" } } },
+    include: { channel: true, scenes: { orderBy: { sceneIndex: "asc" } } },
   });
   if (!project) throw new PipelineError("NOT_FOUND", `Project ${projectId} not found.`);
   assertEditable(project.status);
