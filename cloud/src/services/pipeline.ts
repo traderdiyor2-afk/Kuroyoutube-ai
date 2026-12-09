@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { EDITABLE_STATUSES, RENDERABLE_STATUSES } from "@/lib/statuses";
 import { uploadObject } from "@/lib/storage";
 import { dispatchRenderWorkflow } from "./renderDispatcher";
-import { estimateSpeechSeconds, generateScript } from "./scriptGenerator";
+import { estimateSpeechSeconds, generateManusScript, generateScript } from "./scriptGenerator";
 import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
 import { voiceForLanguage } from "@/lib/voices";
 import { queueKokoroVoice } from "./kokoroVoice";
@@ -101,7 +101,7 @@ export async function generateProjectScript(projectId: string) {
     throw new PipelineError("LOCKED", "Unlock every scene before regenerating the whole script.");
   }
 
-  const result = await generateScript({
+  const scriptRequest = {
     topic: project.topic,
     niche: project.channel.niche,
     format: project.format,
@@ -120,7 +120,22 @@ export async function generateProjectScript(projectId: string) {
     growth: growthBrief("script", project.channel.growthGoal, project.channel.mastermind ? project.channel.mastermindNotes : null),
     // Flow-only Shorts: hook + 2 sections + CTA = 4 Flow clips per video, so the monthly credits stretch further.
     maxSections: project.channel.flowOnly && project.format === "SHORT" ? FLOW_ONLY_SECTIONS : undefined,
-  });
+  };
+  let result: Awaited<ReturnType<typeof generateScript>>;
+  try {
+    result = await generateScript(scriptRequest);
+  } catch (primaryError) {
+    if (!optionalEnv("MANUS_API_KEY")) throw primaryError;
+    try {
+      result = await generateManusScript(scriptRequest);
+    } catch (fallbackError) {
+      throw new PipelineError(
+        "PROVIDER",
+        `Primary script provider failed (${errorMessage(primaryError).slice(0, 220)}); Manus fallback failed (${errorMessage(fallbackError).slice(0, 220)}).`,
+        { cause: fallbackError },
+      );
+    }
+  }
 
   return prisma.$transaction(async (tx) => {
     // Re-check under the transaction: a render may have been dispatched while Gemini was writing.

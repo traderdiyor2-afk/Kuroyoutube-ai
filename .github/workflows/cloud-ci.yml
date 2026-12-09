@@ -82,8 +82,33 @@ jobs:
 
       - name: Smoke render (9:16 Short)
         run: npm run render:smoke
+        env:
+          SMOKE_KEEP_OUTPUT: /tmp/trendkuro-premium-motion-short.mp4
+
+      - name: Upload TrendKuro preview render
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trendkuro-premium-motion-short-preview
+          path: /tmp/trendkuro-premium-motion-short.mp4
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Smoke render (16:9 long-form)
         run: npm run render:smoke
         env:
           SMOKE_FORMAT: LONG_FORM
+
+      - name: Render real TrendKuro project preview (no YouTube publish)
+        run: npx tsx scripts/render-trendkuro-preview.ts
+        env:
+          SMOKE_KEEP_OUTPUT: /tmp/trendkuro-real-project-preview.mp4
+
+      - name: Upload real-project preview
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trendkuro-real-project-preview
+          path: /tmp/trendkuro-real-project-preview.mp4
+          if-no-files-found: error
+          retention-days: 7

@@ -24,7 +24,7 @@ const SECRET = "smoke-test-secret-that-is-at-least-32-chars";
 const PROJECT_ID = "csmoketest0000000000000001";
 const format = (process.env.SMOKE_FORMAT === "LONG_FORM" ? "LONG_FORM" : "SHORT") as VideoFormat;
 const [width, height] = format === "SHORT" ? [1080, 1920] : [1920, 1080];
-const SMOKE_BRAND = format === "SHORT" ? { name: "Kidz Ulagam", color: "#FFB703", avatarUrl: null, cta: "Subscribe for a new story every day!" } : null;
+const SMOKE_BRAND = format === "SHORT" ? { name: "TrendKuro", color: "#2563EB", avatarUrl: null, cta: "Follow TrendKuro for what is trending next." } : null;
 
 function ffmpeg(args: string[]) {
   const compositorDir = path.dirname(require.resolve("@remotion/compositor-linux-x64-gnu"));

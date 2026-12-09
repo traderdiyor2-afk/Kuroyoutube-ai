@@ -172,8 +172,16 @@ export function buildSystemInstruction(req: ScriptRequest): string {
     `You are an expert scriptwriter for a faceless YouTube channel in the "${req.niche}" niche.`,
     "Write for a neural text-to-speech voiceover: short, conversational sentences; no stage directions, speaker labels, markdown, emojis or URLs.",
     "Each beat is one continuous shot: its narration is spoken over a single visual.",
-    "Only state facts you are confident are accurate. Avoid precise statistics, dates or quotes unless they are well established.",
-    "stockQuery is always in English, even when the narration is not.",
+    "VISUAL STORYTELLING IS A HARD REQUIREMENT: imagePrompt must depict the exact event, object, location, action, person-role (not a real person's likeness), and emotional beat described in that beat's narration. A viewer should understand the spoken sentence from the image alone.",
+    "Never use generic filler visuals such as random laptops, anonymous dashboards, unrelated anime people, generic gamers, abstract charts, or stock-photo metaphors when the narration describes a specific event. Use those only when the narration is literally about that object or interface.",
+    "For gaming topics, build a coherent original environment inspired by the named game: recognizable mechanics, world materials, first-person or cinematic in-game camera, and topic-specific props. Do not use a generic studio or unrelated computer screen.",
+    "For internet-culture or creator stories, show the actual type of online event being discussed through original, legible, purpose-built visual scenes: recreated generic social interfaces, timeline evidence, creator workspace only when relevant, and community reaction. Do not invent screenshots, quotes, usernames, or platform actions.",
+    "For entertainment topics, create genre-appropriate cinematic scenes that communicate the story without copying protected frames, logos, or identifiable characters.",
+    "Maintain one coherent visual world across adjacent beats. Change shot size, camera position, action, and environment with narrative purpose; do not repeat the same composition or image concept.",
+    "Every imagePrompt must be a complete standalone production prompt with subject, action, environment, framing, camera angle/movement, lighting, and relevant details. Avoid vague style-only prompts. Do not request text, captions, logos, watermarks, or brand marks inside generated images.",
+    "stockQuery must describe the specific visual subject and action from the narration in 3-6 concrete English words; never use generic queries such as 'data chart', 'gaming stream', 'subscribe button', or 'shocked reaction' unless literally relevant.",
+    "Only state facts you are confident are accurate. Do not invent dates, numbers, quotes, sponsor actions, platform bans, admissions, motives, or causal claims. Separate verified facts from allegations and responses. If a detail is uncertain, omit it or explicitly qualify it.",
+    "For Shorts, open on a visually specific curiosity gap, move the story forward every 2-4 seconds, and end with a meaningful payoff before the CTA. No generic greeting or long logo intro.",
     req.channelPrompt?.trim() ? `Channel style guide from the operator:\n${req.channelPrompt.trim()}` : "",
     req.performanceNotes?.trim() ? `Lessons from this channel's YouTube performance (apply them):\n${req.performanceNotes.trim()}` : "",
     req.growth?.trim() ?? "",
@@ -269,4 +277,185 @@ export async function generateScript(
       })),
     },
   };
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// Manus API v2 fallback
+// ─────────────────────────────────────────────────────────────
+
+const MANUS_API_BASE = "https://api.manus.ai";
+const MANUS_SCRIPT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "description", "tags", "hook", "sections", "cta"],
+  properties: {
+    title: { type: "string" },
+    description: { type: "string" },
+    tags: { type: "array", items: { type: "string" } },
+    hook: { $ref: "#/$defs/beat" },
+    sections: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["heading", "narration", "imagePrompt", "stockQuery"],
+        properties: {
+          heading: { type: "string" },
+          narration: { type: "string" },
+          imagePrompt: { type: "string" },
+          stockQuery: { type: "string" },
+        },
+      },
+    },
+    cta: { $ref: "#/$defs/beat" },
+  },
+  $defs: {
+    beat: {
+      type: "object",
+      additionalProperties: false,
+      required: ["narration", "imagePrompt", "stockQuery"],
+      properties: {
+        narration: { type: "string" },
+        imagePrompt: { type: "string" },
+        stockQuery: { type: "string" },
+      },
+    },
+  },
+} as const;
+
+type ManusEnvelope = {
+  ok?: boolean;
+  task_id?: string;
+  error?: { code?: string; message?: string };
+  messages?: Array<{
+    status_update?: { agent_status?: string };
+    structured_output_result?: { success?: boolean; value?: unknown; error?: string | null };
+    error_message?: { content?: string };
+  }>;
+};
+
+async function manusRequest<T>(
+  apiKey: string,
+  endpoint: string,
+  init: RequestInit = {},
+  fetcher: typeof fetch = fetch,
+): Promise<T> {
+  const response = await fetcher(`${MANUS_API_BASE}${endpoint}`, {
+    ...init,
+    headers: {
+      "x-manus-api-key": apiKey,
+      ...(init.body ? { "content-type": "application/json" } : {}),
+      ...init.headers,
+    },
+    signal: init.signal ?? AbortSignal.timeout(25_000),
+    cache: "no-store",
+  });
+  const payload = (await response.json().catch(() => null)) as (T & ManusEnvelope) | null;
+  if (!response.ok || !payload || payload.ok === false) {
+    const message = payload && "error" in payload ? payload.error?.message : undefined;
+    throw new PipelineError("PROVIDER", `Manus API ${endpoint} failed (${response.status}): ${message ?? response.statusText}`);
+  }
+  return payload as T;
+}
+
+/**
+ * Script-only Manus fallback. It uses the official asynchronous task API and structured output,
+ * then validates the result with the exact same Zod schema as Gemini before storing anything.
+ * It never publishes or uploads to YouTube.
+ */
+export async function generateManusScript(
+  req: ScriptRequest,
+  options: { apiKey?: string; fetcher?: typeof fetch; maxPolls?: number; pollIntervalMs?: number } = {},
+): Promise<GeneratedScript> {
+  const apiKey = options.apiKey ?? process.env.MANUS_API_KEY;
+  if (!apiKey?.trim()) throw new PipelineError("PROVIDER", "Manus fallback is not configured (MANUS_API_KEY is missing).");
+  if (!req.topic.trim()) throw new PipelineError("CONFLICT", "The project has no topic to write about.");
+
+  const fetcher = options.fetcher ?? fetch;
+  const created = await manusRequest<{ task_id?: string; task_title?: string }>(
+    apiKey,
+    "/v2/task.create",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        title: `TrendKuro script: ${req.topic.trim().slice(0, 90)}`,
+        share_visibility: "private",
+        agent_profile: "standard",
+        structured_output_schema: MANUS_SCRIPT_SCHEMA,
+        message: {
+          content: [{
+            type: "text",
+            visibility: "visible",
+            text: [
+              "Create a fully original, fact-checked YouTube script and shot list for TrendKuro.",
+              "Follow this system instruction exactly:",
+              buildSystemInstruction(req),
+              "Task requirements:",
+              buildUserPrompt(req),
+              "Research important claims before writing. Prefer primary sources and reputable reporting. Separate verified facts, allegations, responses and unknowns. Do not copy any creator's script or footage.",
+              "Return every required field in the structured output. Make each imagePrompt a specific, immersive shot matching its narration exactly. No generic filler visuals.",
+            ].join("\n\n"),
+          }],
+        },
+      }),
+    },
+    fetcher,
+  );
+
+  if (!created.task_id) throw new PipelineError("PROVIDER", "Manus accepted the request but did not return a task ID.");
+  const maxPolls = options.maxPolls ?? 24;
+  const pollIntervalMs = options.pollIntervalMs ?? 2500;
+
+  for (let attempt = 0; attempt < maxPolls; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+    const query = new URLSearchParams({ task_id: created.task_id, order: "desc", limit: "50" });
+    const page = await manusRequest<ManusEnvelope>(apiKey, `/v2/task.listMessages?${query.toString()}`, {}, fetcher);
+    const messages = page.messages ?? [];
+    const failure = messages.find((m) => m.error_message?.content)?.error_message?.content;
+    if (failure) throw new PipelineError("PROVIDER", `Manus task failed: ${failure.slice(0, 500)}`);
+
+    const structured = messages.find((m) => m.structured_output_result)?.structured_output_result;
+    const status = messages.find((m) => m.status_update)?.status_update?.agent_status;
+    if (status === "waiting") {
+      throw new PipelineError("PROVIDER", "Manus task is waiting for a manual confirmation; unattended fallback will not approve external actions.");
+    }
+    if (status === "error") throw new PipelineError("PROVIDER", "Manus reported an unrecoverable task error.");
+    if (structured) {
+      if (!structured.success) throw new PipelineError("PROVIDER", `Manus could not produce a valid structured script: ${structured.error ?? "unknown error"}`);
+      const script = ScriptSchema.parse(structured.value);
+      if (req.maxSections && script.sections.length > req.maxSections) script.sections = script.sections.slice(0, req.maxSections);
+      const scenes = planScenes(script);
+      const model = "manus-api-v2";
+      return {
+        model,
+        script,
+        scenes,
+        stored: {
+          version: 1,
+          model,
+          generatedAt: new Date().toISOString(),
+          ...script,
+          timestamps: scenes.map(({ sceneIndex, kind, heading, startSeconds, endSeconds }) => ({
+            sceneIndex, kind, heading, startSeconds, endSeconds,
+          })),
+        },
+      };
+    }
+    if (status === "stopped") {
+      const detail = await manusRequest<{ task?: { has_running_background_jobs?: boolean; status?: string } }>(
+        apiKey,
+        `/v2/task.detail?${new URLSearchParams({ task_id: created.task_id }).toString()}`,
+        {},
+        fetcher,
+      );
+      // Structured extraction is delivered after the main agent stops; allow later polls
+      // to receive that event instead of treating the first stopped event as a missing result.
+      if (!detail.task?.has_running_background_jobs && attempt === maxPolls - 1) {
+        throw new PipelineError("PROVIDER", "Manus task stopped without returning the required structured script.");
+      }
+    }
+  }
+
+  throw new PipelineError("PROVIDER", `Manus script task timed out after ${Math.round((maxPolls * pollIntervalMs) / 1000)} seconds (task ${created.task_id}).`);
 }
