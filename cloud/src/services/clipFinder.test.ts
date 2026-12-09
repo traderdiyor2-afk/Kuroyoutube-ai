@@ -82,7 +82,7 @@ describe("findMoments", () => {
       durationSeconds: 300,
       count: 3,
       client: { models: { generateContent } } as never,
-    })).rejects.toThrow(/timed captions.*blocked/i);
+    })).rejects.toThrow(/blocked.*timed captions/i);
     expect(generateContent).not.toHaveBeenCalled();
   });
 });
