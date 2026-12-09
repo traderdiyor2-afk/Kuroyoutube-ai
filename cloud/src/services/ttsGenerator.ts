@@ -173,13 +173,13 @@ export async function synthesizeSpeech(
     if (error instanceof PipelineError) throw error;
     const edgeError = `edge-tts failed for voice ${voice}: ${errorMessage(error)}`;
     // Free-first fallback: Edge is free but can reject cloud connections (HTTP 403).
-    // Groq Orpheus has a free-plan quota; do not silently fall through to a billable provider.
+    // Groq Orpheus is billed per character. Only use it after explicit owner opt-in.
     let groqErrorMessage = "";
-    if (!deps.createEngine && process.env.GROQ_API_KEY) {
+    if (!deps.createEngine && process.env.GROQ_API_KEY && process.env.ALLOW_GROQ_TTS === "true") {
       try {
         return await synthesizeGroq(narration, "groq:troy", options.timeoutMs);
       } catch (groqError) {
-        groqErrorMessage = "; Groq fallback failed: " + errorMessage(groqError);
+        groqErrorMessage = "; Groq TTS skipped or failed (set ALLOW_GROQ_TTS=true only after explicitly approving its per-character billing): " + errorMessage(groqError);
       }
     }
 
