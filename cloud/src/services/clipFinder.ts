@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { MediaResolution } from "@google/genai";
 import { z } from "zod";
 import { PipelineError } from "@/lib/errors";
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionLine, type Moment } from "./clipContract";
@@ -204,17 +203,11 @@ export async function findMoments(input: FindMomentsInput): Promise<FoundMoments
     return { moments, source: "transcript" };
   }
 
-  const { value } = await generateGeminiJson({
-    task: "Finding clip moments",
-    systemInstruction: SYSTEM,
-    prompt: `${ask} Also give where the main subject sits horizontally, and the spoken words of each moment as caption lines.`,
-    parts: [{ fileData: { fileUri: `https://www.youtube.com/watch?v=${input.videoId}`, mimeType: "video/*" } }],
-    config: { mediaResolution: MediaResolution.MEDIA_RESOLUTION_LOW },
-    responseJsonSchema: responseSchema(true),
-    parse: parseMoments,
-    client: input.client,
-  });
-  const moments = normalizeMoments(value, { duration: input.durationSeconds, count, minSeconds, maxSeconds });
-  if (!moments.length) throw new PipelineError("PROVIDER", "Gemini found no clip-worthy moments in this video.");
-  return { moments, source: "video" };
+  // Groq is a text-only provider. Never send video/file parts to it or silently
+  // invoke a billable multimodal provider. If YouTube blocks captions, stop this
+  // source cleanly so the queue can continue and the user can retry with captions.
+  throw new PipelineError(
+    "PROVIDER",
+    "YouTube blocked timed captions for this video. Video-only AI analysis is disabled to prevent unsupported requests and unexpected paid usage. Try again later or choose a video with captions.",
+  );
 }
