@@ -111,7 +111,7 @@ function autopilotVisualSource(source: VisualSource): "POLLINATIONS" | "PEXELS" 
  */
 export const FLOW_WAIT_MS = 4 * 60 * 60 * 1000;
 /** Give the free Agnes image-to-video provider time to finish one scene before a still fallback. */
-export const AGNES_SCENE_WAIT_MS = 20 * 60 * 1000;
+export const AGNES_SCENE_WAIT_MS = 31 * 60 * 1000;
 
 /** A Flow clip being generated is waited for this long at most (the worker's claim expires then). */
 const FLOW_RUNNING_WAIT_MS = 45 * 60 * 1000;
