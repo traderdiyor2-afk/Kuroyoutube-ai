@@ -32,6 +32,21 @@ function clip(text: string, max = 2000): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
+/** A short, topic-aware spoken/onscreen CTA; keep the channel name visible in the end card. */
+function brandCta(topic: string): string {
+  const value = topic.toLowerCase();
+  if (/minecraft|gaming|game|esport|speedrun|twitch|roblox/.test(value)) {
+    return "Follow TrendKuro for the stories behind gaming's biggest moments.";
+  }
+  if (/creator|influencer|youtube|streamer|tiktok|viral/.test(value)) {
+    return "Follow TrendKuro for the story behind the next viral moment.";
+  }
+  if (/movie|film|series|anime|entertainment|trailer/.test(value)) {
+    return "Follow TrendKuro for the stories everyone will be talking about.";
+  }
+  return "Follow TrendKuro for the context behind what is trending.";
+}
+
 async function onStarted(e: Extract<RenderEvent, { event: "started" }>): Promise<StartedResponse> {
   const project = await prisma.videoProject.findUnique({
     where: { id: e.projectId },
@@ -88,8 +103,13 @@ async function onStarted(e: Extract<RenderEvent, { event: "started" }>): Promise
         words: words.success ? words.data : [],
       };
     }),
-    brand: project.channel.brandFrame
-      ? { name: project.channel.name, color: "#FFB703", avatarUrl: project.channel.brandAssets[0]?.imageUrl ?? null, cta: "Subscribe for a new story every day!" }
+    brand: project.channel.brandFrame || project.channel.name === "TrendKuro"
+      ? {
+          name: project.channel.name,
+          color: "#2563EB",
+          avatarUrl: project.channel.brandAssets[0]?.imageUrl ?? null,
+          cta: brandCta(project.topic),
+        }
       : null,
     upload: { url: upload.url, method: upload.method, headers: upload.headers },
     maxBytes: maxObjectBytes(),
