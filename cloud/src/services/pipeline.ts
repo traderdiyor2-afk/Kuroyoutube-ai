@@ -10,7 +10,7 @@ import { uploadObject } from "@/lib/storage";
 import { dispatchRenderWorkflow } from "./renderDispatcher";
 import { estimateSpeechSeconds, generateScript } from "./scriptGenerator";
 import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
-import { voiceForLanguage } from "@/lib/voices";
+import { voiceForLanguage } from "@/lib/voices";\nimport { queueKokoroVoice } from "./kokoroVoice";
 import { canvasFor, findStockVisual, generatePollinationsImage } from "./visualFetcher";
 
 /**
