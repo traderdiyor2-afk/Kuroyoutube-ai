@@ -11,95 +11,195 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { FPS, INTRO_FRAMES, OUTRO_FRAMES, paginateCaptions, sceneSlots, type LumenVideoProps, type VideoBrand, type VideoFormat, type VideoScene } from "./timeline";
+import {
+  FPS,
+  INTRO_FRAMES,
+  OUTRO_FRAMES,
+  paginateCaptions,
+  sceneSlots,
+  type LumenVideoProps,
+  type VideoBrand,
+  type VideoFormat,
+  type VideoScene,
+} from "./timeline";
 
-/** Font family registered by Root.tsx for renders (and by the studio for previews). */
 export const CAPTION_FONT_FAMILY = "LumenCaption";
-
 const resolveSrc = (src: string) => (/^(https?:|data:|blob:)/.test(src) ? src : staticFile(src));
-
 const fill: CSSProperties = { width: "100%", height: "100%", objectFit: "cover" };
 
-/** Slow push-in on stills; alternating scenes drift left/right so cuts don't feel repetitive. */
+/** A stronger, eased camera move gives still artwork a deliberate editorial feel. */
 function KenBurns({ src, index }: { src: string; index: number }) {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const progress = interpolate(frame, [0, durationInFrames], [0, 1], { extrapolateRight: "clamp" });
-  const scale = 1.04 + progress * 0.1;
-  const drift = (index % 2 === 0 ? 1 : -1) * progress * 2.5;
+  const direction = index % 2 === 0 ? 1 : -1;
+  const scale = 1.075 + progress * 0.145;
+  const driftX = direction * progress * 4.2;
+  const driftY = (index % 3 - 1) * progress * 2.2;
+  const rotate = direction * progress * 0.35;
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <Img src={resolveSrc(src)} style={{ ...fill, transform: `scale(${scale}) translateX(${drift}%)` }} />
+      <Img
+        src={resolveSrc(src)}
+        style={{ ...fill, transform: `scale(${scale}) translate(${driftX}%, ${driftY}%) rotate(${rotate}deg)` }}
+      />
     </AbsoluteFill>
   );
 }
 
-function BRoll({ scene }: { scene: VideoScene & { videoSrc: string } }) {
+function BRoll({ scene, index }: { scene: VideoScene & { videoSrc: string }; index: number }) {
+  const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const clip = <OffthreadVideo src={resolveSrc(scene.videoSrc)} muted style={fill} />;
+  const progress = interpolate(frame, [0, durationInFrames], [0, 1], { extrapolateRight: "clamp" });
+  const direction = index % 2 === 0 ? 1 : -1;
+  const clip = (
+    <OffthreadVideo
+      src={resolveSrc(scene.videoSrc)}
+      muted
+      style={{ ...fill, transform: `scale(${1.035 + progress * 0.065}) translateX(${direction * progress * 1.8}%)` }}
+    />
+  );
   const clipFrames = scene.videoDurationSeconds ? Math.floor(scene.videoDurationSeconds * FPS) : null;
-  // Loop clips shorter than the narration instead of freezing on their last frame.
-  return clipFrames && clipFrames < durationInFrames ? <Loop durationInFrames={clipFrames}>{clip}</Loop> : clip;
+  return (
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      {clipFrames && clipFrames < durationInFrames ? <Loop durationInFrames={clipFrames}>{clip}</Loop> : clip}
+    </AbsoluteFill>
+  );
 }
 
 const CAPTION_STYLE: Record<VideoFormat, { maxWords: number; box: CSSProperties; text: CSSProperties }> = {
   SHORT: {
     maxWords: 3,
-    box: { justifyContent: "flex-end", alignItems: "center", paddingBottom: "30%", paddingInline: 60 },
+    box: { justifyContent: "flex-end", alignItems: "center", paddingBottom: "30%", paddingInline: 54 },
     text: {
       fontSize: 92,
-      lineHeight: 1.1,
+      lineHeight: 1.08,
       textTransform: "uppercase",
       textAlign: "center",
-      WebkitTextStroke: "14px black",
+      WebkitTextStroke: "12px rgba(0,0,0,0.96)",
       paintOrder: "stroke fill",
+      letterSpacing: "-0.035em",
     },
   },
   LONG_FORM: {
     maxWords: 7,
-    box: { justifyContent: "flex-end", alignItems: "center", paddingBottom: 70, paddingInline: 160 },
+    box: { justifyContent: "flex-end", alignItems: "center", paddingBottom: 76, paddingInline: 150 },
     text: {
       fontSize: 54,
-      lineHeight: 1.25,
+      lineHeight: 1.2,
       textAlign: "center",
-      background: "rgba(0,0,0,0.62)",
-      borderRadius: 14,
-      padding: "10px 24px",
+      background: "rgba(5,9,18,0.78)",
+      border: "1px solid rgba(255,255,255,0.16)",
+      borderRadius: 16,
+      padding: "12px 26px",
     },
   },
 };
 
-function Captions({ scene, format }: { scene: VideoScene; format: VideoFormat }) {
+function Captions({ scene, format, offsetFrames }: { scene: VideoScene; format: VideoFormat; offsetFrames: number }) {
   const frame = useCurrentFrame();
   const style = CAPTION_STYLE[format];
-  const nowMs = (frame / FPS) * 1000;
+  const nowMs = ((frame - offsetFrames) / FPS) * 1000;
   const page = paginateCaptions(scene.words, style.maxWords).find((p) => nowMs >= p.startMs && nowMs < p.endMs);
   if (!page) return null;
 
   return (
-    <AbsoluteFill style={style.box}>
-      <div style={{ ...style.text, fontFamily: `${CAPTION_FONT_FAMILY}, "Noto Sans Tamil", "Noto Sans Devanagari", sans-serif`, fontWeight: 800, color: "white" }}>
-        {page.words.map((word, i) => (
-          <span key={`${word.startMs}-${i}`} style={{ color: nowMs >= word.startMs && nowMs < word.endMs ? "#FFD60A" : "white" }}>
-            {word.word}
-            {i < page.words.length - 1 ? " " : ""}
-          </span>
-        ))}
+    <AbsoluteFill style={{ ...style.box, pointerEvents: "none" }}>
+      <div
+        style={{
+          ...style.text,
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          columnGap: "0.2em",
+          fontFamily: `${CAPTION_FONT_FAMILY}, "Noto Sans Tamil", "Noto Sans Devanagari", sans-serif`,
+          fontWeight: 900,
+          color: "white",
+          textShadow: "0 5px 24px rgba(0,0,0,0.55)",
+        }}
+      >
+        {page.words.map((word, i) => {
+          const active = nowMs >= word.startMs && nowMs < word.endMs;
+          const entrance = interpolate(nowMs, [word.startMs - 90, word.startMs + 110], [0.72, 1], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
+          const lift = interpolate(nowMs, [word.startMs - 90, word.startMs + 110], [22, 0], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
+          return (
+            <span
+              key={`${word.startMs}-${i}`}
+              style={{
+                display: "inline-block",
+                color: active ? "#FFD84D" : "white",
+                transform: `translateY(${lift}px) scale(${entrance * (active ? 1.035 : 1)})`,
+                transformOrigin: "50% 80%",
+                opacity: entrance,
+              }}
+            >
+              {word.word}
+            </span>
+          );
+        })}
       </div>
     </AbsoluteFill>
   );
 }
 
-function SceneView({ scene, index, format, captions }: { scene: VideoScene; index: number; format: VideoFormat; captions: boolean }) {
+function SceneView({
+  scene,
+  index,
+  format,
+  captions,
+  transitionInFrames,
+}: {
+  scene: VideoScene;
+  index: number;
+  format: VideoFormat;
+  captions: boolean;
+  transitionInFrames: number;
+}) {
+  const frame = useCurrentFrame();
+  const progress = transitionInFrames > 0
+    ? interpolate(frame, [0, transitionInFrames], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+    : 1;
+  const direction = index % 2 === 0 ? 1 : -1;
+  const opacity = transitionInFrames > 0 ? progress : 1;
+  const x = transitionInFrames > 0 ? direction * (1 - progress) * 5.5 : 0;
+  const scale = transitionInFrames > 0 ? 1.075 - progress * 0.075 : 1;
+
   return (
-    <AbsoluteFill style={{ backgroundColor: "black" }}>
+    <AbsoluteFill
+      style={{
+        opacity,
+        transform: `translateX(${x}%) scale(${scale})`,
+        filter: transitionInFrames > 0 ? `blur(${(1 - progress) * 10}px)` : "none",
+        transformOrigin: "50% 50%",
+      }}
+    >
       {scene.videoSrc ? (
-        <BRoll scene={{ ...scene, videoSrc: scene.videoSrc }} />
+        <BRoll scene={{ ...scene, videoSrc: scene.videoSrc }} index={index} />
       ) : scene.imageSrc ? (
         <KenBurns src={scene.imageSrc} index={index} />
+      ) : (
+        <AbsoluteFill style={{ background: "linear-gradient(135deg, #111827, #020617)" }} />
+      )}
+      <AbsoluteFill
+        style={{
+          background: "linear-gradient(180deg, rgba(0,0,0,0.10) 0%, transparent 28%, transparent 62%, rgba(0,0,0,0.20) 100%)",
+          pointerEvents: "none",
+        }}
+      />
+      {scene.audioSrc ? (
+        <Sequence from={transitionInFrames}>
+          <Audio src={resolveSrc(scene.audioSrc)} />
+        </Sequence>
       ) : null}
-      {scene.audioSrc ? <Audio src={resolveSrc(scene.audioSrc)} /> : null}
-      {captions && scene.words.length > 0 ? <Captions scene={scene} format={format} /> : null}
+      {captions && scene.words.length > 0 ? (
+        <Captions scene={scene} format={format} offsetFrames={transitionInFrames} />
+      ) : null}
     </AbsoluteFill>
   );
 }
@@ -116,25 +216,21 @@ function Avatar({ brand, size }: { brand: VideoBrand; size: number }) {
   );
 }
 
-/** 1.5 s opener: the channel's badge pops in over its colour, then the first scene starts. */
 function BrandIntro({ brand, format }: { brand: VideoBrand; format: VideoFormat }) {
   const frame = useCurrentFrame();
   const pop = interpolate(frame, [0, 10, 16], [0.4, 1.12, 1], { extrapolateRight: "clamp" });
   const fade = interpolate(frame, [INTRO_FRAMES - 8, INTRO_FRAMES], [1, 0], { extrapolateLeft: "clamp" });
   const big = format === "SHORT" ? 1 : 0.8;
   return (
-    <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 40%, white 0%, ${brand.color} 55%, #ff6b6b 100%)`, opacity: fade, justifyContent: "center", alignItems: "center", gap: 40 * big }}>
-      <div style={{ transform: `scale(${pop})` }}>
-        <Avatar brand={brand} size={320 * big} />
-      </div>
-      <div style={{ transform: `scale(${pop})`, fontFamily: brandFont, fontWeight: 800, fontSize: 120 * big, color: "white", WebkitTextStroke: "12px #1d3557", paintOrder: "stroke fill", textAlign: "center" }}>
+    <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 40%, white 0%, ${brand.color} 55%, #07111f 100%)`, opacity: fade, justifyContent: "center", alignItems: "center", gap: 40 * big }}>
+      <div style={{ transform: `scale(${pop})` }}><Avatar brand={brand} size={320 * big} /></div>
+      <div style={{ transform: `scale(${pop})`, fontFamily: brandFont, fontWeight: 800, fontSize: 120 * big, color: "white", WebkitTextStroke: "10px #101827", paintOrder: "stroke fill", textAlign: "center" }}>
         {brand.name}
       </div>
     </AbsoluteFill>
   );
 }
 
-/** Around every scene: a rounded colour border and the channel badge at the top. */
 function BrandFrame({ brand, format }: { brand: VideoBrand; format: VideoFormat }) {
   const edge = format === "SHORT" ? 18 : 14;
   return (
@@ -148,16 +244,15 @@ function BrandFrame({ brand, format }: { brand: VideoBrand; format: VideoFormat 
   );
 }
 
-/** 3 s closer: the badge, the name and a pulsing subscribe button. */
 function BrandOutro({ brand, format }: { brand: VideoBrand; format: VideoFormat }) {
   const frame = useCurrentFrame();
   const rise = interpolate(frame, [0, 12], [80, 0], { extrapolateRight: "clamp" });
   const pulse = 1 + 0.06 * Math.sin((frame / FPS) * Math.PI * 2);
   const big = format === "SHORT" ? 1 : 0.75;
   return (
-    <AbsoluteFill style={{ background: `linear-gradient(160deg, ${brand.color}, #ff6b6b)`, justifyContent: "center", alignItems: "center", gap: 44 * big, transform: `translateY(${rise}px)` }}>
+    <AbsoluteFill style={{ background: `linear-gradient(160deg, ${brand.color}, #07111f)`, justifyContent: "center", alignItems: "center", gap: 44 * big, transform: `translateY(${rise}px)` }}>
       <Avatar brand={brand} size={260 * big} />
-      <div style={{ fontFamily: brandFont, fontWeight: 800, fontSize: 96 * big, color: "white", WebkitTextStroke: "10px #1d3557", paintOrder: "stroke fill", textAlign: "center" }}>{brand.name}</div>
+      <div style={{ fontFamily: brandFont, fontWeight: 800, fontSize: 96 * big, color: "white", WebkitTextStroke: "8px #101827", paintOrder: "stroke fill", textAlign: "center" }}>{brand.name}</div>
       <div style={{ transform: `scale(${pulse})`, background: "#e63946", color: "white", fontFamily: brandFont, fontWeight: 800, fontSize: 72 * big, padding: `${24 * big}px ${64 * big}px`, borderRadius: 999, boxShadow: "0 12px 30px rgba(0,0,0,0.3)" }}>
         SUBSCRIBE
       </div>
@@ -173,20 +268,22 @@ export function LumenVideo({ format, scenes, captions, brand }: LumenVideoProps)
   return (
     <AbsoluteFill style={{ backgroundColor: "black" }}>
       {brand ? (
-        <Sequence from={0} durationInFrames={INTRO_FRAMES}>
-          <BrandIntro brand={brand} format={format} />
-        </Sequence>
+        <Sequence from={0} durationInFrames={INTRO_FRAMES}><BrandIntro brand={brand} format={format} /></Sequence>
       ) : null}
       {scenes.map((scene, index) => (
         <Sequence key={index} from={offset + slots[index].from} durationInFrames={slots[index].durationInFrames} premountFor={FPS}>
-          <SceneView scene={scene} index={index} format={format} captions={captions} />
+          <SceneView
+            scene={scene}
+            index={index}
+            format={format}
+            captions={captions}
+            transitionInFrames={slots[index].transitionInFrames}
+          />
           {brand ? <BrandFrame brand={brand} format={format} /> : null}
         </Sequence>
       ))}
       {brand ? (
-        <Sequence from={bodyEnd} durationInFrames={OUTRO_FRAMES}>
-          <BrandOutro brand={brand} format={format} />
-        </Sequence>
+        <Sequence from={bodyEnd} durationInFrames={OUTRO_FRAMES}><BrandOutro brand={brand} format={format} /></Sequence>
       ) : null}
     </AbsoluteFill>
   );
