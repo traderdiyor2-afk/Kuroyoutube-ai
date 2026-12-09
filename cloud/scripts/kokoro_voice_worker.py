@@ -6,7 +6,7 @@ import soundfile as sf
 from kokoro import KPipeline
 
 APP = os.environ["APP_URL"].rstrip("/")
-TOKEN = os.environ["RENDER_WEBHOOK_SECRET"]
+TOKEN = os.environ["RENDER_WEBHOOK_SECRET"].strip()
 HEADERS = {"Authorization": f"Bearer {TOKEN}"}
 pipeline = KPipeline(lang_code="a")
 
