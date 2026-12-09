@@ -44,9 +44,7 @@ jobs:
           import soundfile as sf
           from kokoro import KPipeline
 
-          text = os.environ["NARRATION"].strip()
-          if not text:
-              raise SystemExit("Narration cannot be empty")
+          text = os.environ.get("NARRATION", "").strip() or "Welcome to TrendKuro. Today, we are testing a new natural AI voice."
           pipeline = KPipeline(lang_code="a")
           chunks = []
           for _, _, audio in pipeline(text, voice="af_heart", speed=1.0):
