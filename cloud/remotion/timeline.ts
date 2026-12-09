@@ -53,14 +53,14 @@ export type SceneSlot = {
 export function sceneSlots(scenes: Pick<VideoScene, "durationSeconds">[]): SceneSlot[] {
   const slots: SceneSlot[] = [];
   for (const scene of scenes) {
-    const durationInFrames = sceneFrames(scene.durationSeconds);
+    const sceneDurationInFrames = sceneFrames(scene.durationSeconds);
     const previous = slots.at(-1);
     const transitionInFrames = previous
-      ? Math.min(TRANSITION_FRAMES, Math.max(0, Math.floor((previous.durationInFrames - 1) / 4)), Math.max(0, Math.floor((durationInFrames - 1) / 4)))
+      ? Math.min(TRANSITION_FRAMES, Math.max(0, Math.floor((previous.durationInFrames - 1) / 4)), Math.max(0, Math.floor((sceneDurationInFrames - 1) / 4)))
       : 0;
     slots.push({
       from: previous ? previous.from + previous.durationInFrames - transitionInFrames : 0,
-      durationInFrames,
+      durationInFrames: sceneDurationInFrames + transitionInFrames,
       transitionInFrames,
     });
   }
