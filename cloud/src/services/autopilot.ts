@@ -112,6 +112,8 @@ function autopilotVisualSource(source: VisualSource): "POLLINATIONS" | "PEXELS" 
 export const FLOW_WAIT_MS = 4 * 60 * 60 * 1000;
 /** Give the free Agnes image-to-video provider time to finish one scene before a still fallback. */
 export const AGNES_SCENE_WAIT_MS = 31 * 60 * 1000;
+/** Retry a failed Agnes request after a cooldown; provider-side 5xx errors are often temporary. */
+export const AGNES_RETRY_MS = 15 * 60 * 1000;
 
 /** A Flow clip being generated is waited for this long at most (the worker's claim expires then). */
 const FLOW_RUNNING_WAIT_MS = 45 * 60 * 1000;
@@ -392,15 +394,26 @@ async function tick(now: Date): Promise<TickResult> {
           locked: false,
           voiceAudioUrl: { not: null },
           videoClipUrl: null,
-          aiClipStatus: null,
-          aiClipEngine: null,
+          OR: [
+            { aiClipStatus: null, aiClipEngine: null },
+            {
+              aiClipEngine: "AGNES",
+              aiClipStatus: AiClipStatus.FAILED,
+              aiClipUpdatedAt: { lt: new Date(now.getTime() - AGNES_RETRY_MS) },
+            },
+          ],
           project: {
             status: { in: [ProjectStatus.SCRIPTED, ProjectStatus.ASSETS_READY] },
             autopilot: true,
             channel: { autopilot: true, autopilotReview: false, flowOnly: false },
           },
         },
-        orderBy: [{ project: { scheduledFor: "asc" } }, { sceneIndex: "asc" }],
+        // Process never-attempted scenes first; revisit provider failures only after the cooldown.
+        orderBy: [
+          { aiClipUpdatedAt: { sort: "asc", nulls: "first" } },
+          { project: { scheduledFor: "asc" } },
+          { sceneIndex: "asc" },
+        ],
         include: { project: { select: { id: true, channelId: true, title: true, topic: true } } },
       });
       if (scene) {
