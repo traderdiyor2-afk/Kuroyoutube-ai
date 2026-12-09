@@ -404,7 +404,8 @@ async function tick(now: Date): Promise<TickResult> {
             },
           ],
           project: {
-            status: { in: [ProjectStatus.SCRIPTED, ProjectStatus.ASSETS_READY] },
+            // Finish every scene visual and voice before optional Agnes animation; a full video queue must never block asset generation.
+            status: ProjectStatus.ASSETS_READY,
             autopilot: true,
             channel: { autopilot: true, autopilotReview: false, flowOnly: false },
           },
