@@ -19,6 +19,27 @@ function repo() {
   return { owner: requireEnv("GITHUB_REPO_OWNER"), name: requireEnv("GITHUB_REPO_NAME") };
 }
 
+/**
+ * Vercel env values can accidentally contain the same PAT pasted more than once.
+ * GitHub rejects the resulting Authorization header because spaces are not valid
+ * inside a bearer credential. Collapse repeated identical copies without ever
+ * logging or returning the credential itself.
+ */
+function githubDispatchToken(): string {
+  const raw = requireEnv("GITHUB_DISPATCH_TOKEN");
+  const parts = raw.split(/\\s+/).filter(Boolean);
+  if (parts.length === 0) {
+    throw new PipelineError("CONFIG", "GITHUB_DISPATCH_TOKEN is empty.");
+  }
+  if (!parts.every((part) => part === parts[0])) {
+    throw new PipelineError(
+      "CONFIG",
+      "GITHUB_DISPATCH_TOKEN contains multiple different values. Keep exactly one GitHub token in the Vercel environment variable.",
+    );
+  }
+  return parts[0];
+}
+
 export function actionsWorkflowUrl(): string {
   const { owner, name } = repo();
   return `https://github.com/${owner}/${name}/actions/workflows/${RENDER_WORKFLOW_FILE}`;
@@ -45,7 +66,7 @@ export async function dispatchRepositoryEvent(eventType: string, clientPayload: 
       method: "POST",
       headers: {
         Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${requireEnv("GITHUB_DISPATCH_TOKEN")}`,
+        Authorization: `Bearer ${githubDispatchToken()}`,
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "lumen-cloud",
         "Content-Type": "application/json",
