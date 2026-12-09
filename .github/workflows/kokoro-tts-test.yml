@@ -1,0 +1,68 @@
+name: Kokoro TTS test
+
+on:
+  workflow_dispatch:
+    inputs:
+      narration:
+        description: Short English test sentence
+        required: false
+        default: "Welcome to TrendKuro. Today, we are testing a new natural AI voice."
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  synthesize:
+    name: Generate a Kokoro voice sample
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install system audio dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng ffmpeg
+      - name: Install CPU-only Kokoro
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install kokoro soundfile
+      - name: Generate sample audio
+        env:
+          NARRATION: ${{ inputs.narration }}
+        run: |
+          python - <<'PY'
+          import os
+          import soundfile as sf
+          from kokoro import KPipeline
+
+          text = os.environ["NARRATION"].strip()
+          if not text:
+              raise SystemExit("Narration cannot be empty")
+          pipeline = KPipeline(lang_code="a")
+          chunks = []
+          for _, _, audio in pipeline(text, voice="af_heart", speed=1.0):
+              chunks.append(audio)
+          if not chunks:
+              raise SystemExit("Kokoro returned no audio")
+          import numpy as np
+          audio = np.concatenate(chunks)
+          sf.write("trendkuro-kokoro-test.wav", audio, 24000)
+          print(f"Generated {len(audio) / 24000:.2f} seconds of audio")
+          PY
+      - name: Convert sample to MP3
+        run: ffmpeg -y -i trendkuro-kokoro-test.wav -codec:a libmp3lame -b:a 128k trendkuro-kokoro-test.mp3
+      - name: Upload audio sample
+        uses: actions/upload-artifact@v4
+        with:
+          name: trendkuro-kokoro-voice-test
+          path: |
+            trendkuro-kokoro-test.wav
+            trendkuro-kokoro-test.mp3
+          if-no-files-found: error
+          retention-days: 7
