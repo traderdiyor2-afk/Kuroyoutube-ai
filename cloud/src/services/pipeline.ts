@@ -10,7 +10,8 @@ import { uploadObject } from "@/lib/storage";
 import { dispatchRenderWorkflow } from "./renderDispatcher";
 import { estimateSpeechSeconds, generateScript } from "./scriptGenerator";
 import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
-import { voiceForLanguage } from "@/lib/voices";\nimport { queueKokoroVoice } from "./kokoroVoice";
+import { voiceForLanguage } from "@/lib/voices";
+import { queueKokoroVoice } from "./kokoroVoice";
 import { canvasFor, findStockVisual, generatePollinationsImage } from "./visualFetcher";
 
 /**
@@ -149,7 +150,7 @@ export async function generateProjectScript(projectId: string) {
     });
     return tx.videoProject.findUniqueOrThrow({
       where: { id: projectId },
-      include: { scenes: { orderBy: { sceneIndex: "asc" } } },
+      include: { channel: true, scenes: { orderBy: { sceneIndex: "asc" } } },
     });
   });
 }
@@ -330,7 +331,7 @@ export interface SceneFillResult {
  * so each request stays well inside a serverless time limit and the operator sees progress.
  */
 export async function fillSceneAssets(sceneId: string, options: { visualSource?: VisualRequest["source"]; voiceOnly?: boolean } = {}): Promise<SceneFillResult> {
-  const scene = await prisma.scene.findUnique({ where: { id: sceneId }, include: { project: { select: { channel: { select: { flowOnly: true } } } } } });
+  const scene = await prisma.scene.findUnique({ where: { id: sceneId }, include: { project: { select: { channel: { select: { flowOnly: true, language: true } } } } } });
   if (!scene) throw new PipelineError("NOT_FOUND", `Scene ${sceneId} not found.`);
   const voiceOnly = options.voiceOnly || scene.project.channel.flowOnly;
   const result: SceneFillResult = { sceneIndex: scene.sceneIndex, skipped: null, generated: [], errors: [] };
@@ -343,8 +344,13 @@ export async function fillSceneAssets(sceneId: string, options: { visualSource?:
 
   if (!scene.voiceAudioUrl) {
     try {
-      await regenerateSceneAudio(sceneId);
-      result.generated.push("audio");
+      if (scene.project.channel.language.toLowerCase().startsWith("en")) {
+        await queueKokoroVoice(sceneId);
+        result.generated.push("audio queued");
+      } else {
+        await regenerateSceneAudio(sceneId);
+        result.generated.push("audio");
+      }
     } catch (error) {
       fail("Voice", error);
     }
@@ -390,7 +396,8 @@ export async function generateProjectAssets(projectId: string): Promise<AssetRun
     }
     if (!scene.voiceAudioUrl) {
       try {
-        await regenerateSceneAudio(scene.id);
+        if (project.channel.language.toLowerCase().startsWith("en")) await queueKokoroVoice(scene.id);
+        else await regenerateSceneAudio(scene.id);
         summary.generated++;
       } catch (error) {
         summary.failed.push({ sceneIndex: scene.sceneIndex, step: "audio", error: errorMessage(error) });
