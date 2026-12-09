@@ -394,6 +394,7 @@ async function tick(now: Date): Promise<TickResult> {
           locked: false,
           voiceAudioUrl: { not: null },
           videoClipUrl: null,
+          imageUrl: { not: null },
           OR: [
             { aiClipStatus: null, aiClipEngine: null },
             {
