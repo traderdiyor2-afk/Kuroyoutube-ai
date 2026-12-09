@@ -1,6 +1,12 @@
 name: TrendKuro Kokoro voice worker
 
 on:
+  push:
+    branches:
+      - claude/epic-cannon-4u9o4s
+    paths:
+      - ".github/workflows/kokoro-voice-worker.yml"
+      - "cloud/scripts/kokoro_voice_worker.py"
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
