@@ -59,20 +59,22 @@ export async function queueAgnesClip(sceneId: string, prompt?: string) {
   const text = (prompt?.trim() || clipPromptFor(scene, scene.project.channel.defaultVisualPrompt)).slice(0, 1500);
   const isShort = scene.project.format === "SHORT";
   const payload: Record<string, unknown> = {
-    model: "agnes-video-v2.0",
+    model: "agnes-video-2.5-flash",
     prompt: text,
-    width: isShort ? 720 : 1152,
-    height: isShort ? 1280 : 768,
-    num_frames: 121,
-    frame_rate: 24,
+    mode: scene.imageUrl ? "keyframe" : "text",
+    seconds: "5",
+    size: "720P",
+    aspect_ratio: isShort ? "9:16" : "16:9",
+    n: 1,
   };
-  if (scene.imageUrl) payload.image = scene.imageUrl;
+  // Agnes Video 2.5 uses first_frame in keyframe mode; the legacy top-level image field is invalid.
+  if (scene.imageUrl) payload.first_frame = scene.imageUrl;
   const data = await agnesFetch("/v1/videos", {
     method: "POST",
     body: JSON.stringify(payload),
   });
-  const videoId = typeof data.video_id === "string" ? data.video_id : null;
-  if (!videoId) throw new PipelineError("PROVIDER", "Agnes accepted no video_id; the clip was not queued.");
+  const videoId = [data.video_id, data.id, data.task_id].find((value): value is string => typeof value === "string") ?? null;
+  if (!videoId) throw new PipelineError("PROVIDER", "Agnes accepted no video task id; the clip was not queued.");
   return prisma.scene.update({
     where: { id: sceneId },
     data: {
@@ -136,11 +138,14 @@ export async function pollAgnesClips(projectId?: string, now = new Date()): Prom
       });
     };
     try {
-      const result = await agnesFetch(`/agnesapi?video_id=${encodeURIComponent(scene.aiClipRequestId!)}`);
+      const result = await agnesFetch(`/agnesapi?video_id=${encodeURIComponent(scene.aiClipRequestId!)}&model_name=agnes-video-2.5-flash`);
       const status = String(result.status ?? "").toLowerCase();
       const metadata = result.metadata as Record<string, unknown> | undefined;
-      const url = typeof metadata?.url === "string" ? metadata.url : null;
-      if (["completed", "succeeded", "success"].includes(status)) {
+      const url =
+        (typeof metadata?.url === "string" ? metadata.url : null) ??
+        (typeof result.video_url === "string" ? result.video_url : null) ??
+        (typeof result.url === "string" ? result.url : null);
+      if (["completed", "succeeded", "success", "done"].includes(status)) {
         if (!url) {
           await fail("Agnes completed the task but returned no metadata.url.");
           continue;
