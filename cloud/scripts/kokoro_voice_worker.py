@@ -7,7 +7,7 @@ from kokoro import KPipeline
 
 APP = os.environ["APP_URL"].rstrip("/")
 TOKEN = os.environ["RENDER_WEBHOOK_SECRET"].strip()
-HEADERS = {"Authorization": f"Bearer {TOKEN}"}
+HEADERS = {"X-Runner-Token": TOKEN}
 pipeline = KPipeline(lang_code="a")
 
 def timings(text, duration):
@@ -27,7 +27,9 @@ for index in range(10):
     if claim.status_code == 204:
         print("No pending Kokoro jobs.")
         break
-    claim.raise_for_status()
+    if not claim.ok:
+        print(f"Claim rejected: HTTP {claim.status_code}; response={claim.text[:300]}")
+        claim.raise_for_status()
     job = claim.json()
     scene_id, claimed_at = job["sceneId"], job["claimedAt"]
     try:
