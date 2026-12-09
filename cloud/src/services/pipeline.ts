@@ -12,7 +12,7 @@ import { estimateSpeechSeconds, generateScript } from "./scriptGenerator";
 import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
 import { voiceForLanguage } from "@/lib/voices";
 import { queueKokoroVoice } from "./kokoroVoice";
-import { canvasFor, findStockVisual, generatePollinationsImage } from "./visualFetcher";
+import { canvasFor, findStockVisual, generateAgnesImage, generatePollinationsImage } from "./visualFetcher";
 
 /**
  * Database-aware orchestration used by the studio's API routes (and later by the runner).
@@ -268,18 +268,43 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
     };
   };
 
-  // Automatic fills (no prompt typed by the operator) fall back to Pexels when Pollinations refuses
-  // (402 payment required, 429, outages), so one provider can't stall autopilot.
+  // Automatic fills use a provider ladder: Pollinations -> Agnes Image 2.5 Flash -> Pexels.
+  // Never switch providers when an operator explicitly supplied a new prompt.
   const pollinations = async (): Promise<Prisma.SceneUpdateInput> => {
     try {
       return await generateImage();
-    } catch (error) {
-      if (request.visualPrompt?.trim() || !(error instanceof PipelineError) || error.code !== "PROVIDER" || !optionalEnv("PEXELS_API_KEY")) throw error;
-      try {
-        return await pexels();
-      } catch {
-        throw error;
+    } catch (pollinationsError) {
+      if (request.visualPrompt?.trim() || !(pollinationsError instanceof PipelineError) || pollinationsError.code !== "PROVIDER") throw pollinationsError;
+      let agnesError: unknown;
+      if (optionalEnv("AGNES_API_KEY")) {
+        try {
+          const prompt = request.visualPrompt?.trim() || scene.visualPrompt?.trim();
+          if (!prompt) throw new PipelineError("CONFLICT", "The scene has no visual prompt.");
+          const style = project.channel.defaultVisualPrompt?.trim();
+          const image = await generateAgnesImage(style ? `${prompt}. Style: ${style}` : prompt, canvas);
+          const ext = IMAGE_EXTENSIONS[image.contentType.split(";")[0]] ?? "png";
+          const path = `projects/${project.id}/scenes/${scene.id}/agnes-visual-${shortHash(prompt, image.seed)}.${ext}`;
+          return {
+            visualPrompt: prompt,
+            visualSource: VisualSource.POLLINATIONS,
+            imageUrl: await uploadObject(path, image.bytes, image.contentType),
+            videoClipUrl: null,
+          };
+        } catch (error) {
+          agnesError = error;
+        }
       }
+      if (optionalEnv("PEXELS_API_KEY")) {
+        try {
+          return await pexels();
+        } catch {
+          // Keep the AI-provider failure as the primary diagnostic.
+        }
+      }
+      if (agnesError) {
+        throw new PipelineError("PROVIDER", `Pollinations failed (${errorMessage(pollinationsError)}); Agnes Image fallback failed (${errorMessage(agnesError)}).`);
+      }
+      throw pollinationsError;
     }
   };
 
