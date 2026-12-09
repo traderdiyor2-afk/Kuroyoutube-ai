@@ -121,7 +121,7 @@ export async function generateProjectScript(projectId: string) {
     // Flow-only Shorts: hook + 2 sections + CTA = 4 Flow clips per video, so the monthly credits stretch further.
     maxSections: project.channel.flowOnly && project.format === "SHORT" ? FLOW_ONLY_SECTIONS : undefined,
   };
-  let result;
+  let result: Awaited<ReturnType<typeof generateScript>>;
   try {
     result = await generateScript(scriptRequest);
   } catch (primaryError) {
