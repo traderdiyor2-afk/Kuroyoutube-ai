@@ -20,8 +20,8 @@ const PROJECT_ID = "cpreviewtrendkuro0000000001";
 const BRAND = {
   name: "TrendKuro",
   color: "#2563EB",
-  avatarUrl: null,
-  cta: "Follow TrendKuro for what is trending next.",
+  avatarUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/channels/juumuuchannel000000000001/brand/avatar-1796765956150.jpg",
+  cta: "Follow TrendKuro for the stories behind gaming's biggest moments.",
 };
 
 const fixture = [
