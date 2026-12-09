@@ -110,7 +110,7 @@ function autopilotVisualSource(source: VisualSource): "POLLINATIONS" | "PEXELS" 
  * asleep) before going out with the hook's still image instead.
  */
 export const FLOW_WAIT_MS = 4 * 60 * 60 * 1000;
-/** Give the free Agnes image-to-video provider time to animate the hook before rendering a still fallback. */
+/** Give the free Agnes image-to-video provider time to finish one scene before a still fallback. */
 export const AGNES_SCENE_WAIT_MS = 20 * 60 * 1000;
 
 /** A Flow clip being generated is waited for this long at most (the worker's claim expires then). */
@@ -379,39 +379,45 @@ async function tick(now: Date): Promise<TickResult> {
   await pollMuapiClips(undefined, now).catch((error) => console.error("Muapi poll failed", error));
   await pollAgnesClips(undefined, now).catch((error) => console.error("Agnes poll failed", error));
 
-  // If Agnes is configured, animate every scene of autopilot videos, one request per tick.
-  // The 30-minute workflow cadence stays below the published free-tier request rate.
+  // Animate one scene per scheduled workflow run. A single global in-flight job keeps the
+  // free provider below its published request rate; the next scheduled run polls and queues the next scene.
   if (agnesEnabled()) {
-    const hook = await prisma.scene.findFirst({
-      where: {
-        locked: false,
-        imageUrl: { not: null },
-        videoClipUrl: null,
-        aiClipStatus: null,
-        aiClipEngine: null,
-        project: {
-          status: ProjectStatus.ASSETS_READY,
-          autopilot: true,
-          channel: { autopilot: true, autopilotReview: false, flowOnly: false },
-        },
-      },
-      orderBy: { sceneIndex: "asc" },
-      include: { project: { select: { id: true, channelId: true, title: true, topic: true } } },
+    const activeAgnes = await prisma.scene.findFirst({
+      where: { aiClipEngine: "AGNES", aiClipStatus: AiClipStatus.RUNNING },
+      select: { id: true },
     });
-    if (hook) {
-      try {
-        await queueAgnesClip(hook.id);
-        const message = `"${hook.project.title ?? hook.project.topic}": Agnes is animating scene ${hook.sceneIndex + 1}; the render waits up to 20 minutes for each active clip.`;
-        await log("info", "agnes", message, { projectId: hook.project.id, channelId: hook.project.channelId });
-        return { action: "filled", message, more: true, swept, projectId: hook.project.id, channelId: hook.project.channelId };
-      } catch (error) {
-        const message = `Agnes animation for scene ${hook.sceneIndex + 1} could not start: ${errorMessage(error)}. That scene will render with its existing still image.`;
-        await prisma.scene.update({
-          where: { id: hook.id },
-          data: { aiClipEngine: "AGNES", aiClipStatus: AiClipStatus.FAILED, aiClipError: message.slice(0, 2000), aiClipUpdatedAt: now },
-        }).catch(() => {});
-        await log("error", "agnes", message, { projectId: hook.project.id, channelId: hook.project.channelId });
-        return { action: "waiting", message, more: true, swept, projectId: hook.project.id, channelId: hook.project.channelId };
+    if (!activeAgnes) {
+      const scene = await prisma.scene.findFirst({
+        where: {
+          locked: false,
+          imageUrl: { not: null },
+          videoClipUrl: null,
+          aiClipStatus: null,
+          aiClipEngine: null,
+          project: {
+            status: ProjectStatus.ASSETS_READY,
+            autopilot: true,
+            channel: { autopilot: true, autopilotReview: false, flowOnly: false },
+          },
+        },
+        orderBy: [{ project: { scheduledFor: "asc" } }, { sceneIndex: "asc" }],
+        include: { project: { select: { id: true, channelId: true, title: true, topic: true } } },
+      });
+      if (scene) {
+        try {
+          await queueAgnesClip(scene.id);
+          const message = `"${scene.project.title ?? scene.project.topic}": Agnes is animating scene ${scene.sceneIndex + 1}; the next scene is queued on a later autopilot run.`;
+          await log("info", "agnes", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+          return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+        } catch (error) {
+          const message = `Agnes animation for scene ${scene.sceneIndex + 1} could not start: ${errorMessage(error)}. That scene will render with its existing still image.`;
+          await prisma.scene.update({
+            where: { id: scene.id },
+            data: { aiClipEngine: "AGNES", aiClipStatus: AiClipStatus.FAILED, aiClipError: message.slice(0, 2000), aiClipUpdatedAt: now },
+          }).catch(() => {});
+          await log("error", "agnes", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+          return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+        }
       }
     }
   }
