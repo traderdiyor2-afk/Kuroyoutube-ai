@@ -40,7 +40,7 @@ it("captionsBetween splits lines into short timed pieces", () => {
   expect(c).toEqual([{ start: 0, end: 6, text: "one two three four five six" }, { start: 6, end: 8, text: "seven eight" }]);
 });
 it("transcriptForPrompt merges lines into ~10 s chunks with times", () => {
-  expect(transcriptForPrompt(segs.slice(0, 4)).split("\\n")).toEqual(["[0.0] line 0 has some words here line 1 has some words here", "[10.0] line 2 has some words here line 3 has some words here"]);
+  expect(transcriptForPrompt(segs.slice(0, 4)).split("\n")).toEqual(["[0.0] line 0 has some words here line 1 has some words here", "[10.0] line 2 has some words here line 3 has some words here"]);
 });
 it("timedTextToSegments reads classic and srv3 timings", () => {
   expect(timedTextToSegments('<text start="1.5" dur="2">Hi &amp;amp; bye</text><text start="3" dur="1">[Music]</text>')).toEqual([{ start: 1.5, end: 3.5, text: "Hi & bye" }]);
