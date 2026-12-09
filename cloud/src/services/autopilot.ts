@@ -10,7 +10,7 @@ import { dropQueuedFlowClips, flowWorkerStatus } from "./flowWorker";
 import { growthBrief } from "./growthGoal";
 import { findChannelForMastermind, runMastermind } from "./mastermind";
 import { pollMuapiClips } from "./muapi";
-import { pollAgnesClips } from "./agnes";
+import { agnesEnabled, pollAgnesClips, queueAgnesClip } from "./agnes";
 import { runOfficer } from "./officer";
 import { rescheduleOverdue } from "./overdue";
 import { findVideoToAutoPublish, publishRenderedProject } from "./publish";
@@ -110,6 +110,8 @@ function autopilotVisualSource(source: VisualSource): "POLLINATIONS" | "PEXELS" 
  * asleep) before going out with the hook's still image instead.
  */
 export const FLOW_WAIT_MS = 4 * 60 * 60 * 1000;
+/** Give the free Agnes image-to-video provider time to animate the hook before rendering a still fallback. */
+export const AGNES_HOOK_WAIT_MS = 20 * 60 * 1000;
 
 /** A Flow clip being generated is waited for this long at most (the worker's claim expires then). */
 const FLOW_RUNNING_WAIT_MS = 45 * 60 * 1000;
@@ -123,6 +125,7 @@ function awaitingPinterest(p: WorkProject, now: Date, flowReady: boolean, flowOn
     // Flow-only channels never fall back to a still, so a clip in flight is always waited for.
     if (flowOnly && s.aiClipEngine === "FLOW") return s.aiClipStatus === "QUEUED" || s.aiClipStatus === "RUNNING";
     const since = now.getTime() - (s.aiClipUpdatedAt?.getTime() ?? 0);
+    if (s.aiClipEngine === "AGNES") return s.aiClipStatus === "RUNNING" && since < AGNES_HOOK_WAIT_MS;
     if (s.aiClipEngine === "PINTEREST") return (s.aiClipStatus === "QUEUED" || s.aiClipStatus === "RUNNING") && since < PINTEREST_WAIT_MS;
     if (s.aiClipEngine === "FLOW") {
       if (s.aiClipStatus === "RUNNING") return since < FLOW_RUNNING_WAIT_MS;
@@ -375,6 +378,43 @@ async function tick(now: Date): Promise<TickResult> {
   }
   await pollMuapiClips(undefined, now).catch((error) => console.error("Muapi poll failed", error));
   await pollAgnesClips(undefined, now).catch((error) => console.error("Agnes poll failed", error));
+
+  // If Agnes is configured, animate the first (hook) scene of each autopilot video once.
+  // The rest of the scenes keep their existing visual/B-roll; this caps usage at one video request per Short.
+  if (agnesEnabled()) {
+    const hook = await prisma.scene.findFirst({
+      where: {
+        sceneIndex: 0,
+        locked: false,
+        imageUrl: { not: null },
+        videoClipUrl: null,
+        aiClipStatus: null,
+        aiClipEngine: null,
+        project: {
+          status: ProjectStatus.ASSETS_READY,
+          autopilot: true,
+          channel: { autopilot: true, autopilotReview: false, flowOnly: false },
+        },
+      },
+      include: { project: { select: { id: true, channelId: true, title: true, topic: true } } },
+    });
+    if (hook) {
+      try {
+        await queueAgnesClip(hook.id);
+        const message = `"${hook.project.title ?? hook.project.topic}": Agnes is animating the hook scene; the render will use the clip if it finishes within 20 minutes.`;
+        await log("info", "agnes", message, { projectId: hook.project.id, channelId: hook.project.channelId });
+        return { action: "filled", message, more: true, swept, projectId: hook.project.id, channelId: hook.project.channelId };
+      } catch (error) {
+        const message = `Agnes hook animation could not start: ${errorMessage(error)}. The project will render with its existing still image.`;
+        await prisma.scene.update({
+          where: { id: hook.id },
+          data: { aiClipEngine: "AGNES", aiClipStatus: AiClipStatus.FAILED, aiClipError: message.slice(0, 2000), aiClipUpdatedAt: now },
+        }).catch(() => {});
+        await log("error", "agnes", message, { projectId: hook.project.id, channelId: hook.project.channelId });
+        return { action: "waiting", message, more: true, swept, projectId: hook.project.id, channelId: hook.project.channelId };
+      }
+    }
+  }
 
   // Rendered videos waiting for YouTube go first: on auto-publish channels they shouldn't sit idle,
   // whether or not the channel also runs the autopilot.
