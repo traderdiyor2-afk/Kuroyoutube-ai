@@ -16,6 +16,7 @@ import {
 } from "@/services/pipeline";
 import { createProject, deleteProject, setChannelAutoPublish, setSceneLocked, updateProjectMetadata } from "@/services/projects";
 import { queueMuapiClip } from "@/services/muapi";
+import { queueAgnesClip } from "@/services/agnes";
 import { publishRenderedProject } from "@/services/publish";
 import { cancelSceneClip, queueSceneClip } from "@/services/wan2gp";
 import { checkYouTubeVisibility } from "@/services/youtube";
@@ -166,14 +167,15 @@ export async function queueAiClipAction(
   projectId: string,
   sceneId: string,
   prompt: string,
-  engine: "WAN2GP" | "MUAPI" | "FLOW" = "WAN2GP",
+  engine: "WAN2GP" | "MUAPI" | "FLOW" | "AGNES" = "WAN2GP",
   model?: string,
 ): Promise<ActionResult> {
   await requireOperator();
   const result = await toActionResult(async () => {
     const text = z.string().max(1500).parse(prompt);
-    const which = z.enum(["WAN2GP", "MUAPI", "FLOW"]).parse(engine);
+    const which = z.enum(["WAN2GP", "MUAPI", "FLOW", "AGNES"]).parse(engine);
     if (which === "MUAPI") await queueMuapiClip(Id.parse(sceneId), text, z.string().max(80).optional().parse(model));
+    else if (which === "AGNES") await queueAgnesClip(Id.parse(sceneId), text);
     else await queueSceneClip(Id.parse(sceneId), text, which);
     return null;
   });
