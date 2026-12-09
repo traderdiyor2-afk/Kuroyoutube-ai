@@ -52,7 +52,7 @@ export function actionsRunUrl(runId: string | number): string {
 
 const STATUS_HINTS: Record<number, string> = {
   401: "GITHUB_DISPATCH_TOKEN is invalid or expired",
-  403: 'the token needs "Contents: read and write" on this repository',
+  403: 'the token needs "Contents: write" on this repository',
   404: "repository not found, or the token has no access to it",
   422: "GitHub rejected the dispatch payload",
 };
