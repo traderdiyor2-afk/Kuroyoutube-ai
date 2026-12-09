@@ -1,9 +1,8 @@
 import { secretsMatch } from "./crypto";
 
 /**
- * Workers outside Vercel authenticate to the app with `Authorization: Bearer <secret>`:
- * GitHub Actions runners (render worker, autopilot) use RENDER_WEBHOOK_SECRET and the
- * Wan2GP GPU worker uses WAN2GP_WORKER_SECRET, and the Pinterest worker PINTEREST_WORKER_SECRET. Returns an error response, or null if allowed.
+ * External workers authenticate with X-Runner-Token. Authorization: Bearer remains
+ * supported for older render, GPU, and Pinterest workers.
  */
 const MIN_SECRET_LENGTH = 32;
 
@@ -13,9 +12,12 @@ export function rejectUnlessBearer(request: Request, secretEnv: string): Respons
     console.error(`${secretEnv} is missing or shorter than ${MIN_SECRET_LENGTH} characters`);
     return Response.json({ error: "Runner access is not configured" }, { status: 503 });
   }
-  const header = request.headers.get("authorization") ?? "";
-  const provided = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  const runnerToken = request.headers.get("x-runner-token")?.trim() ?? "";
+  const authorization = request.headers.get("authorization") ?? "";
+  const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  const provided = runnerToken || bearerToken;
   if (!provided || !secretsMatch(provided, secret)) {
+    console.warn(`Runner authentication rejected for ${secretEnv}; customHeader=${Boolean(runnerToken)}; bearerHeader=${Boolean(bearerToken)}`);
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   return null;
