@@ -92,6 +92,14 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     };
   });
 
-  const brand = job.brand ? { name: job.brand.name, color: job.brand.color, avatarSrc: job.brand.avatarUrl, cta: job.brand.cta } : null;
+  const avatar = job.brand?.avatarUrl
+    ? await downloadFile(job.brand.avatarUrl, path.join(publicDir, "trendkuro-avatar"), options.downloadOptions)
+    : null;
+  const brand = job.brand ? {
+    name: job.brand.name,
+    color: job.brand.color,
+    avatarSrc: avatar ? path.basename(avatar) : null,
+    cta: job.brand.cta,
+  } : null;
   return { format: job.format, captions: job.captions, scenes, brand };
 }
