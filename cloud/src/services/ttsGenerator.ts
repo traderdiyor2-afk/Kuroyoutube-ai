@@ -5,6 +5,7 @@ import { DEFAULT_VOICE, ELEVENLABS_PREFIX, GEMINI_PREFIX, elevenLabsVoiceId, gem
 import { synthesizeElevenLabs } from "./elevenLabsTts";
 import { synthesizeGemini } from "./geminiTts";
 import { synthesizeGroq } from "./groqTts";
+import { synthesizeAzure } from "./azureTts";
 
 /**
  * Free neural voiceover through Microsoft Edge's Read Aloud service (the engine behind the
@@ -182,16 +183,27 @@ export async function synthesizeSpeech(
       }
     }
 
+    // Azure Speech F0 is the next free-tier provider (500k neural characters/month).
+    // If its F0 quota is exhausted, record the error and stop; never switch to paid S0.
+    let azureErrorMessage = "";
+    if (!deps.createEngine && process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION) {
+      try {
+        return await synthesizeAzure(narration, voice, options.timeoutMs);
+      } catch (azureError) {
+        azureErrorMessage = "; Azure F0 fallback failed: " + errorMessage(azureError);
+      }
+    }
+
     // Gemini TTS is not assumed to have a free allowance. Enable paid fallback only
     // with an explicit deployment setting after the owner has reviewed billing.
     if (!deps.createEngine && process.env.ALLOW_PAID_TTS_FALLBACK === "true" && process.env.GEMINI_API_KEY) {
       try {
         return await synthesizeGemini(narration, EDGE_FALLBACK_GEMINI_VOICE, GEMINI_PREFIX + EDGE_FALLBACK_GEMINI_VOICE, options.timeoutMs);
       } catch (geminiError) {
-        throw new PipelineError("PROVIDER", edgeError + groqErrorMessage + "; Gemini fallback failed: " + errorMessage(geminiError), { cause: error });
+        throw new PipelineError("PROVIDER", edgeError + groqErrorMessage + azureErrorMessage + "; Gemini fallback failed: " + errorMessage(geminiError), { cause: error });
       }
     }
-    throw new PipelineError("PROVIDER", edgeError + groqErrorMessage + (process.env.GEMINI_API_KEY && process.env.ALLOW_PAID_TTS_FALLBACK !== "true" ? "; Gemini fallback skipped to prevent unapproved charges (set ALLOW_PAID_TTS_FALLBACK=true only after enabling billing intentionally)." : ""), { cause: error });
+    throw new PipelineError("PROVIDER", edgeError + groqErrorMessage + azureErrorMessage + (process.env.GEMINI_API_KEY && process.env.ALLOW_PAID_TTS_FALLBACK !== "true" ? "; Gemini fallback skipped to prevent unapproved charges (set ALLOW_PAID_TTS_FALLBACK=true only after enabling billing intentionally)." : ""), { cause: error });
   } finally {
     engine.close();
   }
