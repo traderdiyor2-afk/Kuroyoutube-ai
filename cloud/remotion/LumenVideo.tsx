@@ -27,6 +27,40 @@ export const CAPTION_FONT_FAMILY = "LumenCaption";
 const resolveSrc = (src: string) => (/^(https?:|data:|blob:)/.test(src) ? src : staticFile(src));
 const fill: CSSProperties = { width: "100%", height: "100%", objectFit: "cover" };
 
+/** Original, lightweight UI-style sound design generated locally (no third-party samples). */
+function makeSfx(kind: "whoosh" | "impact" | "rise"): string {
+  const sampleRate = 11025;
+  const seconds = kind === "rise" ? 0.48 : kind === "impact" ? 0.30 : 0.34;
+  const count = Math.floor(sampleRate * seconds);
+  const bytes = new Uint8Array(44 + count);
+  const view = new DataView(bytes.buffer);
+  const ascii = (offset: number, value: string) => {
+    for (let i = 0; i < value.length; i++) bytes[offset + i] = value.charCodeAt(i);
+  };
+  ascii(0, "RIFF"); view.setUint32(4, 36 + count, true); ascii(8, "WAVE");
+  ascii(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate, true); view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true); ascii(36, "data"); view.setUint32(40, count, true);
+  for (let i = 0; i < count; i++) {
+    const t = i / sampleRate;
+    const p = t / seconds;
+    const noise = Math.sin(i * 12.9898) * 0.55 + Math.sin(i * 78.233) * 0.25;
+    let sample = 0;
+    if (kind === "whoosh") sample = noise * Math.sin(Math.PI * p) * 0.55;
+    if (kind === "impact") sample = (Math.sin(2 * Math.PI * (105 - 30 * p) * t) * 0.72 + noise * 0.12) * Math.exp(-t * 13);
+    if (kind === "rise") sample = (Math.sin(2 * Math.PI * (170 + 1050 * p * p) * t) * 0.7 + noise * 0.12) * Math.sin(Math.PI * p);
+    bytes[44 + i] = Math.max(0, Math.min(255, Math.round(128 + sample * 112)));
+  }
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return `data:audio/wav;base64,${btoa(binary)}`;
+}
+const WHOOSH_SFX = makeSfx("whoosh");
+const IMPACT_SFX = makeSfx("impact");
+const RISE_SFX = makeSfx("rise");
+
+
 /** A stronger, eased camera move gives still artwork a deliberate editorial feel. */
 function KenBurns({ src, index }: { src: string; index: number }) {
   const frame = useCurrentFrame();
@@ -192,6 +226,7 @@ function SceneView({
           pointerEvents: "none",
         }}
       />
+      {transitionInFrames > 0 ? <Audio src={WHOOSH_SFX} volume={0.18} /> : <Audio src={IMPACT_SFX} volume={0.22} />}
       {scene.audioSrc ? (
         <Sequence from={transitionInFrames}>
           <Audio src={resolveSrc(scene.audioSrc)} />
@@ -223,6 +258,7 @@ function BrandIntro({ brand, format }: { brand: VideoBrand; format: VideoFormat 
   const big = format === "SHORT" ? 1 : 0.8;
   return (
     <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 40%, white 0%, ${brand.color} 55%, #07111f 100%)`, opacity: fade, justifyContent: "center", alignItems: "center", gap: 40 * big }}>
+      <Audio src={RISE_SFX} volume={0.28} />
       <div style={{ transform: `scale(${pop})` }}><Avatar brand={brand} size={320 * big} /></div>
       <div style={{ transform: `scale(${pop})`, fontFamily: brandFont, fontWeight: 800, fontSize: 120 * big, color: "white", WebkitTextStroke: "10px #101827", paintOrder: "stroke fill", textAlign: "center" }}>
         {brand.name}
@@ -251,6 +287,7 @@ function BrandOutro({ brand, format }: { brand: VideoBrand; format: VideoFormat 
   const big = format === "SHORT" ? 1 : 0.75;
   return (
     <AbsoluteFill style={{ background: `linear-gradient(160deg, ${brand.color}, #07111f)`, justifyContent: "center", alignItems: "center", gap: 44 * big, transform: `translateY(${rise}px)` }}>
+      <Audio src={IMPACT_SFX} volume={0.30} />
       <Avatar brand={brand} size={260 * big} />
       <div style={{ fontFamily: brandFont, fontWeight: 800, fontSize: 96 * big, color: "white", WebkitTextStroke: "8px #101827", paintOrder: "stroke fill", textAlign: "center" }}>{brand.name}</div>
       <div style={{ transform: `scale(${pulse})`, background: "#e63946", color: "white", fontFamily: brandFont, fontWeight: 800, fontSize: 72 * big, padding: `${24 * big}px ${64 * big}px`, borderRadius: 999, boxShadow: "0 12px 30px rgba(0,0,0,0.3)" }}>
