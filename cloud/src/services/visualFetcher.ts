@@ -111,11 +111,10 @@ export async function generateAgnesImage(prompt: string, options: Pick<Canvas, "
       },
       body: JSON.stringify({
         model: "agnes-image-2.5-flash",
-        prompt: prompt.replace(/\\s+/g, " ").trim().slice(0, 4000),
+        prompt: prompt.replace(/\s+/g, " ").trim().slice(0, 4000),
         size: "1K",
-        ratio,
         n: 1,
-        extra_body: { response_format: "url" },
+        extra_body: { ratio, response_format: "url" },
       }),
       signal: AbortSignal.timeout(options.timeoutMs ?? 90_000),
     });
