@@ -126,7 +126,7 @@ export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
 
   try {
     const started = await client.started({ runAttempt: config.runAttempt });
-    if ("ignored" in started && started.ignored) {
+    if ("ignored" in started) {
       log(`No-op: ${started.reason}`);
       return { outcome: "ignored", reason: started.reason };
     }
