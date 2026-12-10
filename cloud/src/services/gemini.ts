@@ -72,9 +72,9 @@ export function configuredFreeProviders(): Provider[] {
     { id: "axforge", baseUrl: env("AXFORGE_BASE_URL", "https://api.axforge.ai/v1"), key: env("AXFORGE_API_KEY"), model: env("AXFORGE_MODEL", "qwen3.8-flash-next"), enabled: Boolean(env("AXFORGE_API_KEY")) && env("AXFORGE_FREE_ENABLED") === "true" },
     { id: "gonka", baseUrl: env("GONKA_BASE_URL", "https://proxy.gonkabroker.com/v1"), key: env("GONKA_API_KEY"), model: env("GONKA_MODEL", "MiniMaxAI/MiniMax-M2.7"), enabled: Boolean(env("GONKA_API_KEY")) },
     { id: "inpherio", baseUrl: env("INPHERIO_BASE_URL", "https://inpherio.co.uk/v1"), key: env("INPHERIO_API_KEY"), model: env("INPHERIO_MODEL", "qwen3.5:2b"), enabled: Boolean(env("INPHERIO_API_KEY")) && env("INPHERIO_FREE_ENABLED") === "true" },
-    { id: "kilo", baseUrl: env("KILO_BASE_URL", "https://api.kilo.ai/api/gateway"), key: env("KILO_API_KEY"), model: env("KILO_MODEL", "kilo-auto/free"), enabled: env("KILO_FREE_ENABLED") === "true" },
+    { id: "kilo", baseUrl: env("KILO_BASE_URL", "https://api.kilo.ai/api/gateway"), key: env("KILO_API_KEY"), model: env("KILO_MODEL", "kilo-auto/free"), enabled: env("KILO_FREE_ENABLED", "true") === "true" },
     { id: "llm7", baseUrl: env("LLM7_BASE_URL", "https://api.llm7.io/v1"), key: env("LLM7_API_KEY"), model: env("LLM7_MODEL", "gpt-oss:20b"), enabled: env("LLM7_FREE_ENABLED") === "true" },
-    { id: "ovh", baseUrl: env("OVH_BASE_URL", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"), model: env("OVH_MODEL", "gpt-oss-20b"), enabled: env("OVH_ANONYMOUS_ENABLED") === "true" },
+    { id: "ovh", baseUrl: env("OVH_BASE_URL", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"), model: env("OVH_MODEL", "gpt-oss-20b"), enabled: env("OVH_ANONYMOUS_ENABLED", "true") === "true" },
   ];
   const order = env("LLM_PROVIDER_ORDER", "groq,openrouter,nvidia,zai,gemini,modelscope,axforge,gonka,inpherio,kilo,llm7,ovh").split(",").map((x) => x.trim().toLowerCase());
   return order.flatMap((id) => providers.filter((p) => p.id === id && p.enabled));
