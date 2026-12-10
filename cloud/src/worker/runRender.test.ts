@@ -74,7 +74,7 @@ describe("runRender", () => {
     const logs = vi.spyOn(console, "log").mockImplementation(() => {});
 
     const outDir = await mkdtemp(path.join(os.tmpdir(), "render-"));
-    const result = await runRender({ ...readWorkerConfig(ENV), outDir, browserExecutable: "/bin/chromium" });
+    const result = await runRender({ ...readWorkerConfig(ENV), outDir, browserExecutable: "/bin/chromium", inspectFinalMedia: async () => [] });
 
     expect(result).toMatchObject({ outcome: "published", youtubeVideoId: "dQw4w9WgXcQ" });
     expect(events.at(-1)).toMatchObject({ event: "published", youtubeVideoId: "dQw4w9WgXcQ", visibility: { privacyStatus: "private", publishAt: null } });
