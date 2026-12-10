@@ -27,10 +27,12 @@ Therefore, do not add another full video editor, another workflow orchestrator, 
    - Add tests for duplicate dispatch, already-published projects, retries and stale jobs.
 
 2. **Media asset quality gate**
-   - Validate that every scene has a usable asset, audio track, duration and aspect ratio before rendering.
-   - Check missing/empty assets, repeated stills, black frames, frozen frames, audio silence/clipping and file-size limits.
-   - Reject or regenerate only the bad scene; do not throw away a complete project.
-   - Keep a final human-approval switch available, but default the channel to automatic mode after the gate passes.
+   - Implemented: validate still-image dimensions and blank/black statistics before render.
+   - Implemented: validate final MP4 dimensions, duration, FPS, H.264 codec, audio-track presence and storage size before upload.
+   - Implemented: reject invalid/missing scene-video duration metadata.
+   - Implemented: FFmpeg volumedetect checks scene narration for silence/very low peaks; near-clipping and unusually quiet averages are logged as warnings.
+   - Implemented: FFmpeg blackdetect rejects sustained black intervals in scene video; freezedetect reports long possible freezes as warnings to avoid rejecting intentionally static B-roll.
+   - Remaining: frame-by-frame visual similarity, audio clipping repair, selective scene regeneration and a full editorial review score.
 
 3. **Queue and quota manager**
    - Centralize per-provider concurrency, cooldowns, retries, cost/credit budgets and fallback ordering.
