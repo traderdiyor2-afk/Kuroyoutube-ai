@@ -63,15 +63,15 @@ const env = (name: string, fallback = "") => process.env[name]?.trim() || fallba
  */
 export function configuredFreeProviders(): Provider[] {
   const providers: Provider[] = [
-    { id: "groq", baseUrl: env("GROQ_BASE_URL", "https://api.groq.com/openai/v1"), key: env("GROQ_API_KEY"), model: env("GROQ_MODEL", "llama-3.3-70b-versatile"), enabled: Boolean(env("GROQ_API_KEY")) },
+    { id: "groq", baseUrl: env("GROQ_BASE_URL", "https://api.groq.com/openai/v1"), key: env("GROQ_API_KEY"), model: env("GROQ_MODEL", "openai/gpt-oss-120b"), enabled: Boolean(env("GROQ_API_KEY")) },
     { id: "openrouter", baseUrl: env("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"), key: env("OPENROUTER_API_KEY"), model: env("OPENROUTER_MODEL", "nvidia/nemotron-3.5-lightning:free"), enabled: Boolean(env("OPENROUTER_API_KEY")) },
     { id: "nvidia", baseUrl: env("NVIDIA_NIM_BASE_URL", "https://integrate.api.nvidia.com/v1"), key: env("NVIDIA_NIM_API_KEY"), model: env("NVIDIA_NIM_MODEL", "nvidia/nemotron-3-ultra-550b-a55b"), enabled: Boolean(env("NVIDIA_NIM_API_KEY")) },
-    { id: "zai", baseUrl: env("ZAI_BASE_URL", "https://open.bigmodel.cn/api/paas/v4"), key: env("ZAI_API_KEY"), model: env("ZAI_MODEL", "glm-4.7-flash"), enabled: Boolean(env("ZAI_API_KEY")) },
+    { id: "zai", baseUrl: env("ZAI_BASE_URL", "https://api.z.ai/api/paas/v4"), key: env("ZAI_API_KEY"), model: env("ZAI_MODEL", "glm-4.7-flash"), enabled: Boolean(env("ZAI_API_KEY")) },
     { id: "gemini", baseUrl: env("GEMINI_OPENAI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai"), key: env("GEMINI_API_KEY"), model: env("GEMINI_OPENAI_MODEL", "gemini-2.5-flash-lite"), enabled: Boolean(env("GEMINI_API_KEY")) },
     { id: "modelscope", baseUrl: env("MODELSCOPE_BASE_URL", "https://api-inference.modelscope.cn/v1"), key: env("MODELSCOPE_API_KEY"), model: env("MODELSCOPE_MODEL", "Qwen/Qwen3.5-27B"), enabled: Boolean(env("MODELSCOPE_API_KEY")) },
-    { id: "axforge", baseUrl: env("AXFORGE_BASE_URL", "https://api.axforge.ai/v1"), key: env("AXFORGE_API_KEY"), model: env("AXFORGE_MODEL", "qwen3.8-flash-next"), enabled: Boolean(env("AXFORGE_API_KEY")) },
+    { id: "axforge", baseUrl: env("AXFORGE_BASE_URL", "https://api.axforge.ai/v1"), key: env("AXFORGE_API_KEY"), model: env("AXFORGE_MODEL", "qwen3.8-flash-next"), enabled: Boolean(env("AXFORGE_API_KEY")) && env("AXFORGE_FREE_ENABLED") === "true" },
     { id: "gonka", baseUrl: env("GONKA_BASE_URL", "https://proxy.gonkabroker.com/v1"), key: env("GONKA_API_KEY"), model: env("GONKA_MODEL", "MiniMaxAI/MiniMax-M2.7"), enabled: Boolean(env("GONKA_API_KEY")) },
-    { id: "inpherio", baseUrl: env("INPHERIO_BASE_URL", "https://inpherio.co.uk/v1"), key: env("INPHERIO_API_KEY"), model: env("INPHERIO_MODEL", "qwen3.5:2b"), enabled: Boolean(env("INPHERIO_API_KEY")) },
+    { id: "inpherio", baseUrl: env("INPHERIO_BASE_URL", "https://inpherio.co.uk/v1"), key: env("INPHERIO_API_KEY"), model: env("INPHERIO_MODEL", "qwen3.5:2b"), enabled: Boolean(env("INPHERIO_API_KEY")) && env("INPHERIO_FREE_ENABLED") === "true" },
     { id: "kilo", baseUrl: env("KILO_BASE_URL", "https://api.kilo.ai/api/gateway"), key: env("KILO_API_KEY"), model: env("KILO_MODEL", "kilo-auto/free"), enabled: env("KILO_FREE_ENABLED") === "true" },
     { id: "llm7", baseUrl: env("LLM7_BASE_URL", "https://api.llm7.io/v1"), key: env("LLM7_API_KEY"), model: env("LLM7_MODEL", "gpt-oss:20b"), enabled: env("LLM7_FREE_ENABLED") === "true" },
     { id: "ovh", baseUrl: env("OVH_BASE_URL", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"), model: env("OVH_MODEL", "gpt-oss-20b"), enabled: env("OVH_ANONYMOUS_ENABLED") === "true" },
