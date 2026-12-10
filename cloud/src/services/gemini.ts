@@ -1,4 +1,4 @@
-import { optionalEnv, requireEnv } from "@/lib/env";
+import { optionalEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
 
 /** Compatibility seam retained for existing tests and callers. */
