@@ -116,14 +116,20 @@ function warnIfLockedPrivate(requested: { privacyStatus: string; publishAt?: str
 
 export type RenderOutcome =
   | { outcome: "rendered"; videoUrl: string; sizeBytes: number }
-  | { outcome: "published"; videoUrl: string; sizeBytes: number; youtubeVideoId: string };
+  | { outcome: "published"; videoUrl: string; sizeBytes: number; youtubeVideoId: string }
+  | { outcome: "ignored"; reason: string };
 
 export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
   const client = new RenderWebhookClient(config.appUrl, config.secret, { projectId: config.projectId, runId: config.runId });
   let stage: "render" | "publish" = "render";
 
   try {
-    const { job } = await client.started({ runAttempt: config.runAttempt });
+    const started = await client.started({ runAttempt: config.runAttempt });
+    if ("ignored" in started && started.ignored) {
+      log(`No-op: ${started.reason}`);
+      return { outcome: "ignored", reason: started.reason };
+    }
+    const { job } = started;
     log(`Claimed project ${job.projectId}: ${job.scenes.length} scenes, ${job.format}, storage limit ${mb(job.maxBytes)}`);
 
     const publicDir = path.join(config.outDir, "public");
