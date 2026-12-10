@@ -59,6 +59,14 @@ describe("prepareRenderProps", () => {
     expect(measureVideo).toHaveBeenCalledWith(path.join(dir, "scene-001-clip.mp4"));
   });
 
+  it("rejects a video clip when duration metadata is missing or invalid", async () => {
+    await stubAssetServer();
+    const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
+    await expect(
+      prepareRenderProps(job, dir, { measureVideo: async () => null, downloadOptions: { retryDelayMs: 0 } }),
+    ).rejects.toThrow(/video clip has no valid duration metadata/);
+  });
+
   it("fails clearly when an asset stays unavailable", async () => {
     vi.stubGlobal("fetch", vi.fn<FetchFn>(async () => new Response("gone", { status: 404 })));
     const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
