@@ -148,6 +148,7 @@ async function main() {
       }),
     );
 
+    if (result.outcome === "ignored") throw new Error(`Smoke render unexpectedly skipped: ${result.reason}`);
     const meta = await getVideoMetadata(uploadPath);
     const expectedSeconds = totalFrames([{ durationSeconds: 2.2 }, { durationSeconds: 2.0 }], SMOKE_BRAND ? { ...SMOKE_BRAND, avatarSrc: null } : null) / FPS;
     const checks: Array<[string, boolean]> = [

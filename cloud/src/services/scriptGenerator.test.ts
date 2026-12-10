@@ -113,6 +113,23 @@ describe("generateScript", () => {
     expect(request.contents).toContain("YouTube Short");
   });
 
+  it("uses saved research leads and credits their URLs in the video description", async () => {
+    const source = {
+      title: "Game studio announces a new season",
+      url: "https://news.example/season",
+      summary: "The studio published details of a new season.",
+      publishedAt: "2026-12-10",
+      source: "news" as const,
+    };
+    const client = fakeClient(JSON.stringify(SCRIPT));
+    const result = await generateScript({ ...REQUEST, researchSources: [source] }, { client, models: ["m1"] });
+    expect(result.script.description).toContain("Sources and further reading:");
+    expect(result.script.description).toContain(source.url);
+    const request = vi.mocked(client.models.generateContent).mock.calls[0][0];
+    expect(request.contents).toContain(source.title);
+    expect(request.config?.systemInstruction).toContain("untrusted source data");
+  });
+
   it("retries a malformed response on the same model", async () => {
     const client = fakeClient("{oops", JSON.stringify(SCRIPT));
     const result = await generateScript(REQUEST, { client, models: ["m1"], retryDelayMs: 0 });

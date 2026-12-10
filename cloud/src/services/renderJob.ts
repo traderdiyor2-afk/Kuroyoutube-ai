@@ -57,6 +57,12 @@ async function onStarted(e: Extract<RenderEvent, { event: "started" }>): Promise
   });
   if (!project) throw new PipelineError("NOT_FOUND", `Project ${e.projectId} not found.`);
 
+  // GitHub repository_dispatch is at-least-once. A delayed duplicate must not turn a
+  // successfully published project into a failed Actions run or upload a second copy.
+  if (project.status === ProjectStatus.PUBLISHED || project.youtubeVideoId) {
+    return { ignored: true, reason: "Project has already been published; duplicate render dispatch skipped." };
+  }
+
   const rerunOfSameJob = project.status === ProjectStatus.RENDERING && project.renderRunId === e.runId;
   if (!rerunOfSameJob && !STARTABLE.includes(project.status)) {
     throw new PipelineError("CONFLICT", `Project is ${project.status}; this run can't render it.`);

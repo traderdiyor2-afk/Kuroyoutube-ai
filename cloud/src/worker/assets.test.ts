@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, readdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import type { RenderJob } from "@/services/renderContract";
 import { prepareRenderProps } from "./assets";
@@ -9,12 +10,20 @@ type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 const TYPES: Record<string, string> = { mp3: "audio/mpeg", jpg: "image/jpeg", mp4: "video/mp4" };
 
-function stubAssetServer(failFirst: string[] = []) {
+async function stubAssetServer(failFirst: string[] = []) {
   const failures = new Set(failFirst);
+  const pixels = Buffer.alloc(400 * 600 * 3);
+  for (let y = 0; y < 600; y++) for (let x = 0; x < 400; x++) {
+    const offset = (y * 400 + x) * 3;
+    pixels[offset] = 50 + (x % 170);
+    pixels[offset + 1] = 40 + (y % 180);
+    pixels[offset + 2] = 80 + ((x + y) % 150);
+  }
+  const imageBytes = await sharp(pixels, { raw: { width: 400, height: 600, channels: 3 } }).jpeg().toBuffer();
   const fetchMock = vi.fn<FetchFn>(async (url) => {
     if (failures.delete(url)) return new Response("busy", { status: 503 });
     const ext = url.split(".").pop()!;
-    return new Response(`bytes of ${url}`, { headers: { "content-type": TYPES[ext] } });
+    return new Response(ext === "jpg" ? imageBytes : `bytes of ${url}`, { headers: { "content-type": TYPES[ext] } });
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -34,11 +43,11 @@ const job: RenderJob = {
 
 describe("prepareRenderProps", () => {
   it("downloads assets locally, measures clips and skips posters for clip scenes", async () => {
-    const fetchMock = stubAssetServer(["https://cdn/a1.mp3"]);
+    const fetchMock = await stubAssetServer(["https://cdn/a1.mp3"]);
     const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
     const measureVideo = vi.fn(async () => 1.5);
 
-    const props = await prepareRenderProps(job, dir, { measureVideo, downloadOptions: { retryDelayMs: 0 } });
+    const props = await prepareRenderProps(job, dir, { measureVideo, inspectAudio: async () => {}, inspectVideo: async () => {}, downloadOptions: { retryDelayMs: 0 } });
 
     expect(props.scenes).toEqual([
       { audioSrc: "scene-000-voice.mp3", imageSrc: "scene-000-image.jpg", videoSrc: null, videoDurationSeconds: null, durationSeconds: 3, words: [] },
@@ -50,11 +59,19 @@ describe("prepareRenderProps", () => {
     expect(measureVideo).toHaveBeenCalledWith(path.join(dir, "scene-001-clip.mp4"));
   });
 
+  it("rejects a video clip when duration metadata is missing or invalid", async () => {
+    await stubAssetServer();
+    const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
+    await expect(
+      prepareRenderProps(job, dir, { measureVideo: async () => null, inspectAudio: async () => {}, inspectVideo: async () => {}, downloadOptions: { retryDelayMs: 0 } }),
+    ).rejects.toThrow(/video clip has no valid duration metadata/);
+  });
+
   it("fails clearly when an asset stays unavailable", async () => {
     vi.stubGlobal("fetch", vi.fn<FetchFn>(async () => new Response("gone", { status: 404 })));
     const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
     await expect(
-      prepareRenderProps(job, dir, { measureVideo: async () => null, downloadOptions: { retryDelayMs: 0, attempts: 2 } }),
+      prepareRenderProps(job, dir, { measureVideo: async () => null, inspectAudio: async () => {}, inspectVideo: async () => {}, downloadOptions: { retryDelayMs: 0, attempts: 2 } }),
     ).rejects.toThrow(/Download failed for https:\/\/cdn\/a0\.mp3: Error: HTTP 404/);
   });
 });

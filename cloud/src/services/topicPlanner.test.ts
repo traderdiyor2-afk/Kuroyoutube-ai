@@ -13,6 +13,23 @@ describe("topic planner", () => {
     expect(prompt).toContain("under 60 seconds");
   });
 
+  it("passes recent source leads to the topic planner without treating them as verified facts", () => {
+    const { system, prompt } = buildTopicPrompt({
+      ...REQUEST,
+      trendEvidence: [{
+        title: "A major gaming update is trending",
+        url: "https://news.example/update",
+        summary: "Developers announced a new update.",
+        publishedAt: "2026-12-10",
+        source: "news",
+      }],
+    });
+    expect(prompt).toContain("A major gaming update is trending");
+    expect(prompt).toContain("https://news.example/update");
+    expect(system).toContain("untrusted leads");
+    expect(system).toContain("independently corroborate");
+  });
+
   it("rejects a repeat of a recent topic, ignoring case and punctuation", () => {
     expect(() => parseTopic(JSON.stringify({ topic: "why salaries VANISH by the 10th!", angle: "x" }), REQUEST.recentTopics)).toThrow(/repeated/);
     expect(parseTopic(JSON.stringify({ topic: "  Credit card   grace periods ", angle: "x" }), REQUEST.recentTopics)).toBe("Credit card grace periods");

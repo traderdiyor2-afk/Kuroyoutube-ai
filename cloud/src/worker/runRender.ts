@@ -7,6 +7,8 @@ import type { RenderJob } from "@/services/renderContract";
 import { AUDIT_FORM_URL, fetchVideoVisibility, isLockedPrivate, type ReportedVisibility } from "@/services/youtubeVisibility";
 import { prepareRenderProps } from "./assets";
 import { planEncoding } from "./encoding";
+import { validateRenderedMedia } from "./qualityGate";
+import { inspectAndValidateFinalMedia } from "./mediaDiagnostics";
 import { RenderWebhookClient } from "./webhookClient";
 import { uploadVideoToYouTube } from "./youtubeUpload";
 
@@ -27,6 +29,8 @@ export interface WorkerConfig {
   browserExecutable: string | null;
   licenseKey: string | null;
   concurrency: string | null;
+  /** Test seam; production always inspects the final MP4 with FFmpeg. */
+  inspectFinalMedia?: (filePath: string) => Promise<string[]>;
 }
 
 export function readWorkerConfig(env: Record<string, string | undefined> = process.env): WorkerConfig {
@@ -116,14 +120,20 @@ function warnIfLockedPrivate(requested: { privacyStatus: string; publishAt?: str
 
 export type RenderOutcome =
   | { outcome: "rendered"; videoUrl: string; sizeBytes: number }
-  | { outcome: "published"; videoUrl: string; sizeBytes: number; youtubeVideoId: string };
+  | { outcome: "published"; videoUrl: string; sizeBytes: number; youtubeVideoId: string }
+  | { outcome: "ignored"; reason: string };
 
 export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
   const client = new RenderWebhookClient(config.appUrl, config.secret, { projectId: config.projectId, runId: config.runId });
   let stage: "render" | "publish" = "render";
 
   try {
-    const { job } = await client.started({ runAttempt: config.runAttempt });
+    const started = await client.started({ runAttempt: config.runAttempt });
+    if ("ignored" in started) {
+      log(`No-op: ${started.reason}`);
+      return { outcome: "ignored", reason: started.reason };
+    }
+    const { job } = started;
     log(`Claimed project ${job.projectId}: ${job.scenes.length} scenes, ${job.format}, storage limit ${mb(job.maxBytes)}`);
 
     const publicDir = path.join(config.outDir, "public");
@@ -180,6 +190,18 @@ export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
       logLevel: "warn",
       onProgress: ({ progress }) => renderProgress(progress),
     });
+
+    const media = await getVideoMetadata(output, { logLevel: "error" });
+    validateRenderedMedia(media, {
+      width: composition.width,
+      height: composition.height,
+      fps: composition.fps,
+      durationSeconds,
+    });
+    log("Rendered MP4 passed metadata, codec, frame-rate, duration and audio checks");
+    const finalMediaWarnings = await (config.inspectFinalMedia ?? inspectAndValidateFinalMedia)(output);
+    finalMediaWarnings.forEach((warning) => log(`[media-quality] ${warning}`));
+    log("Final MP4 audio and black-frame diagnostics passed");
 
     const { size } = await stat(output);
     if (size > job.maxBytes) throw new Error(`Rendered file is ${mb(size)}, above the ${mb(job.maxBytes)} storage limit.`);

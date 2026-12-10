@@ -76,6 +76,13 @@ jobs:
           path: cloud/node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('cloud/package-lock.json') }}
 
+      - name: Install FFmpeg media diagnostics
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+          ffmpeg -version | head -n 1
+
       - name: Render, upload and report
         run: npm run render:worker
 

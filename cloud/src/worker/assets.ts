@@ -1,11 +1,14 @@
 import { createWriteStream } from "node:fs";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import type { LumenVideoProps, VideoScene } from "../../remotion/timeline";
 import type { RenderJob } from "@/services/renderContract";
+import { validateStillImageQuality } from "./qualityGate";
+import { inspectAudioLevels, inspectVideoFrames, validateAudioLevels, validateVideoFrames } from "./mediaDiagnostics";
 
 /**
  * Pull every scene asset onto the runner's disk before rendering. Local files make the render
@@ -67,26 +70,55 @@ export interface PrepareOptions {
   measureVideo: (filePath: string) => Promise<number | null>;
   concurrency?: number;
   downloadOptions?: Parameters<typeof downloadFile>[2];
+  /** Injectable seams keep asset preparation tests independent of the system FFmpeg binary. */
+  inspectAudio?: (filePath: string) => Promise<void>;
+  inspectVideo?: (filePath: string) => Promise<void>;
 }
 
 /** Download a job's assets into `publicDir` and return composition props that reference them. */
 export async function prepareRenderProps(job: RenderJob, publicDir: string, options: PrepareOptions): Promise<LumenVideoProps> {
   await rm(publicDir, { recursive: true, force: true });
   await mkdir(publicDir, { recursive: true });
+  const inspectAudio = options.inspectAudio ?? (async (filePath: string) => {
+    const warnings = validateAudioLevels(await inspectAudioLevels(filePath));
+    warnings.forEach((warning) => console.warn("[media-quality] " + warning + " (" + path.basename(filePath) + ")"));
+  });
+  const inspectVideo = options.inspectVideo ?? (async (filePath: string) => {
+    const warnings = validateVideoFrames(await inspectVideoFrames(filePath));
+    warnings.forEach((warning) => console.warn("[media-quality] " + warning + " (" + path.basename(filePath) + ")"));
+  });
 
   const scenes = await mapLimit(job.scenes, options.concurrency ?? 4, async (scene): Promise<VideoScene> => {
     const prefix = path.join(publicDir, `scene-${String(scene.sceneIndex).padStart(3, "0")}`);
     const audio = await downloadFile(scene.audioUrl, `${prefix}-voice`, options.downloadOptions);
+    await inspectAudio(audio);
     const video = scene.videoClipUrl ? await downloadFile(scene.videoClipUrl, `${prefix}-clip`, options.downloadOptions) : null;
     // With a clip, the still is only a fallback; skip downloading it.
     const image = !video && scene.imageUrl ? await downloadFile(scene.imageUrl, `${prefix}-image`, options.downloadOptions) : null;
     if (!video && !image) throw new Error(`Scene ${scene.sceneIndex + 1} has no visual to render.`);
+    if (image) {
+      const [metadata, stats] = await Promise.all([sharp(image).metadata(), sharp(image).stats()]);
+      const channels = stats.channels;
+      const meanLuma = channels.length >= 3
+        ? 0.2126 * channels[0].mean + 0.7152 * channels[1].mean + 0.0722 * channels[2].mean
+        : channels[0]?.mean ?? Number.NaN;
+      const luminanceDeviation = channels.length >= 3
+        ? 0.2126 * channels[0].stdev + 0.7152 * channels[1].stdev + 0.0722 * channels[2].stdev
+        : channels[0]?.stdev ?? Number.NaN;
+      validateStillImageQuality({ width: metadata.width ?? 0, height: metadata.height ?? 0, meanLuma, luminanceDeviation });
+    }
+
+    const videoDurationSeconds = video ? await options.measureVideo(video) : null;
+    if (video && (!Number.isFinite(videoDurationSeconds) || videoDurationSeconds === null || videoDurationSeconds <= 0)) {
+      throw new Error(`Scene ${scene.sceneIndex + 1} video clip has no valid duration metadata; refusing to render.`);
+    }
+    if (video) await inspectVideo(video);
 
     return {
       audioSrc: path.basename(audio),
       imageSrc: image ? path.basename(image) : null,
       videoSrc: video ? path.basename(video) : null,
-      videoDurationSeconds: video ? await options.measureVideo(video) : null,
+      videoDurationSeconds,
       durationSeconds: scene.durationSeconds,
       words: scene.words,
     };

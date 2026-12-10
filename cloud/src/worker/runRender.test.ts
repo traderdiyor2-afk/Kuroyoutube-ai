@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@remotion/bundler", () => ({ bundle: vi.fn() }));
 vi.mock("@remotion/renderer", () => ({
   ensureBrowser: vi.fn(),
-  getVideoMetadata: vi.fn(),
+  getVideoMetadata: vi.fn(async () => ({ width: 1080, height: 1920, fps: 30, durationInSeconds: 10, codec: "h264", audioCodec: "aac" })),
   renderMedia: vi.fn(async ({ outputLocation }: { outputLocation: string }) => writeFile(outputLocation, Buffer.alloc(2048))),
   selectComposition: vi.fn(async () => ({ durationInFrames: 300, fps: 30, width: 1080, height: 1920 })),
 }));
@@ -74,12 +74,25 @@ describe("runRender", () => {
     const logs = vi.spyOn(console, "log").mockImplementation(() => {});
 
     const outDir = await mkdtemp(path.join(os.tmpdir(), "render-"));
-    const result = await runRender({ ...readWorkerConfig(ENV), outDir, browserExecutable: "/bin/chromium" });
+    const result = await runRender({ ...readWorkerConfig(ENV), outDir, browserExecutable: "/bin/chromium", inspectFinalMedia: async () => [] });
 
     expect(result).toMatchObject({ outcome: "published", youtubeVideoId: "dQw4w9WgXcQ" });
     expect(events.at(-1)).toMatchObject({ event: "published", youtubeVideoId: "dQw4w9WgXcQ", visibility: { privacyStatus: "private", publishAt: null } });
     expect(logs.mock.calls.flat().join("\n")).toMatch(/kept this video private although public was requested/);
     logs.mockRestore();
+  });
+
+  it("exits cleanly when the app marks a duplicate dispatch as ignored", async () => {
+    const fetchMock = vi.fn<FetchFn>(async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      expect(body.event).toBe("started");
+      return Response.json({ ignored: true, reason: "Already published." });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await runRender(readWorkerConfig(ENV));
+    expect(result).toEqual({ outcome: "ignored", reason: "Already published." });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("reports a failure to the app before exiting", async () => {
