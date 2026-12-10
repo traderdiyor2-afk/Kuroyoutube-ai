@@ -32,6 +32,7 @@ Therefore, do not add another full video editor, another workflow orchestrator, 
    - Implemented: reject invalid/missing scene-video duration metadata.
    - Implemented: FFmpeg volumedetect checks scene narration for silence/very low peaks; near-clipping and unusually quiet averages are logged as warnings.
    - Implemented: FFmpeg blackdetect rejects sustained black intervals in scene video; freezedetect reports long possible freezes as warnings to avoid rejecting intentionally static B-roll.
+   - Implemented: run the same audio-level and black/freeze diagnostics on the final assembled MP4 before storage upload; silent audio and sustained black gaps block upload.
    - Remaining: frame-by-frame visual similarity, audio clipping repair, selective scene regeneration and a full editorial review score.
 
 3. **Queue and quota manager**
