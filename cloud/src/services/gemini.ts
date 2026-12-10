@@ -99,6 +99,7 @@ async function requestProvider(provider: Provider, model: string, systemInstruct
     headers["HTTP-Referer"] = env("OPENROUTER_SITE_URL", "https://kuroyoutube-ai.vercel.app");
     headers["X-Title"] = "KURO YouTube AI";
   }
+  const reservation = await reserveProviderUsage(provider.id, `${systemInstruction}\n${prompt}\n${JSON.stringify(schema)}`);
   const response = await fetch(`${provider.baseUrl.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers,
