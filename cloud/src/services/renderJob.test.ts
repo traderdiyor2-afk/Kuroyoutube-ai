@@ -87,9 +87,14 @@ describe("started", () => {
     await expect(handleRenderEvent(started)).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
-  it("refuses published projects", async () => {
-    db.videoProject.findUnique.mockResolvedValue(project({ status: "PUBLISHED" }));
-    await expect(handleRenderEvent(started)).rejects.toMatchObject({ code: "CONFLICT" });
+  it("returns a successful no-op for a duplicate dispatch after publication", async () => {
+    db.videoProject.findUnique.mockResolvedValue(project({ status: "PUBLISHED", youtubeVideoId: "dQw4w9WgXcQ" }));
+    await expect(handleRenderEvent(started)).resolves.toEqual({
+      ignored: true,
+      reason: "Project has already been published; duplicate render dispatch skipped.",
+    });
+    expect(db.videoProject.updateMany).not.toHaveBeenCalled();
+    expect(storage.createSignedUpload).not.toHaveBeenCalled();
   });
 });
 
