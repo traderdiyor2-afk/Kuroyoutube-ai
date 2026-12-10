@@ -47,7 +47,7 @@ describe("prepareRenderProps", () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
     const measureVideo = vi.fn(async () => 1.5);
 
-    const props = await prepareRenderProps(job, dir, { measureVideo, downloadOptions: { retryDelayMs: 0 } });
+    const props = await prepareRenderProps(job, dir, { measureVideo, inspectAudio: async () => {}, inspectVideo: async () => {}, downloadOptions: { retryDelayMs: 0 } });
 
     expect(props.scenes).toEqual([
       { audioSrc: "scene-000-voice.mp3", imageSrc: "scene-000-image.jpg", videoSrc: null, videoDurationSeconds: null, durationSeconds: 3, words: [] },
@@ -63,7 +63,7 @@ describe("prepareRenderProps", () => {
     await stubAssetServer();
     const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
     await expect(
-      prepareRenderProps(job, dir, { measureVideo: async () => null, downloadOptions: { retryDelayMs: 0 } }),
+      prepareRenderProps(job, dir, { measureVideo: async () => null, inspectAudio: async () => {}, inspectVideo: async () => {}, downloadOptions: { retryDelayMs: 0 } }),
     ).rejects.toThrow(/video clip has no valid duration metadata/);
   });
 
@@ -71,7 +71,7 @@ describe("prepareRenderProps", () => {
     vi.stubGlobal("fetch", vi.fn<FetchFn>(async () => new Response("gone", { status: 404 })));
     const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
     await expect(
-      prepareRenderProps(job, dir, { measureVideo: async () => null, downloadOptions: { retryDelayMs: 0, attempts: 2 } }),
+      prepareRenderProps(job, dir, { measureVideo: async () => null, inspectAudio: async () => {}, inspectVideo: async () => {}, downloadOptions: { retryDelayMs: 0, attempts: 2 } }),
     ).rejects.toThrow(/Download failed for https:\/\/cdn\/a0\.mp3: Error: HTTP 404/);
   });
 });
