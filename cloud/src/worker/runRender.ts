@@ -8,6 +8,7 @@ import { AUDIT_FORM_URL, fetchVideoVisibility, isLockedPrivate, type ReportedVis
 import { prepareRenderProps } from "./assets";
 import { planEncoding } from "./encoding";
 import { validateRenderedMedia } from "./qualityGate";
+import { inspectAndValidateFinalMedia } from "./mediaDiagnostics";
 import { RenderWebhookClient } from "./webhookClient";
 import { uploadVideoToYouTube } from "./youtubeUpload";
 
@@ -28,6 +29,8 @@ export interface WorkerConfig {
   browserExecutable: string | null;
   licenseKey: string | null;
   concurrency: string | null;
+  /** Test seam; production always inspects the final MP4 with FFmpeg. */
+  inspectFinalMedia?: (filePath: string) => Promise<string[]>;
 }
 
 export function readWorkerConfig(env: Record<string, string | undefined> = process.env): WorkerConfig {
@@ -196,6 +199,9 @@ export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
       durationSeconds,
     });
     log("Rendered MP4 passed metadata, codec, frame-rate, duration and audio checks");
+    const finalMediaWarnings = await (config.inspectFinalMedia ?? inspectAndValidateFinalMedia)(output);
+    finalMediaWarnings.forEach((warning) => log(`[media-quality] ${warning}`));
+    log("Final MP4 audio and black-frame diagnostics passed");
 
     const { size } = await stat(output);
     if (size > job.maxBytes) throw new Error(`Rendered file is ${mb(size)}, above the ${mb(job.maxBytes)} storage limit.`);
