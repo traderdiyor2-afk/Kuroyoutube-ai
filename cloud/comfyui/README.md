@@ -37,3 +37,14 @@ Node IDs above are examples; use IDs from your own API-format workflow. KURO doe
 - Failed jobs are reported to KURO.
 - The worker does not publish to YouTube; autoPublish remains off.
 - Keep ComfyUI bound to localhost or a trusted private network; do not expose its API publicly.
+
+## Queue a scene
+
+The authenticated queue endpoint lets an operator or trusted automation assign a scene to ComfyUI. Send a POST request to /api/comfyui/queue with the same bearer secret and JSON body containing sceneId (and optional prompt):
+
+    curl -X POST "$KURO_URL/api/comfyui/queue" \
+      -H "Authorization: Bearer $COMFYUI_WORKER_SECRET" \
+      -H "Content-Type: application/json" \
+      -d '{"sceneId":"SCENE_ID"}'
+
+This endpoint is intentionally separate from autopilot selection: it will not silently divert all production scenes to a GPU worker before the operator configures and validates a workflow.
