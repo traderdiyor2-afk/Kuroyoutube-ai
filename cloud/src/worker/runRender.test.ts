@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@remotion/bundler", () => ({ bundle: vi.fn() }));
 vi.mock("@remotion/renderer", () => ({
   ensureBrowser: vi.fn(),
-  getVideoMetadata: vi.fn(),
+  getVideoMetadata: vi.fn(async () => ({ width: 1080, height: 1920, fps: 30, durationInSeconds: 10, codec: "h264", audioCodec: "aac" })),
   renderMedia: vi.fn(async ({ outputLocation }: { outputLocation: string }) => writeFile(outputLocation, Buffer.alloc(2048))),
   selectComposition: vi.fn(async () => ({ durationInFrames: 300, fps: 30, width: 1080, height: 1920 })),
 }));
