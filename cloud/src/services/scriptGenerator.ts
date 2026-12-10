@@ -59,6 +59,8 @@ export interface StoredScript extends VideoScript {
   model: string;
   generatedAt: string;
   timestamps: Array<Pick<PlannedScene, "sceneIndex" | "kind" | "heading" | "startSeconds" | "endSeconds">>;
+  /** Original research leads attached to the project before script generation. */
+  researchSources?: Array<{ title: string; url: string; summary: string; publishedAt: string | null; source: "news" | "web" }>;
 }
 
 export interface ScriptRequest {
