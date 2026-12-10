@@ -1,7 +1,7 @@
 import { optionalEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { clearSharedProviderFailure, sharedProviderCooldownRemaining, recordSharedProviderFailure } from "./providerResilience";
-import { reserveProviderUsage, settleProviderUsage } from "./providerUsage";
+import { releaseProviderUsage, reserveProviderUsage, settleProviderUsage } from "./providerUsage";
 
 /** Compatibility seam retained for existing tests and callers. */
 export type GeminiClient = {
@@ -100,26 +100,33 @@ async function requestProvider(provider: Provider, model: string, systemInstruct
     headers["X-Title"] = "KURO YouTube AI";
   }
   const reservation = await reserveProviderUsage(provider.id, `${systemInstruction}\n${prompt}\n${JSON.stringify(schema)}`);
-  const response = await fetch(`${provider.baseUrl.replace(/\/$/, "")}/chat/completions`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      model,
-      temperature: 0.6,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: `${systemInstruction}\n\nReturn a single valid JSON object matching this schema:\n${JSON.stringify(schema)}` },
-        { role: "user", content: prompt },
-      ],
-    }),
-    signal: AbortSignal.timeout(90_000),
-  });
-  const payload = await response.json().catch(() => null) as
-    | { choices?: Array<{ message?: { content?: string | null } }>; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string } }
-    | null;
-  if (!response.ok) throw Object.assign(new Error(payload?.error?.message || `${provider.id} API returned HTTP ${response.status}`), { status: response.status, retryAfter: response.headers.get("retry-after") ?? undefined });
-  await settleProviderUsage(reservation, { inputTokens: payload?.usage?.prompt_tokens, outputTokens: payload?.usage?.completion_tokens });
-  return { text: payload?.choices?.[0]?.message?.content ?? undefined, usage: payload?.usage };
+  let settled = false;
+  try {
+    const response = await fetch(`${provider.baseUrl.replace(/\/$/, "")}/chat/completions`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model,
+        temperature: 0.6,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: `${systemInstruction}\n\nReturn a single valid JSON object matching this schema:\n${JSON.stringify(schema)}` },
+          { role: "user", content: prompt },
+        ],
+      }),
+      signal: AbortSignal.timeout(90_000),
+    });
+    const payload = await response.json().catch(() => null) as
+      | { choices?: Array<{ message?: { content?: string | null } }>; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string } }
+      | null;
+    if (!response.ok) throw Object.assign(new Error(payload?.error?.message || `${provider.id} API returned HTTP ${response.status}`), { status: response.status, retryAfter: response.headers.get("retry-after") ?? undefined });
+    await settleProviderUsage(reservation, { inputTokens: payload?.usage?.prompt_tokens, outputTokens: payload?.usage?.completion_tokens });
+    settled = true;
+    return { text: payload?.choices?.[0]?.message?.content ?? undefined, usage: payload?.usage };
+  } catch (error) {
+    if (!settled) await releaseProviderUsage(reservation).catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Promise<{ model: string; value: T }> {
