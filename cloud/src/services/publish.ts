@@ -38,10 +38,28 @@ async function downloadRendered(url: string): Promise<Uint8Array> {
 export async function publishRenderedProject(projectId: string, now: Date = new Date()): Promise<{ youtubeVideoId: string; locked: boolean }> {
   const project = await prisma.videoProject.findUnique({
     where: { id: projectId },
-    include: { channel: true, scenes: { select: { sceneIndex: true, durationSeconds: true, videoClipUrl: true, aiClipEngine: true, aiClipStatus: true, locked: true } } },
+    include: { channel: true, scenes: { select: { sceneIndex: true, durationSeconds: true, voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, aiClipEngine: true, aiClipStatus: true, locked: true } } },
   });
   if (!project) throw new PipelineError("NOT_FOUND", `Project ${projectId} not found.`);
   if (project.youtubeVideoId) throw new PipelineError("CONFLICT", "This video is already on YouTube.");
+
+  // Technical pre-publish gate for Shorts. This checks measurable production readiness;
+  // editorial originality and subjective quality still require a human/editorial review.
+  if (project.format === "SHORT") {
+    const scenes = project.scenes;
+    if (scenes.length === 0) throw new PipelineError("CONFLICT", "Shorts QC failed: the project has no scenes.");
+    const incomplete = scenes.filter((scene) =>
+      !scene.voiceAudioUrl || (!scene.imageUrl && !scene.videoClipUrl) || scene.durationSeconds <= 0 ||
+      scene.aiClipStatus === "QUEUED" || scene.aiClipStatus === "RUNNING" || scene.aiClipStatus === "FAILED"
+    );
+    if (incomplete.length > 0) {
+      throw new PipelineError("CONFLICT", `Shorts QC failed: scenes ${incomplete.map((scene) => scene.sceneIndex + 1).join(", ")} are missing audio/visuals, have invalid duration, or have unfinished/failed AI clips.`);
+    }
+    const totalSeconds = scenes.reduce((sum, scene) => sum + scene.durationSeconds, 0);
+    if (totalSeconds < 35 || totalSeconds > 55) {
+      throw new PipelineError("CONFLICT", `Shorts QC failed: total scene duration is ${Math.round(totalSeconds)}s; required range is 35–55s.`);
+    }
+  }
   if (project.status !== ProjectStatus.RENDERED || !project.renderedVideoUrl) {
     throw new PipelineError("CONFLICT", `Only rendered videos can be published (this one is ${project.status}).`);
   }
