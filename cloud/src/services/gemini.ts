@@ -154,7 +154,8 @@ export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Prom
     const providers = configuredFreeProviders();
     if (!providers.length) throw new PipelineError("CONFIG", "No free LLM provider is configured. Add GROQ_API_KEY or another provider key in Vercel Environment Variables.");
     for (const provider of providers) {
-      // Legacy request.models overrides applied to Groq only; other providers must use their own model IDs.\n      const models = provider.id === "groq" && request.models?.length ? request.models : [provider.model];
+      // Legacy request.models overrides applied to Groq only; other providers must use their own model IDs.
+      const models = provider.id === "groq" && request.models?.length ? request.models : [provider.model];
       for (const model of models) {
         try {
           const responseText = await requestProvider(provider, model, request.systemInstruction, request.prompt, request.responseJsonSchema);
