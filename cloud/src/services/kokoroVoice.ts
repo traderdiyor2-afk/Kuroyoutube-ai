@@ -9,6 +9,21 @@ const LEASE_MS = 12 * 60 * 1000;
 const MAX_ATTEMPTS = 4;
 const CLAIMABLE = [ProjectStatus.SCRIPTED, ProjectStatus.FAILED];
 
+export type KokoroStyle = "energetic" | "cinematic" | "documentary";
+export interface KokoroVoiceProfile { style: KokoroStyle; voice: string; speed: number }
+
+/** Select a consistent English narrator profile from the whole video topic and scene text. */
+export function chooseKokoroVoiceProfile(topic: string, narration: string): KokoroVoiceProfile {
+  const text = `${topic} ${narration}`.toLowerCase();
+  if (/\b(gaming|gameplay|esports|tournament|viral|creator|streamer|challenge|reaction|shorts|trending|meme)\b/.test(text)) {
+    return { style: "energetic", voice: "af_bella", speed: 1.07 };
+  }
+  if (/\b(mystery|mysterious|dark|secret|shocking|revealed|exposed|investigation|dramatic|scandal|controversy|disappear|haunting|legend)\b/.test(text)) {
+    return { style: "cinematic", voice: "am_fenrir", speed: 0.96 };
+  }
+  return { style: "documentary", voice: "af_heart", speed: 1.0 };
+}
+
 function objectPath(sceneId: string, claimedAt: Date) {
   const hash = createHash("sha256").update(sceneId + "\\0" + claimedAt.toISOString()).digest("hex").slice(0, 16);
   return `kokoro/${sceneId}/${hash}.mp3`;
@@ -32,7 +47,7 @@ export async function claimKokoroVoice(now = new Date()) {
         ],
       },
       orderBy: [{ voiceJobUpdatedAt: "asc" }, { createdAt: "asc" }],
-      select: { id: true, narrationText: true, projectId: true, voiceJobStatus: true, voiceJobUpdatedAt: true, voiceJobAttempts: true },
+      select: { id: true, narrationText: true, projectId: true, voiceJobStatus: true, voiceJobUpdatedAt: true, voiceJobAttempts: true, project: { select: { topic: true, title: true } } },
     });
     if (!scene) return null;
     const updated = await prisma.scene.updateMany({
@@ -42,7 +57,8 @@ export async function claimKokoroVoice(now = new Date()) {
     if (!updated.count) continue;
     const path = objectPath(scene.id, now);
     const upload = await createSignedUpload(path, "audio/mpeg");
-    return { sceneId: scene.id, claimedAt: now.toISOString(), narration: scene.narrationText, upload, voice: "af_heart" };
+    const profile = chooseKokoroVoiceProfile(`${scene.project.title ?? ""} ${scene.project.topic ?? ""}`, scene.narrationText ?? "");
+    return { sceneId: scene.id, claimedAt: now.toISOString(), narration: scene.narrationText, upload, ...profile };
   }
   return null;
 }
