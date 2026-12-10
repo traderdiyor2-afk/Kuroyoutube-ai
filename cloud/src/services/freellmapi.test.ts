@@ -39,7 +39,7 @@ describe("FreeLLMAPI video fallback", () => {
   });
 
   it("requests a vertical MP4, stores it, and clears the scene clip job", async () => {
-    const fetchMock = vi.fn(async () => new Response(new Uint8Array([0, 0, 0, 24]), {
+    const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(async () => new Response(new Uint8Array([0, 0, 0, 24]), {
       status: 200,
       headers: { "content-type": "video/mp4" },
     }));
@@ -56,11 +56,10 @@ describe("FreeLLMAPI video fallback", () => {
       aspect_ratio: "9:16",
       image: "https://cdn/still.jpg",
     });
-    expect(db.scene.update.mock.calls[0][0].data).toMatchObject({
-      aiClipEngine: "FREELLMAPI",
-      aiClipStatus: null,
-      videoClipUrl: "https://cdn/projects/p1/scenes/s1/freellmapi-" + expect.anything(),
-    });
+    const saved = db.scene.update.mock.calls[0][0].data;
+    expect(saved).toMatchObject({ aiClipEngine: "FREELLMAPI", aiClipStatus: null });
+    expect(String(saved.videoClipUrl)).toContain("freellmapi-");
+    expect(String(saved.videoClipUrl)).toEndWith(".mp4");
   });
 
   it("rejects missing configuration and non-video responses", async () => {
