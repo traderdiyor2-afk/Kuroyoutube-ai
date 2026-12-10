@@ -381,6 +381,42 @@ async function tick(now: Date): Promise<TickResult> {
   await pollMuapiClips(undefined, now).catch((error) => console.error("Muapi poll failed", error));
   await pollAgnesClips(undefined, now).catch((error) => console.error("Agnes poll failed", error));
 
+  // A queued Muapi job can fail asynchronously after its initial acceptance. Recover with free Pexels footage.
+  if (process.env.PEXELS_API_KEY) {
+    const failedMuapi = await prisma.scene.findFirst({
+      where: {
+        aiClipEngine: "MUAPI",
+        aiClipStatus: AiClipStatus.FAILED,
+        videoClipUrl: null,
+        imageUrl: { not: null },
+        locked: false,
+        project: {
+          status: ProjectStatus.ASSETS_READY,
+          autopilot: true,
+          channel: { autopilot: true, autopilotReview: false, flowOnly: false },
+        },
+      },
+      orderBy: [{ aiClipUpdatedAt: "asc" }, { project: { scheduledFor: "asc" } }],
+      include: { project: { select: { id: true, channelId: true, title: true, topic: true } } },
+    });
+    if (failedMuapi) {
+      try {
+        await regenerateSceneVisual(failedMuapi.id, { source: VisualSource.PEXELS });
+        await prisma.scene.update({
+          where: { id: failedMuapi.id },
+          data: { aiClipEngine: null, aiClipStatus: null, aiClipRequestId: null, aiClipError: null, aiClipUpdatedAt: now },
+        });
+        const message = `Muapi video job failed; recovered scene ${failedMuapi.sceneIndex + 1} with Pexels footage.`;
+        await log("info", "video-fallback", message, { projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId });
+        return { action: "filled", message, more: false, swept, projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId };
+      } catch (error) {
+        const message = `Muapi job failed and Pexels recovery failed for scene ${failedMuapi.sceneIndex + 1}: ${errorMessage(error)}`;
+        await log("error", "video-fallback", message, { projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId });
+        return { action: "waiting", message, more: false, swept, projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId };
+      }
+    }
+  }
+
   // Animate one scene per scheduled workflow run. A single global in-flight job keeps the
   // free provider below its published request rate; the next scheduled run polls and queues the next scene.
   if (agnesEnabled()) {
