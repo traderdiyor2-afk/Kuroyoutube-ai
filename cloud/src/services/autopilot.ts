@@ -4,12 +4,12 @@ import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { analyzeChannel, findChannelToAnalyze } from "./analytics";
 import { findChannelForGrowthReview, packageProject, runGrowthReview } from "./labsAutomation";
-import { dispatchCloudRender, fillSceneAssets, generateProjectScript, sceneHasAssets, sceneNeedsFill } from "./pipeline";
+import { dispatchCloudRender, fillSceneAssets, generateProjectScript, regenerateSceneVisual, sceneHasAssets, sceneNeedsFill } from "./pipeline";
 import { fallbackFlowShot, isFlowClip, needsFlowPlan, needsFlowShot, planFlowHook, planFlowScenes } from "./flowPlan";
 import { dropQueuedFlowClips, flowWorkerStatus } from "./flowWorker";
 import { growthBrief } from "./growthGoal";
 import { findChannelForMastermind, runMastermind } from "./mastermind";
-import { pollMuapiClips } from "./muapi";
+import { muapiEnabled, pollMuapiClips, queueMuapiClip } from "./muapi";
 import { agnesEnabled, pollAgnesClips, queueAgnesClip } from "./agnes";
 import { runOfficer } from "./officer";
 import { rescheduleOverdue } from "./overdue";
@@ -381,6 +381,42 @@ async function tick(now: Date): Promise<TickResult> {
   await pollMuapiClips(undefined, now).catch((error) => console.error("Muapi poll failed", error));
   await pollAgnesClips(undefined, now).catch((error) => console.error("Agnes poll failed", error));
 
+  // A queued Muapi job can fail asynchronously after its initial acceptance. Recover with free Pexels footage.
+  if (process.env.PEXELS_API_KEY) {
+    const failedMuapi = await prisma.scene.findFirst({
+      where: {
+        aiClipEngine: "MUAPI",
+        aiClipStatus: AiClipStatus.FAILED,
+        videoClipUrl: null,
+        imageUrl: { not: null },
+        locked: false,
+        project: {
+          status: ProjectStatus.ASSETS_READY,
+          autopilot: true,
+          channel: { autopilot: true, autopilotReview: false, flowOnly: false },
+        },
+      },
+      orderBy: [{ aiClipUpdatedAt: "asc" }, { project: { scheduledFor: "asc" } }],
+      include: { project: { select: { id: true, channelId: true, title: true, topic: true } } },
+    });
+    if (failedMuapi) {
+      try {
+        await regenerateSceneVisual(failedMuapi.id, { source: VisualSource.PEXELS });
+        await prisma.scene.update({
+          where: { id: failedMuapi.id },
+          data: { aiClipEngine: null, aiClipStatus: null, aiClipRequestId: null, aiClipError: null, aiClipUpdatedAt: now },
+        });
+        const message = `Muapi video job failed; recovered scene ${failedMuapi.sceneIndex + 1} with Pexels footage.`;
+        await log("info", "video-fallback", message, { projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId });
+        return { action: "filled", message, more: false, swept, projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId };
+      } catch (error) {
+        const message = `Muapi job failed and Pexels recovery failed for scene ${failedMuapi.sceneIndex + 1}: ${errorMessage(error)}`;
+        await log("error", "video-fallback", message, { projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId });
+        return { action: "waiting", message, more: false, swept, projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId };
+      }
+    }
+  }
+
   // Animate one scene per scheduled workflow run. A single global in-flight job keeps the
   // free provider below its published request rate; the next scheduled run polls and queues the next scene.
   if (agnesEnabled()) {
@@ -425,8 +461,39 @@ async function tick(now: Date): Promise<TickResult> {
           const message = `"${scene.project.title ?? scene.project.topic}": Agnes is ${mode} for scene ${scene.sceneIndex + 1}; the next scene is queued on a later autopilot run.`;
           await log("info", "agnes", message, { projectId: scene.project.id, channelId: scene.project.channelId });
           return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
-        } catch (error) {
-          const message = `Agnes animation for scene ${scene.sceneIndex + 1} could not start: ${errorMessage(error)}. That scene will render with its existing still image.`;
+        } catch (agnesError) {
+          const agnesMessage = errorMessage(agnesError);
+          // Paid video generation is opt-in at deployment level; never spend Muapi credits silently.
+          if (muapiEnabled() && process.env.AUTOPILOT_ALLOW_PAID_VIDEO_FALLBACK === "true") {
+            try {
+              await queueMuapiClip(scene.id);
+              const message = `Agnes failed for scene ${scene.sceneIndex + 1}; switched to Muapi fallback. ${agnesMessage.slice(0, 180)}`;
+              await log("info", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+              return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+            } catch (muapiError) {
+              const muapiMessage = errorMessage(muapiError);
+              if (process.env.PEXELS_API_KEY) {
+                try {
+                  await regenerateSceneVisual(scene.id, { source: VisualSource.PEXELS });
+                  await prisma.scene.update({
+                    where: { id: scene.id },
+                    data: { aiClipEngine: null, aiClipStatus: null, aiClipRequestId: null, aiClipError: null, aiClipUpdatedAt: now },
+                  });
+                  const message = `Agnes and Muapi failed; replaced scene ${scene.sceneIndex + 1} with Pexels fallback footage. ${muapiMessage.slice(0, 140)}`;
+                  await log("info", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+                  return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+                } catch (pexelsError) {
+                  const message = `Agnes, Muapi and Pexels fallback failed for scene ${scene.sceneIndex + 1}: ${errorMessage(pexelsError)}`;
+                  await log("error", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+                  return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+                }
+              }
+              const message = `Agnes failed and Muapi fallback could not start for scene ${scene.sceneIndex + 1}: ${muapiMessage}`;
+              await log("error", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+              return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+            }
+          }
+          const message = `Agnes animation for scene ${scene.sceneIndex + 1} could not start: ${agnesMessage}. The scene keeps its existing still image; paid Muapi fallback is disabled.`;
           await prisma.scene.update({
             where: { id: scene.id },
             data: { aiClipEngine: "AGNES", aiClipStatus: AiClipStatus.FAILED, aiClipError: message.slice(0, 2000), aiClipUpdatedAt: now },
