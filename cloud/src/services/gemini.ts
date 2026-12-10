@@ -121,15 +121,33 @@ export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Prom
 
   // Preserve the injectable Gemini-shaped client for unit tests and legacy callers.
   if (request.client) {
-    for (const model of request.models ?? groqModels()) {
-      try {
-        const response = await request.client.models.generateContent({ model, contents: request.prompt, config: {
-          ...request.config, systemInstruction: request.systemInstruction, responseMimeType: "application/json", responseJsonSchema: request.responseJsonSchema,
-        } });
-        return { model, value: request.parse(response.text) };
-      } catch (error) {
-        failures.push(`${model}: ${errorMessage(error)}`);
-        if (statusOf(error) === 400 || statusOf(error) === 401 || statusOf(error) === 403) break;
+    // Preserve legacy model-by-model retry behavior for injected Gemini clients.
+    // Parse/schema failures retry the same model; quota errors advance to the next model.
+    for (const model of request.models ?? geminiModels()) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const response = await request.client.models.generateContent({ model, contents: request.prompt, config: {
+            ...request.config, systemInstruction: request.systemInstruction, responseMimeType: "application/json", responseJsonSchema: request.responseJsonSchema,
+          } });
+          try {
+            return { model, value: request.parse(response.text) };
+          } catch (error) {
+            failures.push(`${model} (attempt ${attempt}): ${errorMessage(error)}`);
+            if (attempt === 2) break;
+            await sleep(retryDelayMs);
+          }
+        } catch (error) {
+          const status = statusOf(error);
+          failures.push(status
+            ? `${model} (attempt ${attempt}): ${errorMessage(error)}`
+            : `${model} (attempt ${attempt}): ${errorMessage(error)}`);
+          if (status === 400 || status === 401 || status === 403) {
+            throw new PipelineError("PROVIDER", `${model} rejected the request (${status}): ${errorMessage(error)}`, { cause: error });
+          }
+          if (status === 429 || status === 408 || (status && status >= 500)) break;
+          if (attempt === 2) break;
+          await sleep(retryDelayMs);
+        }
       }
     }
   } else {
