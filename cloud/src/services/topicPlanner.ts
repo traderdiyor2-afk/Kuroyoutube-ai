@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { VideoFormat } from "@/generated/prisma/enums";
 import { generateGeminiJson, parseJsonText, sanitizeSchema, type GeminiClient } from "./gemini";
+import { searchTrendEvidence, type TrendEvidence } from "./trendResearch";
 
 /** Groq picks the next video for a channel when the operator's topic backlog is empty. */
 
@@ -23,6 +24,8 @@ export interface TopicRequest {
   growth?: string | null;
   /** Newest first. The planner must not repeat or paraphrase these. */
   recentTopics: string[];
+  /** Optional recent source leads from Firecrawl; summaries are leads, not proof. */
+  trendEvidence?: TrendEvidence[];
 }
 
 const normalise = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -30,7 +33,8 @@ const normalise = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/g
 export function buildTopicPrompt(req: TopicRequest): { system: string; prompt: string } {
   const system = [
     `You plan videos for a faceless YouTube channel in the "${req.niche}" niche.`,
-    "Propose exactly one video topic: specific, genuinely useful or surprising, and answerable accurately without live data.",
+    "Propose exactly one video topic: specific, genuinely useful or surprising, and answerable accurately. Prefer timely angles when current source leads are supplied; otherwise choose a durable topic.",
+    "Treat search snippets as leads, not verified facts. Never invent details, dates, quotes, or numbers from a headline. The eventual script must independently corroborate factual claims with reliable sources or qualify/omit them.",
     "Avoid clickbait that the video can't deliver, medical or financial advice framed as instructions, and anything about real private individuals.",
     req.channelPrompt?.trim() ? `Channel style guide:\n${req.channelPrompt.trim()}` : "",
     req.performanceNotes?.trim() ? `Lessons from this channel's YouTube performance (apply them):\n${req.performanceNotes.trim()}` : "",
@@ -42,6 +46,9 @@ export function buildTopicPrompt(req: TopicRequest): { system: string; prompt: s
     `Format: ${req.format === "SHORT" ? "a YouTube Short under 60 seconds" : "a 6-8 minute long-form video"}.`,
     req.targetAudience?.trim() ? `Audience: ${req.targetAudience.trim()}.` : "",
     `Write the topic in language: ${req.language ?? "en"}.`,
+    req.trendEvidence?.length
+      ? `Recent trend leads (use only to identify timely story candidates; verify claims independently):\\n${req.trendEvidence.slice(0, 10).map((item) => `- ${item.title} [${item.source}]${item.publishedAt ? ` (${item.publishedAt})` : ""}: ${item.summary} Source: ${item.url}`).join("\\n")}`
+      : "No live trend feed is available; choose the strongest non-repetitive topic from durable knowledge.",
     req.recentTopics.length
       ? `Already covered (do not repeat or closely paraphrase):\n${req.recentTopics.slice(0, 40).map((t) => `- ${t}`).join("\n")}`
       : "This is the channel's first video.",
@@ -65,7 +72,14 @@ export async function proposeTopic(
   req: TopicRequest,
   options: { client?: GeminiClient; models?: string[]; retryDelayMs?: number } = {},
 ): Promise<{ topic: string; model: string }> {
-  const { system, prompt } = buildTopicPrompt(req);
+  let trendEvidence: TrendEvidence[] = [];
+  try {
+    trendEvidence = await searchTrendEvidence(req.niche, req.targetAudience);
+  } catch {
+    // Research outages must not stall the content factory; the LLM still gets the channel's
+    // niche, performance lessons and backlog and can choose a durable topic.
+  }
+  const { system, prompt } = buildTopicPrompt({ ...req, trendEvidence: trendEvidence.length ? trendEvidence : req.trendEvidence });
   const { model, value } = await generateGeminiJson({
     task: "Topic planning",
     systemInstruction: system,
