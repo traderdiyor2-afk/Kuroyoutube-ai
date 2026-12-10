@@ -75,7 +75,7 @@ async function loadEditableScene(sceneId: string) {
 /** Ask a worker for a clip (the Wan2GP GPU worker by default). An empty prompt uses the scene's image prompt. */
 export async function queueSceneClip(sceneId: string, prompt?: string, engine: "WAN2GP" | "FLOW" | "COMFYUI" = "WAN2GP") {
   const scene = await loadEditableScene(sceneId);
-  if (engine !== "FLOW" && engine !== "COMFYUI" && scene.project.channel.flowOnly) throw new PipelineError("CONFLICT", FLOW_ONLY_VISUALS);
+  if (engine !== "FLOW" && scene.project.channel.flowOnly) throw new PipelineError("CONFLICT", FLOW_ONLY_VISUALS);
   const text = prompt?.trim() || clipPromptFor(scene, scene.project.channel.defaultVisualPrompt);
   return prisma.scene.update({
     where: { id: sceneId },
