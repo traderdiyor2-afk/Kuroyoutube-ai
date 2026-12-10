@@ -1,5 +1,6 @@
 import { optionalEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
+import { clearProviderFailure, providerCooldownRemaining, recordProviderFailure } from "./providerResilience";
 
 /** Compatibility seam retained for existing tests and callers. */
 export type GeminiClient = {
@@ -84,6 +85,10 @@ function statusOf(error: unknown): number | undefined {
   const status = (error as { status?: unknown })?.status;
   return typeof status === "number" ? status : undefined;
 }
+function retryAfterOf(error: unknown): string | undefined {
+  const value = (error as { retryAfter?: unknown })?.retryAfter;
+  return typeof value === "string" ? value : undefined;
+}
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function requestProvider(provider: Provider, model: string, systemInstruction: string, prompt: string, schema: unknown): Promise<string | undefined> {
@@ -110,7 +115,7 @@ async function requestProvider(provider: Provider, model: string, systemInstruct
   const payload = await response.json().catch(() => null) as
     | { choices?: Array<{ message?: { content?: string | null } }>; error?: { message?: string } }
     | null;
-  if (!response.ok) throw Object.assign(new Error(payload?.error?.message || `${provider.id} API returned HTTP ${response.status}`), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(payload?.error?.message || `${provider.id} API returned HTTP ${response.status}`), { status: response.status, retryAfter: response.headers.get("retry-after") ?? undefined });
   return payload?.choices?.[0]?.message?.content ?? undefined;
 }
 
@@ -154,19 +159,31 @@ export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Prom
     const providers = configuredFreeProviders();
     if (!providers.length) throw new PipelineError("CONFIG", "No free LLM provider is configured. Add GROQ_API_KEY or another provider key in Vercel Environment Variables.");
     for (const provider of providers) {
+      const remaining = providerCooldownRemaining(provider.id);
+      if (remaining > 0) {
+        failures.push(`${provider.id}: cooling down for ${Math.ceil(remaining / 1000)}s after a transient failure`);
+        continue;
+      }
       // Legacy request.models overrides applied to Groq only; other providers must use their own model IDs.
       const models = provider.id === "groq" && request.models?.length ? request.models : [provider.model];
       for (const model of models) {
         try {
           const responseText = await requestProvider(provider, model, request.systemInstruction, request.prompt, request.responseJsonSchema);
+          clearProviderFailure(provider.id);
           return { model: `${provider.id}/${model}`, value: request.parse(responseText) };
         } catch (error) {
           const status = statusOf(error);
           failures.push(`${provider.id}/${model}: ${errorMessage(error)}`);
           // Credentials/configuration or unsupported endpoint: skip this provider, never expose secrets.
           if (status === 400 || status === 401 || status === 403 || status === 404) break;
-          if (status !== 429 && status !== 408 && status !== 500 && status !== 502 && status !== 503 && status !== 504) break;
-          await sleep(retryDelayMs);
+          // Respect provider quota windows and move immediately to the next provider rather than
+          // hammering another model on the same exhausted account.
+          if (status === 429 || status === 408 || (status !== undefined && status >= 500 && status <= 599)) {
+            const cooldown = recordProviderFailure(provider.id, status, retryAfterOf(error));
+            failures.push(`${provider.id}: cooling down for ${Math.ceil(cooldown / 1000)}s`);
+            break;
+          }
+          break;
         }
       }
     }
