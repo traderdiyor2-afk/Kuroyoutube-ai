@@ -15,7 +15,7 @@ This module embeds a reviewed subset of the provider catalogue at https://github
 ## Embedded provider catalogue
 | Provider | API base URL | Default model | Key / enablement |
 |---|---|---|---|
-| Groq | https://api.groq.com/openai/v1 | llama-3.3-70b-versatile | GROQ_API_KEY |
+| Groq | https://api.groq.com/openai/v1 | openai/gpt-oss-120b | GROQ_API_KEY |
 | OpenRouter | https://openrouter.ai/api/v1 | nvidia/nemotron-3.5-lightning:free | OPENROUTER_API_KEY |
 | NVIDIA NIM | https://integrate.api.nvidia.com/v1 | nvidia/nemotron-3-ultra-550b-a55b | NVIDIA_NIM_API_KEY |
 | Z AI | https://api.z.ai/api/paas/v4 | glm-4.7-flash | ZAI_API_KEY |
