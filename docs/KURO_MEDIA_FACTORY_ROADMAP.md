@@ -1,6 +1,6 @@
 # KURO Media Factory — Integration Roadmap
 
-Status: implementation in progress on `kuro/idempotent-render-dispatch`; changes remain in a draft PR until CI and review are complete.
+Status: reliability and media-quality work from PR #8 is merged and deployed. Shared provider cooldown persistence is under CI in PR #9.
 Goal: reliable, low-cost, hands-off production for TrendKuro. This is not a promise of unlimited free compute.
 
 ## What already exists — do not duplicate it
@@ -36,9 +36,9 @@ Therefore, do not add another full video editor, another workflow orchestrator, 
    - Remaining: frame-by-frame visual similarity, audio clipping repair, selective scene regeneration and a full editorial review score.
 
 3. **Queue and quota manager**
-   - Centralize per-provider concurrency, cooldowns, retries, cost/credit budgets and fallback ordering.
-   - Respect free-tier rate limits and provider terms. Never spin in an infinite retry loop.
-   - Maintain a daily budget and a circuit breaker for failing providers.
+   - Implemented in PR #9: shared Postgres cooldown records across Vercel instances, atomic cooldown extension for concurrent failures, Retry-After support and success-based recovery clearing.
+   - Implemented: bounded fallback order and in-memory fallback when the database is temporarily unavailable.
+   - Remaining: per-provider concurrency caps, daily request/token budgets and actual cost/credit accounting. Do not invent provider prices or treat a free tier as unlimited.
 
 ### P1 — useful specialist repositories
 
@@ -98,7 +98,7 @@ Therefore, do not add another full video editor, another workflow orchestrator, 
 
 1. Add duplicate-dispatch/idempotency protection and tests.
 2. Add scene-level media validation and selective regeneration.
-3. Add provider quota/cooldown accounting and a daily budget.
+3. Add provider quota/cooldown accounting (shared cooldowns are implemented in PR #9); next add measured daily request/token budgets and actual cost/credit accounting.
 4. Add optional PySceneDetect worker behind a feature flag.
 5. Add WhisperX only if measured caption alignment errors justify its runtime.
 6. Add a research evidence ledger and originality/repetition gate.
