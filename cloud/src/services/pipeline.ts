@@ -145,7 +145,7 @@ export async function generateProjectScript(projectId: string) {
         script: asJson({
           ...result.stored,
           ...(project.script && typeof project.script === "object" && !Array.isArray(project.script) && Array.isArray((project.script as unknown as Record<string, unknown>).researchSources)
-            ? { researchSources: (project.script as Record<string, unknown>).researchSources }
+            ? { researchSources: (project.script as unknown as Record<string, unknown>).researchSources }
             : {}),
         }),
         title: result.script.title,
