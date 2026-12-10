@@ -59,12 +59,36 @@ describe("prepareRenderProps", () => {
     expect(measureVideo).toHaveBeenCalledWith(path.join(dir, "scene-001-clip.mp4"));
   });
 
-  it("rejects a video clip when duration metadata is missing or invalid", async () => {
+  it("recovers a clip with invalid duration by using its validated still-image fallback", async () => {
     await stubAssetServer();
     const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
-    await expect(
-      prepareRenderProps(job, dir, { measureVideo: async () => null, inspectAudio: async () => {}, inspectVideo: async () => {}, downloadOptions: { retryDelayMs: 0 } }),
-    ).rejects.toThrow(/video clip has no valid duration metadata/);
+    const props = await prepareRenderProps(job, dir, {
+      measureVideo: async () => null,
+      inspectAudio: async () => {},
+      inspectVideo: async () => {},
+      downloadOptions: { retryDelayMs: 0 },
+    });
+    expect(props.scenes[1]).toEqual({
+      audioSrc: "scene-001-voice.mp3",
+      imageSrc: "scene-001-image.jpg",
+      videoSrc: null,
+      videoDurationSeconds: null,
+      durationSeconds: 4,
+      words: [],
+    });
+  });
+
+  it("recovers a clip rejected by frame diagnostics using the still-image fallback", async () => {
+    await stubAssetServer();
+    const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
+    const props = await prepareRenderProps(job, dir, {
+      measureVideo: async () => 1.5,
+      inspectAudio: async () => {},
+      inspectVideo: async () => { throw new Error("sustained black interval"); },
+      downloadOptions: { retryDelayMs: 0 },
+    });
+    expect(props.scenes[1].imageSrc).toBe("scene-001-image.jpg");
+    expect(props.scenes[1].videoSrc).toBeNull();
   });
 
   it("fails clearly when an asset stays unavailable", async () => {
