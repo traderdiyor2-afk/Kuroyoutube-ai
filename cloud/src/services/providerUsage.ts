@@ -35,7 +35,8 @@ export async function reserveProviderUsage(providerId: string, prompt: string, n
   const rows = await prisma.$queryRaw<Array<{ requestCount: number; tokenBudgetUsed: number }>>`
     INSERT INTO "ProviderUsageDaily"
       ("day", "providerId", "requestCount", "tokenBudgetUsed", "inputTokens", "outputTokens", "estimatedCostUsd", "updatedAt")
-    VALUES (${day}, ${providerId}, 1, ${estimatedInputTokens}, 0, 0, 0, NOW())
+    SELECT ${day}, ${providerId}, 1, ${estimatedInputTokens}, 0, 0, 0, NOW()
+    WHERE ${estimatedInputTokens} <= ${tokenLimit} AND ${requestLimit} >= 1
     ON CONFLICT ("day", "providerId") DO UPDATE SET
       "requestCount" = "ProviderUsageDaily"."requestCount" + 1,
       "tokenBudgetUsed" = "ProviderUsageDaily"."tokenBudgetUsed" + ${estimatedInputTokens},
