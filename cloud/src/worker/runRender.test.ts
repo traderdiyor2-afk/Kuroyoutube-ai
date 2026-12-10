@@ -82,6 +82,19 @@ describe("runRender", () => {
     logs.mockRestore();
   });
 
+  it("exits cleanly when the app marks a duplicate dispatch as ignored", async () => {
+    const fetchMock = vi.fn<FetchFn>(async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      expect(body.event).toBe("started");
+      return Response.json({ ignored: true, reason: "Already published." });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await runRender(readWorkerConfig(ENV));
+    expect(result).toEqual({ outcome: "ignored", reason: "Already published." });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("reports a failure to the app before exiting", async () => {
     const fetchMock = vi.fn<FetchFn>(async (_url, init) => {
       const event = JSON.parse(String(init?.body)).event;
