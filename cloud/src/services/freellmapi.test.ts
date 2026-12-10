@@ -59,7 +59,7 @@ describe("FreeLLMAPI video fallback", () => {
     const saved = db.scene.update.mock.calls[0][0].data;
     expect(saved).toMatchObject({ aiClipEngine: "FREELLMAPI", aiClipStatus: null });
     expect(String(saved.videoClipUrl)).toContain("freellmapi-");
-    expect(String(saved.videoClipUrl)).toMatch(/\\.mp4$/);
+    expect(String(saved.videoClipUrl).endsWith(".mp4")).toBe(true);
   });
 
   it("rejects missing configuration and non-video responses", async () => {
