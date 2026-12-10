@@ -153,6 +153,7 @@ async function main() {
       GITHUB_RUN_ID: "4243",
       RENDER_OUT_DIR: path.join(work, "out"),
     }));
+    if (result.outcome === "ignored") throw new Error(`Preview render unexpectedly skipped: ${result.reason}`);
     const meta = await getVideoMetadata(uploadPath);
     const expectedSeconds = totalFrames(scenes, { ...BRAND, avatarSrc: null }) / FPS;
     const checks: Array<[string, boolean]> = [
