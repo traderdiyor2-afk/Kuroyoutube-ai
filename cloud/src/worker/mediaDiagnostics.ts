@@ -27,8 +27,8 @@ function parseDb(value: string): number {
 /** Extract voice levels without writing a transformed copy of the user's audio. */
 export async function inspectAudioLevels(filePath: string, runner: FfmpegRunner = runFfmpeg): Promise<AudioLevelReport> {
   const stderr = await runner(["-hide_banner", "-nostats", "-i", filePath, "-vn", "-af", "volumedetect", "-f", "null", "-"]);
-  const mean = stderr.match(/mean_volume:\\s*(-?inf|[-+]?\\d+(?:\\.\\d+)?)\\s*dB/i)?.[1];
-  const peak = stderr.match(/max_volume:\\s*(-?inf|[-+]?\\d+(?:\\.\\d+)?)\\s*dB/i)?.[1];
+  const mean = stderr.match(/mean_volume:\s*(-?inf|[-+]?\d+(?:\.\d+)?)\s*dB/i)?.[1];
+  const peak = stderr.match(/max_volume:\s*(-?inf|[-+]?\d+(?:\.\d+)?)\s*dB/i)?.[1];
   if (!mean || !peak) throw new Error("FFmpeg could not measure the narration audio levels.");
   return { meanVolumeDb: parseDb(mean), maxVolumeDb: parseDb(peak) };
 }
@@ -57,8 +57,8 @@ export async function inspectVideoFrames(filePath: string, runner: FfmpegRunner 
     "blackdetect=d=2:pix_th=0.10,freezedetect=n=-50dB:d=4",
     "-an", "-f", "null", "-",
   ]);
-  const blackDurations = [...stderr.matchAll(/black_duration:([\\d.]+)/g)].map((match) => Number(match[1]));
-  const freezeDurations = [...stderr.matchAll(/freeze_duration:([\\d.]+)/g)].map((match) => Number(match[1]));
+  const blackDurations = [...stderr.matchAll(/black_duration:([\d.]+)/g)].map((match) => Number(match[1]));
+  const freezeDurations = [...stderr.matchAll(/freeze_duration:([\d.]+)/g)].map((match) => Number(match[1]));
   return { blackDurations, freezeDurations };
 }
 
