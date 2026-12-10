@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { EDITABLE_STATUSES, RENDERABLE_STATUSES } from "@/lib/statuses";
 import { uploadObject } from "@/lib/storage";
 import { dispatchRenderWorkflow } from "./renderDispatcher";
-import { estimateSpeechSeconds, generateManusScript, generateScript } from "./scriptGenerator";
+import { estimateSpeechSeconds, generateManusScript, generateScript, type ScriptRequest } from "./scriptGenerator";
 import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
 import { voiceForLanguage } from "@/lib/voices";
 import { queueKokoroVoice } from "./kokoroVoice";
@@ -101,7 +101,13 @@ export async function generateProjectScript(projectId: string) {
     throw new PipelineError("LOCKED", "Unlock every scene before regenerating the whole script.");
   }
 
-  const scriptRequest = {
+  const priorScript = project.script && typeof project.script === "object" && !Array.isArray(project.script)
+    ? (project.script as unknown as Record<string, unknown>)
+    : null;
+  const researchSources = Array.isArray(priorScript?.researchSources)
+    ? priorScript.researchSources as NonNullable<ScriptRequest["researchSources"]>
+    : undefined;
+  const scriptRequest: ScriptRequest = {
     topic: project.topic,
     niche: project.channel.niche,
     format: project.format,
@@ -120,6 +126,7 @@ export async function generateProjectScript(projectId: string) {
     growth: growthBrief("script", project.channel.growthGoal, project.channel.mastermind ? project.channel.mastermindNotes : null),
     // Flow-only Shorts: hook + 2 sections + CTA = 4 Flow clips per video, so the monthly credits stretch further.
     maxSections: project.channel.flowOnly && project.format === "SHORT" ? FLOW_ONLY_SECTIONS : undefined,
+    researchSources,
   };
   let result: Awaited<ReturnType<typeof generateScript>>;
   try {
