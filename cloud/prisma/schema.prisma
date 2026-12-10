@@ -373,3 +373,15 @@ model WorkerHeartbeat {
   seenAt      DateTime
   creditsLeft Int? // what the worker can still spend today
 }
+
+
+/// Shared cooldown state for LLM providers across independent Vercel instances.
+model ProviderCooldown {
+  providerId    String   @id @db.VarChar(64)
+  failureCount  Int      @default(0)
+  cooldownUntil DateTime @db.Timestamptz(3)
+  lastStatus    Int?
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([cooldownUntil])
+}

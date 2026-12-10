@@ -1,6 +1,6 @@
 import { optionalEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
-import { clearProviderFailure, providerCooldownRemaining, recordProviderFailure } from "./providerResilience";
+import { clearSharedProviderFailure, sharedProviderCooldownRemaining, recordSharedProviderFailure } from "./providerResilience";
 
 /** Compatibility seam retained for existing tests and callers. */
 export type GeminiClient = {
@@ -159,7 +159,7 @@ export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Prom
     const providers = configuredFreeProviders();
     if (!providers.length) throw new PipelineError("CONFIG", "No free LLM provider is configured. Add GROQ_API_KEY or another provider key in Vercel Environment Variables.");
     for (const provider of providers) {
-      const remaining = providerCooldownRemaining(provider.id);
+      const remaining = await sharedProviderCooldownRemaining(provider.id);
       if (remaining > 0) {
         failures.push(`${provider.id}: cooling down for ${Math.ceil(remaining / 1000)}s after a transient failure`);
         continue;
@@ -169,7 +169,7 @@ export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Prom
       for (const model of models) {
         try {
           const responseText = await requestProvider(provider, model, request.systemInstruction, request.prompt, request.responseJsonSchema);
-          clearProviderFailure(provider.id);
+          await clearSharedProviderFailure(provider.id);
           return { model: `${provider.id}/${model}`, value: request.parse(responseText) };
         } catch (error) {
           const status = statusOf(error);
@@ -179,7 +179,7 @@ export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Prom
           // Respect provider quota windows and move immediately to the next provider rather than
           // hammering another model on the same exhausted account.
           if (status === 429 || status === 408 || (status !== undefined && status >= 500 && status <= 599)) {
-            const cooldown = recordProviderFailure(provider.id, status, retryAfterOf(error));
+            const cooldown = await recordSharedProviderFailure(provider.id, status, retryAfterOf(error));
             failures.push(`${provider.id}: cooling down for ${Math.ceil(cooldown / 1000)}s`);
             break;
           }

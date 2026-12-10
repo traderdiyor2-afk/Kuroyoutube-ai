@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   clearProviderFailure,
+  clearSharedProviderFailure,
   providerCooldownRemaining,
   recordProviderFailure,
+  recordSharedProviderFailure,
   resetProviderCooldowns,
   retryAfterMilliseconds,
+  sharedProviderCooldownRemaining,
+  type ProviderCooldownStore,
 } from "./providerResilience";
 
 afterEach(resetProviderCooldowns);
@@ -38,5 +42,32 @@ describe("provider resilience", () => {
     recordProviderFailure("gemini", 429, null, 100);
     clearProviderFailure("gemini");
     expect(providerCooldownRemaining("gemini", 100)).toBe(0);
+  });
+
+  it("reads a cooldown persisted by another serverless instance", async () => {
+    const now = Date.now();
+    const store: ProviderCooldownStore = {
+      getCooldownUntil: async () => new Date(now + 45_000),
+      recordFailure: async () => new Date(now + 60_000),
+      clear: async () => undefined,
+    };
+    expect(await sharedProviderCooldownRemaining("groq", now, store)).toBe(45_000);
+  });
+
+  it("persists transient failures and clears the shared cooldown after recovery", async () => {
+    const now = Date.now();
+    let until: Date | null = null;
+    const store: ProviderCooldownStore = {
+      getCooldownUntil: async () => until,
+      recordFailure: async () => {
+        until = new Date(now + 60_000);
+        return until;
+      },
+      clear: async () => { until = null; },
+    };
+    expect(await recordSharedProviderFailure("groq", 429, "45", now, store)).toBe(60_000);
+    expect(await sharedProviderCooldownRemaining("groq", now, store)).toBe(60_000);
+    await clearSharedProviderFailure("groq", store);
+    expect(await sharedProviderCooldownRemaining("groq", now, store)).toBe(0);
   });
 });
