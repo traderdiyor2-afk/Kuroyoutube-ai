@@ -1,6 +1,7 @@
 import { optionalEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { clearSharedProviderFailure, sharedProviderCooldownRemaining, recordSharedProviderFailure } from "./providerResilience";
+import { reserveProviderUsage, settleProviderUsage } from "./providerUsage";
 
 /** Compatibility seam retained for existing tests and callers. */
 export type GeminiClient = {
@@ -91,7 +92,7 @@ function retryAfterOf(error: unknown): string | undefined {
 }
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function requestProvider(provider: Provider, model: string, systemInstruction: string, prompt: string, schema: unknown): Promise<string | undefined> {
+async function requestProvider(provider: Provider, model: string, systemInstruction: string, prompt: string, schema: unknown): Promise<{ text?: string; usage?: { prompt_tokens?: number; completion_tokens?: number } }> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (provider.key) headers.Authorization = `Bearer ${provider.key}`;
   if (provider.id === "openrouter") {
@@ -113,10 +114,11 @@ async function requestProvider(provider: Provider, model: string, systemInstruct
     signal: AbortSignal.timeout(90_000),
   });
   const payload = await response.json().catch(() => null) as
-    | { choices?: Array<{ message?: { content?: string | null } }>; error?: { message?: string } }
+    | { choices?: Array<{ message?: { content?: string | null } }>; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string } }
     | null;
   if (!response.ok) throw Object.assign(new Error(payload?.error?.message || `${provider.id} API returned HTTP ${response.status}`), { status: response.status, retryAfter: response.headers.get("retry-after") ?? undefined });
-  return payload?.choices?.[0]?.message?.content ?? undefined;
+  await settleProviderUsage(reservation, { inputTokens: payload?.usage?.prompt_tokens, outputTokens: payload?.usage?.completion_tokens });
+  return { text: payload?.choices?.[0]?.message?.content ?? undefined, usage: payload?.usage };
 }
 
 export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Promise<{ model: string; value: T }> {
@@ -168,9 +170,9 @@ export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Prom
       const models = provider.id === "groq" && request.models?.length ? request.models : [provider.model];
       for (const model of models) {
         try {
-          const responseText = await requestProvider(provider, model, request.systemInstruction, request.prompt, request.responseJsonSchema);
+          const response = await requestProvider(provider, model, request.systemInstruction, request.prompt, request.responseJsonSchema);
           await clearSharedProviderFailure(provider.id);
-          return { model: `${provider.id}/${model}`, value: request.parse(responseText) };
+          return { model: `${provider.id}/${model}`, value: request.parse(response.text) };
         } catch (error) {
           const status = statusOf(error);
           failures.push(`${provider.id}/${model}: ${errorMessage(error)}`);
