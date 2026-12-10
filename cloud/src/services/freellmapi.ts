@@ -1,4 +1,4 @@
-import { AiClipStatus, ProjectStatus } from "@/generated/prisma/enums";
+import { AiClipStatus } from "@/generated/prisma/enums";
 import { optionalEnv, requireEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
