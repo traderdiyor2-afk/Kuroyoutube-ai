@@ -298,14 +298,14 @@ async function findSlotsToPlan(channels: AutopilotChannel[], now: Date) {
   return due.sort((a, b) => a.slot.getTime() - b.slot.getTime());
 }
 
-async function nextTopic(channel: AutopilotChannel): Promise<{ topic: string; source: string }> {
+async function nextTopic(channel: AutopilotChannel): Promise<{ topic: string; source: string; researchSources: Array<{ title: string; url: string; summary: string; publishedAt: string | null; source: "news" | "web" }> }> {
   const backlog = (channel.topicBacklog ?? "").split("\n").map((t) => t.trim());
   const index = backlog.findIndex(Boolean);
   if (index >= 0) {
     const topic = backlog[index];
     const rest = backlog.filter((_, i) => i !== index).join("\n").trim();
     await prisma.channel.update({ where: { id: channel.id }, data: { topicBacklog: rest || null } });
-    return { topic, source: "your topic backlog" };
+    return { topic, source: "your topic backlog", researchSources: [] };
   }
   const recent = await prisma.videoProject.findMany({
     where: { channelId: channel.id },
@@ -313,7 +313,7 @@ async function nextTopic(channel: AutopilotChannel): Promise<{ topic: string; so
     take: 40,
     select: { topic: true, title: true },
   });
-  const { topic } = await proposeTopic({
+  const proposal = await proposeTopic({
     niche: channel.niche,
     targetAudience: channel.targetAudience,
     language: channel.language,
@@ -323,7 +323,7 @@ async function nextTopic(channel: AutopilotChannel): Promise<{ topic: string; so
     growth: growthBrief("topic", channel.growthGoal, channel.mastermind ? channel.mastermindNotes : null),
     recentTopics: recent.flatMap((p) => [p.title, p.topic].filter((t): t is string => Boolean(t))),
   });
-  return { topic, source: "Gemini" };
+  return { topic: proposal.topic, source: proposal.researchSources?.length ? "Gemini + Firecrawl trend research" : "Gemini", researchSources: proposal.researchSources ?? [] };
 }
 
 let officerError: string | null = null;
@@ -763,11 +763,12 @@ async function tick(now: Date): Promise<TickResult> {
   const failures: string[] = [];
   for (const { channel, slot } of due) {
     try {
-      const { topic, source } = await nextTopic(channel);
+      const { topic, source, researchSources } = await nextTopic(channel);
       const project = await prisma.videoProject.create({
         data: {
           channelId: channel.id,
           topic,
+          ...(researchSources.length ? { script: { researchSources } } : {}),
           format: channel.defaultFormat,
           privacy: channel.defaultPrivacy,
           scheduledFor: slot,
@@ -816,6 +817,7 @@ export async function createVideoNow(channelId: string, now: Date = new Date(), 
     data: {
       channelId,
       topic,
+      ...(researchSources.length ? { script: { researchSources } } : {}),
       format: channel.defaultFormat,
       privacy: channel.defaultPrivacy,
       scheduledFor: slot,
