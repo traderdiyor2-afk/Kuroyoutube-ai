@@ -812,7 +812,7 @@ export async function createVideoNow(channelId: string, now: Date = new Date(), 
   } else {
     slot = firstFreeSlot(channel, taken.map((p) => p.scheduledFor!), now);
   }
-  const { topic, source } = await nextTopic(channel);
+  const { topic, source, researchSources } = await nextTopic(channel);
   const project = await prisma.videoProject.create({
     data: {
       channelId,
