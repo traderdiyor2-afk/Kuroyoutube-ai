@@ -75,8 +75,11 @@ export function validateVideoFrames(report: VideoFrameReport): string[] {
 }
 
 /** Validate the final assembled MP4 as well as its individual source assets. */
-export async function inspectAndValidateFinalMedia(filePath: string): Promise<string[]> {
-  const audioWarnings = validateAudioLevels(await inspectAudioLevels(filePath));
-  const videoWarnings = validateVideoFrames(await inspectVideoFrames(filePath));
+export async function inspectAndValidateFinalMedia(
+  filePath: string,
+  runners: { audio?: FfmpegRunner; video?: FfmpegRunner } = {},
+): Promise<string[]> {
+  const audioWarnings = validateAudioLevels(await inspectAudioLevels(filePath, runners.audio));
+  const videoWarnings = validateVideoFrames(await inspectVideoFrames(filePath, runners.video));
   return [...audioWarnings, ...videoWarnings];
 }
