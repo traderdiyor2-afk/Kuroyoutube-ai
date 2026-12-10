@@ -1,6 +1,6 @@
 # KURO Media Factory — Integration Roadmap
 
-Status: architecture proposal based on the current `claude/epic-cannon-4u9o4s` codebase.
+Status: implementation in progress on `kuro/idempotent-render-dispatch`; changes remain in a draft PR until CI and review are complete.
 Goal: reliable, low-cost, hands-off production for TrendKuro. This is not a promise of unlimited free compute.
 
 ## What already exists — do not duplicate it
