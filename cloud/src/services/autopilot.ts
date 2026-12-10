@@ -425,8 +425,39 @@ async function tick(now: Date): Promise<TickResult> {
           const message = `"${scene.project.title ?? scene.project.topic}": Agnes is ${mode} for scene ${scene.sceneIndex + 1}; the next scene is queued on a later autopilot run.`;
           await log("info", "agnes", message, { projectId: scene.project.id, channelId: scene.project.channelId });
           return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
-        } catch (error) {
-          const message = `Agnes animation for scene ${scene.sceneIndex + 1} could not start: ${errorMessage(error)}. That scene will render with its existing still image.`;
+        } catch (agnesError) {
+          const agnesMessage = errorMessage(agnesError);
+          // Paid video generation is opt-in at deployment level; never spend Muapi credits silently.
+          if (muapiEnabled() && process.env.AUTOPILOT_ALLOW_PAID_VIDEO_FALLBACK === "true") {
+            try {
+              await queueMuapiClip(scene.id);
+              const message = `Agnes failed for scene ${scene.sceneIndex + 1}; switched to Muapi fallback. ${agnesMessage.slice(0, 180)}`;
+              await log("info", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+              return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+            } catch (muapiError) {
+              const muapiMessage = errorMessage(muapiError);
+              if (process.env.PEXELS_API_KEY) {
+                try {
+                  await regenerateSceneVisual(scene.id, { source: VisualSource.PEXELS });
+                  await prisma.scene.update({
+                    where: { id: scene.id },
+                    data: { aiClipEngine: null, aiClipStatus: null, aiClipRequestId: null, aiClipError: null, aiClipUpdatedAt: now },
+                  });
+                  const message = `Agnes and Muapi failed; replaced scene ${scene.sceneIndex + 1} with Pexels fallback footage. ${muapiMessage.slice(0, 140)}`;
+                  await log("info", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+                  return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+                } catch (pexelsError) {
+                  const message = `Agnes, Muapi and Pexels fallback failed for scene ${scene.sceneIndex + 1}: ${errorMessage(pexelsError)}`;
+                  await log("error", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+                  return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+                }
+              }
+              const message = `Agnes failed and Muapi fallback could not start for scene ${scene.sceneIndex + 1}: ${muapiMessage}`;
+              await log("error", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+              return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+            }
+          }
+          const message = `Agnes animation for scene ${scene.sceneIndex + 1} could not start: ${agnesMessage}. The scene keeps its existing still image; paid Muapi fallback is disabled.`;
           await prisma.scene.update({
             where: { id: scene.id },
             data: { aiClipEngine: "AGNES", aiClipStatus: AiClipStatus.FAILED, aiClipError: message.slice(0, 2000), aiClipUpdatedAt: now },
