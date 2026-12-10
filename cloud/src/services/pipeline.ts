@@ -142,7 +142,12 @@ export async function generateProjectScript(projectId: string) {
     const claimed = await tx.videoProject.updateMany({
       where: { id: projectId, status: { in: EDITABLE } },
       data: {
-        script: asJson(result.stored),
+        script: asJson({
+          ...result.stored,
+          ...(project.script && typeof project.script === "object" && !Array.isArray(project.script) && Array.isArray((project.script as Record<string, unknown>).researchSources)
+            ? { researchSources: (project.script as Record<string, unknown>).researchSources }
+            : {}),
+        }),
         title: result.script.title,
         description: result.script.description,
         tags: result.script.tags,
