@@ -93,6 +93,11 @@ export function recordProviderFailure(
   return cooldown;
 }
 
+/** Backwards-compatible local-only clear used by legacy callers and unit tests. */
+export function clearProviderFailure(providerId: string): void {
+  states.delete(providerId);
+}
+
 /** Shared lookup; falls back to local memory if Postgres is unreachable. */
 export async function sharedProviderCooldownRemaining(
   providerId: string,
