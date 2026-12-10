@@ -17,8 +17,12 @@ const PROJECT = {
   renderedVideoUrl: "https://cdn/render.mp4",
   youtubeVideoId: null,
   privacy: "PUBLIC",
+  format: "SHORT",
   channel: { id: "c1", name: "Ch", oauthRefreshTokenEnc: "enc" },
-  scenes: [],
+  scenes: [
+    { sceneIndex: 0, durationSeconds: 20, voiceAudioUrl: "https://cdn/voice1.mp3", imageUrl: "https://cdn/scene1.jpg", videoClipUrl: null, aiClipEngine: null, aiClipStatus: null, locked: false },
+    { sceneIndex: 1, durationSeconds: 20, voiceAudioUrl: "https://cdn/voice2.mp3", imageUrl: "https://cdn/scene2.jpg", videoClipUrl: null, aiClipEngine: null, aiClipStatus: null, locked: false },
+  ],
 };
 
 beforeEach(() => {
@@ -49,6 +53,20 @@ describe("publishRenderedProject", () => {
     const stock = { sceneIndex: 0, durationSeconds: 5, videoClipUrl: "https://pexels/c.mp4", aiClipEngine: null, aiClipStatus: null, locked: false };
     db.videoProject.findUnique.mockResolvedValue({ ...PROJECT, channel: { ...PROJECT.channel, flowOnly: true }, scenes: [stock] });
     await expect(publishRenderedProject("p1")).rejects.toThrow(/Google Flow video only/);
+  });
+
+  it("blocks Shorts outside the 35–55 second target", async () => {
+    db.videoProject.findUnique.mockResolvedValue({ ...PROJECT, scenes: PROJECT.scenes.map((scene) => ({ ...scene, durationSeconds: 10 })) });
+    await expect(publishRenderedProject("p1")).rejects.toThrow(/required range is 35–55s/);
+    expect(upload.uploadVideoToYouTube).not.toHaveBeenCalled();
+  });
+
+  it("blocks Shorts with missing narration audio or unfinished AI clips", async () => {
+    db.videoProject.findUnique.mockResolvedValue({ ...PROJECT, scenes: [{ ...PROJECT.scenes[0], voiceAudioUrl: null }, PROJECT.scenes[1]] });
+    await expect(publishRenderedProject("p1")).rejects.toThrow(/Shorts QC failed/);
+    expect(upload.uploadVideoToYouTube).not.toHaveBeenCalled();
+    db.videoProject.findUnique.mockResolvedValue({ ...PROJECT, scenes: [{ ...PROJECT.scenes[0], aiClipStatus: "RUNNING" }, PROJECT.scenes[1]] });
+    await expect(publishRenderedProject("p1")).rejects.toThrow(/unfinished\/failed AI clips/);
   });
 
   it("won't upload twice while a publish is in progress", async () => {
