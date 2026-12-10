@@ -7,6 +7,7 @@ import type { RenderJob } from "@/services/renderContract";
 import { AUDIT_FORM_URL, fetchVideoVisibility, isLockedPrivate, type ReportedVisibility } from "@/services/youtubeVisibility";
 import { prepareRenderProps } from "./assets";
 import { planEncoding } from "./encoding";
+import { validateRenderedMedia } from "./qualityGate";
 import { RenderWebhookClient } from "./webhookClient";
 import { uploadVideoToYouTube } from "./youtubeUpload";
 
@@ -186,6 +187,15 @@ export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
       logLevel: "warn",
       onProgress: ({ progress }) => renderProgress(progress),
     });
+
+    const media = await getVideoMetadata(output, { logLevel: "error" });
+    validateRenderedMedia(media, {
+      width: composition.width,
+      height: composition.height,
+      fps: composition.fps,
+      durationSeconds,
+    });
+    log("Rendered MP4 passed metadata, codec, frame-rate, duration and audio checks");
 
     const { size } = await stat(output);
     if (size > job.maxBytes) throw new Error(`Rendered file is ${mb(size)}, above the ${mb(job.maxBytes)} storage limit.`);
