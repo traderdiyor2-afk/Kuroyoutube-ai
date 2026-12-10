@@ -33,7 +33,12 @@ for index in range(10):
     job = claim.json()
     scene_id, claimed_at = job["sceneId"], job["claimedAt"]
     try:
-        chunks = [audio for _, _, audio in pipeline(job["narration"], voice=job.get("voice", "af_heart"), speed=1.0)]
+        voice = job.get("voice", "af_heart")
+        speed = float(job.get("speed", 1.0))
+        if not 0.85 <= speed <= 1.2:
+            raise ValueError(f"Unsafe Kokoro speed value: {speed}")
+        print(f"Adaptive voice: {job.get('style', 'documentary')} / {voice} / {speed:.2f}x")
+        chunks = [audio for _, _, audio in pipeline(job["narration"], voice=voice, speed=speed)]
         if not chunks:
             raise RuntimeError("Kokoro returned no audio chunks")
         audio = np.concatenate(chunks)
@@ -43,7 +48,7 @@ for index in range(10):
             wav = Path(td) / "voice.wav"
             mp3 = Path(td) / "voice.mp3"
             sf.write(wav, audio, 24000)
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-codec:a", "libmp3lame", "-b:a", "128k", str(mp3)], check=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-codec:a", "libmp3lame", "-b:a", "160k", str(mp3)], check=True)
             probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(mp3)], capture_output=True, text=True, check=True)
             duration = float(probe.stdout.strip())
             data = mp3.read_bytes()
