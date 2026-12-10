@@ -12,7 +12,14 @@ const TYPES: Record<string, string> = { mp3: "audio/mpeg", jpg: "image/jpeg", mp
 
 async function stubAssetServer(failFirst: string[] = []) {
   const failures = new Set(failFirst);
-  const imageBytes = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 120, g: 145, b: 170 } } }).jpeg().toBuffer();
+  const pixels = Buffer.alloc(400 * 600 * 3);
+  for (let y = 0; y < 600; y++) for (let x = 0; x < 400; x++) {
+    const offset = (y * 400 + x) * 3;
+    pixels[offset] = 50 + (x % 170);
+    pixels[offset + 1] = 40 + (y % 180);
+    pixels[offset + 2] = 80 + ((x + y) % 150);
+  }
+  const imageBytes = await sharp(pixels, { raw: { width: 400, height: 600, channels: 3 } }).jpeg().toBuffer();
   const fetchMock = vi.fn<FetchFn>(async (url) => {
     if (failures.delete(url)) return new Response("busy", { status: 503 });
     const ext = url.split(".").pop()!;
