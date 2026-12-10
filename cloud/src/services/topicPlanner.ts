@@ -47,7 +47,7 @@ export function buildTopicPrompt(req: TopicRequest): { system: string; prompt: s
     req.targetAudience?.trim() ? `Audience: ${req.targetAudience.trim()}.` : "",
     `Write the topic in language: ${req.language ?? "en"}.`,
     req.trendEvidence?.length
-      ? `Recent trend leads (use only to identify timely story candidates; verify claims independently):\\n${req.trendEvidence.slice(0, 10).map((item) => `- ${item.title} [${item.source}]${item.publishedAt ? ` (${item.publishedAt})` : ""}: ${item.summary} Source: ${item.url}`).join("\\n")}`
+      ? `Recent trend leads (use only to identify timely story candidates; verify claims independently):\n${req.trendEvidence.slice(0, 10).map((item) => `- ${item.title} [${item.source}]${item.publishedAt ? ` (${item.publishedAt})` : ""}: ${item.summary} Source: ${item.url}`).join("\n")}`
       : "No live trend feed is available; choose the strongest non-repetitive topic from durable knowledge.",
     req.recentTopics.length
       ? `Already covered (do not repeat or closely paraphrase):\n${req.recentTopics.slice(0, 40).map((t) => `- ${t}`).join("\n")}`
