@@ -33,4 +33,24 @@ describe("mediaDiagnostics", () => {
     expect(validateVideoFrames({ blackDurations: [], freezeDurations: [4.2] })).toHaveLength(1);
     expect(validateVideoFrames({ blackDurations: [], freezeDurations: [] })).toEqual([]);
   });
+
+  it("validates the final assembled MP4 audio and video in one pass", async () => {
+    const { inspectAndValidateFinalMedia } = await import("./mediaDiagnostics");
+    const warnings = await inspectAndValidateFinalMedia("final.mp4", {
+      audio: async () => "mean_volume: -18.0 dB\\nmax_volume: -0.05 dB",
+      video: async () => "freeze_start:1 freeze_duration:4.5",
+    });
+    expect(warnings).toEqual([
+      "Narration peak is near digital clipping.",
+      "Video clip may contain a frozen frame lasting 4 seconds or longer.",
+    ]);
+    await expect(inspectAndValidateFinalMedia("silent.mp4", {
+      audio: async () => "mean_volume: -inf dB\\nmax_volume: -inf dB",
+      video: async () => "",
+    })).rejects.toThrow(/silent/);
+    await expect(inspectAndValidateFinalMedia("black.mp4", {
+      audio: async () => "mean_volume: -18 dB\\nmax_volume: -1 dB",
+      video: async () => "black_start:0 black_end:4 black_duration:4",
+    })).rejects.toThrow(/black interval/);
+  });
 });
