@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, readdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import type { RenderJob } from "@/services/renderContract";
 import { prepareRenderProps } from "./assets";
@@ -9,12 +10,13 @@ type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 const TYPES: Record<string, string> = { mp3: "audio/mpeg", jpg: "image/jpeg", mp4: "video/mp4" };
 
-function stubAssetServer(failFirst: string[] = []) {
+async function stubAssetServer(failFirst: string[] = []) {
   const failures = new Set(failFirst);
+  const imageBytes = await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 120, g: 145, b: 170 } } }).jpeg().toBuffer();
   const fetchMock = vi.fn<FetchFn>(async (url) => {
     if (failures.delete(url)) return new Response("busy", { status: 503 });
     const ext = url.split(".").pop()!;
-    return new Response(`bytes of ${url}`, { headers: { "content-type": TYPES[ext] } });
+    return new Response(ext === "jpg" ? imageBytes : `bytes of ${url}`, { headers: { "content-type": TYPES[ext] } });
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -34,7 +36,7 @@ const job: RenderJob = {
 
 describe("prepareRenderProps", () => {
   it("downloads assets locally, measures clips and skips posters for clip scenes", async () => {
-    const fetchMock = stubAssetServer(["https://cdn/a1.mp3"]);
+    const fetchMock = await stubAssetServer(["https://cdn/a1.mp3"]);
     const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
     const measureVideo = vi.fn(async () => 1.5);
 
