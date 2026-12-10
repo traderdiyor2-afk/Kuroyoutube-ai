@@ -10,6 +10,7 @@ import { dropQueuedFlowClips, flowWorkerStatus } from "./flowWorker";
 import { growthBrief } from "./growthGoal";
 import { findChannelForMastermind, runMastermind } from "./mastermind";
 import { muapiEnabled, pollMuapiClips, queueMuapiClip } from "./muapi";
+import { freeLlmApiEnabled, generateFreeLlmApiClip } from "./freellmapi";
 import { agnesEnabled, pollAgnesClips, queueAgnesClip } from "./agnes";
 import { runOfficer } from "./officer";
 import { rescheduleOverdue } from "./overdue";
@@ -463,6 +464,17 @@ async function tick(now: Date): Promise<TickResult> {
           return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
         } catch (agnesError) {
           const agnesMessage = errorMessage(agnesError);
+          // Try the configured FreeLLMAPI gateway before any paid provider.
+          if (freeLlmApiEnabled()) {
+            try {
+              await generateFreeLlmApiClip(scene.id);
+              const message = "Agnes failed for scene " + (scene.sceneIndex + 1) + "; FreeLLMAPI generated and stored the fallback clip. " + agnesMessage.slice(0, 140);
+              await log("info", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+              return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+            } catch (freeError) {
+              await log("error", "video-fallback", "FreeLLMAPI fallback failed for scene " + (scene.sceneIndex + 1) + ": " + errorMessage(freeError).slice(0, 180), { projectId: scene.project.id, channelId: scene.project.channelId });
+            }
+          }
           // Paid video generation is opt-in at deployment level; never spend Muapi credits silently.
           if (muapiEnabled() && process.env.AUTOPILOT_ALLOW_PAID_VIDEO_FALLBACK === "true") {
             try {
