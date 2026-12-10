@@ -95,11 +95,16 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       validateStillImageQuality({ width: metadata.width ?? 0, height: metadata.height ?? 0, meanLuma, luminanceDeviation });
     }
 
+    const videoDurationSeconds = video ? await options.measureVideo(video) : null;
+    if (video && (!Number.isFinite(videoDurationSeconds) || videoDurationSeconds === null || videoDurationSeconds <= 0)) {
+      throw new Error(`Scene ${scene.sceneIndex + 1} video clip has no valid duration metadata; refusing to render.`);
+    }
+
     return {
       audioSrc: path.basename(audio),
       imageSrc: image ? path.basename(image) : null,
       videoSrc: video ? path.basename(video) : null,
-      videoDurationSeconds: video ? await options.measureVideo(video) : null,
+      videoDurationSeconds,
       durationSeconds: scene.durationSeconds,
       words: scene.words,
     };
