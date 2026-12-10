@@ -46,3 +46,26 @@ export function validateRenderedMedia(
     throw new Error("Rendered video has no audio track; refusing to upload a silent video.");
   }
 }
+
+export interface StillImageQuality {
+  width: number;
+  height: number;
+  meanLuma: number;
+  luminanceDeviation: number;
+}
+
+/** Reject corrupt/undersized or effectively blank stills before they reach the timeline. */
+export function validateStillImageQuality(image: StillImageQuality): void {
+  if (!Number.isFinite(image.width) || !Number.isFinite(image.height) || image.width < 320 || image.height < 320) {
+    throw new Error(`Scene still is too small (${image.width}x${image.height}); expected at least 320px on each side.`);
+  }
+  if (!Number.isFinite(image.meanLuma) || !Number.isFinite(image.luminanceDeviation)) {
+    throw new Error("Scene still has invalid image statistics.");
+  }
+  if (image.meanLuma < 1.5 && image.luminanceDeviation < 1.5) {
+    throw new Error("Scene still is effectively a black frame; refusing to render it.");
+  }
+  if (image.luminanceDeviation < 0.15) {
+    throw new Error("Scene still is effectively a flat blank frame; refusing to render it.");
+  }
+}
