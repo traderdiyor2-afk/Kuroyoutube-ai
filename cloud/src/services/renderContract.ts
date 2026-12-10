@@ -88,6 +88,6 @@ export interface PublishInstructions {
   metadata: YouTubeVideoMetadata;
 }
 
-export type StartedResponse = { job: RenderJob };
+export type StartedResponse = { job: RenderJob } | { ignored: true; reason: string };
 export type RenderedResponse = { videoUrl: string; publish: PublishInstructions | null };
 export type AckResponse = { ok: true; ignored?: boolean };
