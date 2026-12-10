@@ -92,28 +92,50 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     const prefix = path.join(publicDir, `scene-${String(scene.sceneIndex).padStart(3, "0")}`);
     const audio = await downloadFile(scene.audioUrl, `${prefix}-voice`, options.downloadOptions);
     await inspectAudio(audio);
-    const video = scene.videoClipUrl ? await downloadFile(scene.videoClipUrl, `${prefix}-clip`, options.downloadOptions) : null;
-    // With a clip, the still is only a fallback; skip downloading it.
-    const image = !video && scene.imageUrl ? await downloadFile(scene.imageUrl, `${prefix}-image`, options.downloadOptions) : null;
-    if (!video && !image) throw new Error(`Scene ${scene.sceneIndex + 1} has no visual to render.`);
-    if (image) {
-      const [metadata, stats] = await Promise.all([sharp(image).metadata(), sharp(image).stats()]);
-      const channels = stats.channels;
-      const meanLuma = channels.length >= 3
-        ? 0.2126 * channels[0].mean + 0.7152 * channels[1].mean + 0.0722 * channels[2].mean
-        : channels[0]?.mean ?? Number.NaN;
-      const luminanceDeviation = channels.length >= 3
-        ? 0.2126 * channels[0].stdev + 0.7152 * channels[1].stdev + 0.0722 * channels[2].stdev
-        : channels[0]?.stdev ?? Number.NaN;
-      validateStillImageQuality({ width: metadata.width ?? 0, height: metadata.height ?? 0, meanLuma, luminanceDeviation });
+    let video: string | null = null;
+    let image: string | null = null;
+    let videoDurationSeconds: number | null = null;
+    let videoFailure: unknown = null;
+
+    // Prefer motion footage, but recover with the scene still if the clip fails validation.
+    if (scene.videoClipUrl) {
+      try {
+        video = await downloadFile(scene.videoClipUrl, `${prefix}-clip`, options.downloadOptions);
+        videoDurationSeconds = await options.measureVideo(video);
+        if (!Number.isFinite(videoDurationSeconds) || videoDurationSeconds === null || videoDurationSeconds <= 0) {
+          throw new Error("video clip has no valid duration metadata");
+        }
+        await inspectVideo(video);
+      } catch (error) {
+        videoFailure = error;
+        video = null;
+        videoDurationSeconds = null;
+        await rm(`${prefix}-clip.mp4`, { force: true });
+        console.warn(`[media-repair] Scene ${scene.sceneIndex + 1} clip rejected; trying still-image fallback: ${String(error)}`);
+      }
     }
 
-    const videoDurationSeconds = video ? await options.measureVideo(video) : null;
-    if (video && (!Number.isFinite(videoDurationSeconds) || videoDurationSeconds === null || videoDurationSeconds <= 0)) {
-      throw new Error(`Scene ${scene.sceneIndex + 1} video clip has no valid duration metadata; refusing to render.`);
+    if (!video && scene.imageUrl) {
+      try {
+        image = await downloadFile(scene.imageUrl, `${prefix}-image`, options.downloadOptions);
+        const [metadata, stats] = await Promise.all([sharp(image).metadata(), sharp(image).stats()]);
+        const channels = stats.channels;
+        const meanLuma = channels.length >= 3
+          ? 0.2126 * channels[0].mean + 0.7152 * channels[1].mean + 0.0722 * channels[2].mean
+          : channels[0]?.mean ?? Number.NaN;
+        const luminanceDeviation = channels.length >= 3
+          ? 0.2126 * channels[0].stdev + 0.7152 * channels[1].stdev + 0.0722 * channels[2].stdev
+          : channels[0]?.stdev ?? Number.NaN;
+        validateStillImageQuality({ width: metadata.width ?? 0, height: metadata.height ?? 0, meanLuma, luminanceDeviation });
+        if (videoFailure) console.warn(`[media-repair] Scene ${scene.sceneIndex + 1} recovered with its still-image fallback.`);
+      } catch (imageError) {
+        throw new Error(`Scene ${scene.sceneIndex + 1} failed both its preferred clip and still-image fallback. Clip: ${String(videoFailure ?? "not configured")}; image: ${String(imageError)}`);
+      }
     }
-    if (video) await inspectVideo(video);
 
+    if (!video && !image) {
+      throw new Error(`Scene ${scene.sceneIndex + 1} has no usable visual asset.${videoFailure ? ` Clip failure: ${String(videoFailure)}` : ""}`);
+    }
     return {
       audioSrc: path.basename(audio),
       imageSrc: image ? path.basename(image) : null,
