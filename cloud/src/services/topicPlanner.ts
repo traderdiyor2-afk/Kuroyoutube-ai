@@ -71,7 +71,7 @@ export function parseTopic(text: string | undefined, recentTopics: string[]): st
 export async function proposeTopic(
   req: TopicRequest,
   options: { client?: GeminiClient; models?: string[]; retryDelayMs?: number } = {},
-): Promise<{ topic: string; model: string }> {
+): Promise<{ topic: string; model: string; researchSources?: TrendEvidence[] }> {
   let trendEvidence: TrendEvidence[] = [];
   try {
     trendEvidence = await searchTrendEvidence(req.niche, req.targetAudience);
@@ -88,5 +88,5 @@ export async function proposeTopic(
     parse: (text) => parseTopic(text, req.recentTopics),
     ...options,
   });
-  return { topic: value, model };
+  return { topic: value, model, ...(trendEvidence.length ? { researchSources: trendEvidence } : {}) };
 }
