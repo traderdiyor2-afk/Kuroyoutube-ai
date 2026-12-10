@@ -49,6 +49,17 @@ export async function reserveProviderUsage(providerId: string, prompt: string, n
   return { providerId, day, estimatedInputTokens };
 }
 
+/** Release a reservation when a provider rejects/times out before usage is returned. Failed attempts must not burn the daily budget. */
+export async function releaseProviderUsage(reservation: UsageReservation): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE "ProviderUsageDaily"
+    SET "requestCount" = GREATEST(0, "requestCount" - 1),
+        "tokenBudgetUsed" = GREATEST(0, "tokenBudgetUsed" - ${reservation.estimatedInputTokens}),
+        "updatedAt" = NOW()
+    WHERE "day" = ${reservation.day} AND "providerId" = ${reservation.providerId}
+  `;
+}
+
 /** Replace the prompt estimate with provider-reported token usage and record costs only from explicitly configured rates. */
 export async function settleProviderUsage(reservation: UsageReservation, usage: ProviderTokenUsage): Promise<void> {
   const inputTokens = Number.isSafeInteger(usage.inputTokens) && (usage.inputTokens ?? -1) >= 0 ? usage.inputTokens! : reservation.estimatedInputTokens;
