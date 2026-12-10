@@ -385,3 +385,19 @@ model ProviderCooldown {
 
   @@index([cooldownUntil])
 }
+
+
+/// Daily, UTC-bucketed LLM usage ledger. Provider prices are only recorded when explicitly configured.
+model ProviderUsageDaily {
+  day             DateTime @db.Date
+  providerId      String   @db.VarChar(64)
+  requestCount    Int      @default(0)
+  tokenBudgetUsed Int      @default(0)
+  inputTokens     Int      @default(0)
+  outputTokens    Int      @default(0)
+  estimatedCostUsd Decimal @default(0) @db.Decimal(14, 8)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  @@id([day, providerId])
+  @@index([providerId, day])
+}
