@@ -21,9 +21,11 @@ function authHeaders(): Record<string, string> {
 }
 
 async function request(base: string, path: string, init: RequestInit = {}): Promise<unknown> {
+  const headers = new Headers(authHeaders());
+  new Headers(init.headers).forEach((value, key) => headers.set(key, value));
   const response = await fetch(`${base}${path}`, {
     ...init,
-    headers: { ...authHeaders(), ...(init.headers ?? {}) },
+    headers,
     signal: AbortSignal.timeout(20_000),
   });
   const body = await response.json().catch(() => ({}));
