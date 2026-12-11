@@ -190,8 +190,8 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       videoDurationSeconds,
       durationSeconds: scene.durationSeconds,
       words: scene.words,
-      visualEngine: plan?.engine,
-      visualPrompt: scene.visualPrompt ?? "",
+      ...(plan?.engine ? { visualEngine: plan.engine } : {}),
+      ...(scene.visualPrompt ? { visualPrompt: scene.visualPrompt } : {}),
     };
   });
 
