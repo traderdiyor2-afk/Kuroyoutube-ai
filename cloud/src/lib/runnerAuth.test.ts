@@ -1,0 +1,62 @@
+import { generateKeyPairSync, sign } from "node:crypto";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { rejectUnlessRunner, verifyGitHubActionsOidcToken } from "./runnerAuth";
+
+const REPOSITORY = "traderdiyor2-afk/Kuroyoutube-ai";
+const REF = "refs/heads/claude/epic-cannon-4u9o4s";
+const SECRET = "r".repeat(40);
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const jwk = publicKey.export({ format: "jwk" });
+
+function token(overrides: Record<string, unknown> = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "test-key" })).toString("base64url");
+  const claims = Buffer.from(JSON.stringify({
+    iss: "https://token.actions.githubusercontent.com",
+    aud: "kuroyoutube-ai",
+    exp: now + 300,
+    nbf: now - 5,
+    repository: REPOSITORY,
+    repository_owner: "traderdiyor2-afk",
+    ref: REF,
+    sub: `repo:${REPOSITORY}:ref:${REF}`,
+    workflow_ref: `${REPOSITORY}/.github/workflows/render-video.yml@${REF}`,
+    event_name: "repository_dispatch",
+    ...overrides,
+  })).toString("base64url");
+  const signature = sign("RSA-SHA256", Buffer.from(`${header}.${claims}`), privateKey).toString("base64url");
+  return `${header}.${claims}.${signature}`;
+}
+
+const request = (bearer: string) => new Request("https://studio.example/api/render/webhook", {
+  method: "POST",
+  headers: { authorization: `Bearer ${bearer}` },
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("GitHub Actions OIDC runner authentication", () => {
+  it("accepts a signed token from the repository's allowed render workflow", async () => {
+    vi.stubEnv("RENDER_WEBHOOK_SECRET", SECRET);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      keys: [{ ...jwk, kid: "test-key", use: "sig", alg: "RS256" }],
+    })));
+    const signed = token();
+    expect(await verifyGitHubActionsOidcToken(signed)).toBe(true);
+    expect(await rejectUnlessRunner(request(signed))).toBeNull();
+  });
+
+  it("rejects a token from another repository or workflow", async () => {
+    vi.stubEnv("RENDER_WEBHOOK_SECRET", SECRET);
+    expect(await verifyGitHubActionsOidcToken(token({ repository: "attacker/other-repo" }))).toBe(false);
+    expect(await verifyGitHubActionsOidcToken(token({ workflow_ref: `${REPOSITORY}/.github/workflows/unknown.yml@${REF}` }))).toBe(false);
+  });
+
+  it("keeps the existing Vercel bearer-secret path working for Supabase Cron", async () => {
+    vi.stubEnv("RENDER_WEBHOOK_SECRET", SECRET);
+    expect(await rejectUnlessRunner(request(SECRET))).toBeNull();
+  });
+});

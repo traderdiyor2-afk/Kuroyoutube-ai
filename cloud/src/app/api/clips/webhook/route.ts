@@ -11,7 +11,7 @@ import { handleClipEvent } from "@/services/clipJobs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<Response> {
-  const denied = rejectUnlessRunner(request);
+  const denied = await rejectUnlessRunner(request);
   if (denied) return denied;
 
   let payload: unknown;

@@ -14,7 +14,7 @@ const MAX_STEPS_PER_REQUEST = 8;
 const MAX_BATCH_MS = 240_000;
 
 export async function POST(request: Request): Promise<Response> {
-  const denied = rejectUnlessRunner(request);
+  const denied = await rejectUnlessRunner(request);
   if (denied) return denied;
   const startedAt = Date.now();
   const steps = [];
