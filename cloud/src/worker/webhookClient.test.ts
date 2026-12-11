@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { RenderWebhookClient } from "./webhookClient";
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
@@ -37,5 +37,27 @@ describe("RenderWebhookClient", () => {
     const { fetchMock, webhook } = client(json({ error: "Another run claimed this project first." }, 409));
     await expect(webhook.started({ runAttempt: 1 })).rejects.toThrow(/409: Another run claimed/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("GitHub OIDC webhook auth", () => {
+  it("requests a fresh audience-bound token for each render webhook", async () => {
+    vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://actions.example/oidc?api-version=2.0");
+    vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "runner-request-token");
+    const fetchMock = vi.fn<FetchFn>()
+      .mockResolvedValueOnce(Response.json({ value: "short-lived-oidc-token" }))
+      .mockResolvedValueOnce(json({ ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const webhook = new RenderWebhookClient("https://app.example", "", IDS, { retryDelayMs: 0 });
+    await expect(webhook.failed({ stage: "render", error: "boom" })).resolves.toEqual({ ok: true });
+    const [oidcUrl, oidcInit] = fetchMock.mock.calls[0];
+    expect(String(oidcUrl)).toContain("audience=kuroyoutube-ai");
+    expect(oidcInit?.headers).toMatchObject({ Authorization: "bearer runner-request-token" });
+    expect(fetchMock.mock.calls[1][1]?.headers).toMatchObject({ Authorization: "Bearer short-lived-oidc-token" });
   });
 });
