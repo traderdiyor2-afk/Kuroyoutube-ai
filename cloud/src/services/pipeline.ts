@@ -60,7 +60,7 @@ export function shouldQueueKokoroVoice(scene: KokoroQueueState, now = new Date()
 
 /** Invalidate a stale Kokoro claim before generating the reliable in-cloud Edge TTS fallback. */
 async function fallbackEnglishVoice(sceneId: string): Promise<void> {
-  await prisma.scene.updateMany({
+  const invalidated = await prisma.scene.updateMany({
     where: { id: sceneId, voiceAudioUrl: null },
     data: {
       voiceJobStatus: "FALLBACK",
@@ -68,6 +68,8 @@ async function fallbackEnglishVoice(sceneId: string): Promise<void> {
       voiceJobError: "Kokoro worker unavailable or retries exhausted; using Edge TTS fallback.",
     },
   });
+  // A worker may have completed between the initial read and this fallback; keep its audio.
+  if (invalidated.count === 0) return;
   await regenerateSceneAudio(sceneId);
 }
 
