@@ -9,7 +9,7 @@ They are intentionally specialist tools: choose the engine that fits the visual 
 | Manim Community | Timelines, data explanations, diagrams, equations and chart animation | `manim_scene.py` | Python + Manim Community |
 | Remotion | Branded motion design, kinetic typography, transitions and final composition | Existing Remotion worker | Node + Chromium |
 | FFmpeg | Encoding, audio, captions and emergency render recovery | Existing FFmpeg fallback | FFmpeg |
-| Three.js | Real-time 3D scenes and browser/WebGL visualizations | Planned browser worker; not yet enabled | Three.js package + WebGL-capable Chromium |
+| Three.js | Procedural real-time 3D scenes for supported spatial beats | `cloud/remotion/ThreeScene.tsx` in the final Remotion composition | Three.js package + WebGL-capable Chromium (SwiftShader fallback may be used) |
 | ComfyUI / Wan / LTX | Generative moving footage | Existing optional GPU lane | A reachable free GPU worker and model weights |
 
 ## Blender scene specification
