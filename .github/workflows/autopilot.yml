@@ -11,10 +11,6 @@ name: Autopilot
 # pauses them after 60 days without repository activity (public repositories).
 
 on:
-  schedule:
-    # Poll every five minutes so finished Agnes clips are followed by the next scene promptly.
-    # The global one-job guard prevents requests from exceeding the provider's free-tier rate.
-    - cron: "*/5 * * * *"
   repository_dispatch:
     types: [autopilot]
   workflow_dispatch:
