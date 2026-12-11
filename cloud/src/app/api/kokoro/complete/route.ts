@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { rejectUnlessBearer } from "@/lib/runnerAuth";
+import { rejectUnlessRunner } from "@/lib/runnerAuth";
 import { PipelineError } from "@/lib/errors";
 import { completeKokoroVoice, KokoroReportSchema } from "@/services/kokoroVoice";
 export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
-  const denied = rejectUnlessBearer(request, "RENDER_WEBHOOK_SECRET");
+  const denied = await rejectUnlessRunner(request);
   if (denied) return denied;
   let body: unknown;
   try { body = await request.json(); } catch { return Response.json({ error: "Body must be JSON" }, { status: 400 }); }

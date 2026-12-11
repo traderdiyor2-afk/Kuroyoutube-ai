@@ -55,6 +55,18 @@ describe("GitHub Actions OIDC runner authentication", () => {
     expect(await verifyGitHubActionsOidcToken(token({ workflow_ref: `${REPOSITORY}/.github/workflows/unknown.yml@${REF}` }))).toBe(false);
   });
 
+  it("accepts scheduled Kokoro and dispatched clip worker OIDC tokens only for allowed events", async () => {
+    vi.stubEnv("RENDER_WEBHOOK_SECRET", SECRET);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      keys: [{ ...jwk, kid: "test-key", use: "sig", alg: "RS256" }],
+    })));
+    const kokoroWorkflow = `${REPOSITORY}/.github/workflows/kokoro-voice-worker.yml@${REF}`;
+    const clipWorkflow = `${REPOSITORY}/.github/workflows/clip-video.yml@${REF}`;
+    expect(await verifyGitHubActionsOidcToken(token({ workflow_ref: kokoroWorkflow, event_name: "schedule" }))).toBe(true);
+    expect(await verifyGitHubActionsOidcToken(token({ workflow_ref: clipWorkflow, event_name: "repository_dispatch" }))).toBe(true);
+    expect(await verifyGitHubActionsOidcToken(token({ workflow_ref: kokoroWorkflow, event_name: "pull_request" }))).toBe(false);
+  });
+
   it("keeps the existing Vercel bearer-secret path working for Supabase Cron", async () => {
     vi.stubEnv("RENDER_WEBHOOK_SECRET", SECRET);
     expect(await rejectUnlessRunner(request(SECRET))).toBeNull();

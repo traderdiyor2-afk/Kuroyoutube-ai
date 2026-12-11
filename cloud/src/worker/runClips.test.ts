@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAss, reframeFilter } from "./runClips";
+import { buildAss, readClipWorkerConfig, reframeFilter } from "./runClips";
 
 describe("reframeFilter", () => {
   it("crops a 9:16 window around the subject of a landscape video", () => {
@@ -21,4 +21,16 @@ it("buildAss times captions from the clip start and strips override braces", () 
   const ass = buildAss([{ start: 101, end: 102.5, text: "hi {there}" }, { start: 50, end: 60, text: "outside" }], 100, 110);
   expect(ass).toContain("Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,HI THERE");
   expect(ass).not.toContain("OUTSIDE");
+});
+
+describe("readClipWorkerConfig", () => {
+  it("supports GitHub OIDC without a copied render webhook secret", () => {
+    const config = readClipWorkerConfig({
+      APP_URL: "https://kuroyoutube-ai.vercel.app",
+      JOB_ID: "cabcdefghijklmnopqrstuvw",
+      GITHUB_RUN_ID: "42",
+    });
+    expect(config.secret).toBe("");
+    expect(config.appUrl).toBe("https://kuroyoutube-ai.vercel.app");
+  });
 });

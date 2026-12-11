@@ -6,7 +6,6 @@ name: Clip video
 #
 # Repository secrets (Settings -> Secrets and variables -> Actions):
 #   APP_URL                 https URL of the deployed studio (same as for Render video)
-#   RENDER_WEBHOOK_SECRET   same value as in Vercel
 #   YOUTUBE_COOKIES         optional; Netscape cookies.txt from a logged-in browser, for when
 #                           YouTube asks GitHub's servers to "confirm you're not a bot"
 
@@ -22,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: clip-${{ github.event.client_payload.job_id || inputs.job_id }}
@@ -38,8 +38,7 @@ jobs:
     env:
       # Untrusted input: only ever used through this env var, never interpolated into scripts.
       JOB_ID: ${{ github.event.client_payload.job_id || inputs.job_id }}
-      APP_URL: ${{ secrets.APP_URL }}
-      RENDER_WEBHOOK_SECRET: ${{ secrets.RENDER_WEBHOOK_SECRET }}
+      APP_URL: https://kuroyoutube-ai.vercel.app
 
     steps:
       - name: Check inputs and secrets
@@ -48,8 +47,8 @@ jobs:
           if [[ ! "$JOB_ID" =~ ^[a-z0-9]{20,40}$ ]]; then
             echo "::error::job_id must be a ClipJob id"; exit 1
           fi
-          if [[ -z "$APP_URL" || -z "$RENDER_WEBHOOK_SECRET" ]]; then
-            echo "::error::Add the APP_URL and RENDER_WEBHOOK_SECRET repository secrets"; exit 1
+          if [[ -z "$APP_URL" ]]; then
+            echo "::error::APP_URL is not configured"; exit 1
           fi
 
       - name: Checkout
@@ -92,7 +91,11 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           [[ "$JOB_ID" =~ ^[a-z0-9]{20,40}$ && -n "$APP_URL" ]] || exit 0
+          token_json=$(curl -fsS --get --data-urlencode "audience=kuroyoutube-ai" \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL") || exit 0
+          oidc_token=$(jq -r '.value // empty' <<< "$token_json")
+          [[ -n "$oidc_token" ]] || exit 0
           jq -n --arg j "$JOB_ID" --arg r "$GITHUB_RUN_ID" --arg e "Clip job ended with status $JOB_STATUS. Logs: $RUN_URL" \
             '{event: "failed", jobId: $j, runId: $r, error: $e}' |
             curl -sS --retry 3 -X POST "$APP_URL/api/clips/webhook" \
-              -H "Authorization: Bearer $RENDER_WEBHOOK_SECRET" -H "Content-Type: application/json" --data @- || true
+              -H "Authorization: Bearer $oidc_token" -H "Content-Type: application/json" --data @- || true

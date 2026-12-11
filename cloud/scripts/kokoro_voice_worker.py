@@ -6,8 +6,27 @@ import soundfile as sf
 from kokoro import KPipeline
 
 APP = os.environ["APP_URL"].rstrip("/")
-TOKEN = os.environ["RENDER_WEBHOOK_SECRET"].strip()
-HEADERS = {"X-Runner-Token": TOKEN, "X-Runner-Diagnostic": "trendkuro-auth-check-v1"}
+
+def auth_headers():
+    request_url = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL", "").strip()
+    request_token = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "").strip()
+    if request_url and request_token:
+        response = requests.get(
+            request_url,
+            headers={"Authorization": f"bearer {request_token}"},
+            params={"audience": "kuroyoutube-ai"},
+            timeout=15,
+        )
+        response.raise_for_status()
+        token = response.json().get("value")
+        if not token:
+            raise RuntimeError("GitHub OIDC did not return a runner token")
+        return {"Authorization": f"Bearer {token}"}
+    secret = os.environ.get("RENDER_WEBHOOK_SECRET", "").strip()
+    if not secret:
+        raise RuntimeError("Set GitHub OIDC permissions or RENDER_WEBHOOK_SECRET for local runs")
+    return {"Authorization": f"Bearer {secret}"}
+
 pipeline = KPipeline(lang_code="a")
 
 def timings(text, duration):
@@ -23,7 +42,7 @@ def timings(text, duration):
     return out
 
 for index in range(10):
-    claim = requests.post(f"{APP}/api/kokoro/claim", headers=HEADERS, timeout=30)
+    claim = requests.post(f"{APP}/api/kokoro/claim", headers=auth_headers(), timeout=30)
     if claim.status_code == 204:
         print("No pending Kokoro jobs.")
         break
@@ -58,13 +77,13 @@ for index in range(10):
             put = requests.put(upload["url"], headers=upload.get("headers", {}), data=data, timeout=180)
             put.raise_for_status()
         report = {"sceneId": scene_id, "claimedAt": claimed_at, "ok": True, "durationSeconds": duration, "wordTimings": timings(job["narration"], duration)}
-        done = requests.post(f"{APP}/api/kokoro/complete", headers={**HEADERS, "Content-Type":"application/json"}, json=report, timeout=30)
+        done = requests.post(f"{APP}/api/kokoro/complete", headers={**auth_headers(), "Content-Type":"application/json"}, json=report, timeout=30)
         done.raise_for_status()
         print(f"Completed {scene_id}: {duration:.2f}s; applied={done.json().get('applied')}")
     except Exception as exc:
         report = {"sceneId": scene_id, "claimedAt": claimed_at, "ok": False, "error": str(exc)[:1800]}
         try:
-            requests.post(f"{APP}/api/kokoro/complete", headers={**HEADERS, "Content-Type":"application/json"}, json=report, timeout=30).raise_for_status()
+            requests.post(f"{APP}/api/kokoro/complete", headers={**auth_headers(), "Content-Type":"application/json"}, json=report, timeout=30).raise_for_status()
         except Exception as report_exc:
             print(f"Could not report failure for {scene_id}: {report_exc}")
         print(f"Voice job failed for {scene_id}: {exc}")

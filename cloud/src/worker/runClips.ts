@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { runnerAuthorization } from "./webhookClient";
 import { CLIP_WEBHOOK_PATH, type CaptionLine, type ClipEvent, type ClipLayout, type ClipWorkOrder } from "../services/clipContract";
 
 /**
@@ -31,7 +32,7 @@ export function readClipWorkerConfig(env: Record<string, string | undefined> = p
   };
   return {
     appUrl: need("APP_URL").replace(/\/+$/, ""),
-    secret: need("RENDER_WEBHOOK_SECRET"),
+    secret: env.RENDER_WEBHOOK_SECRET?.trim() ?? "",
     jobId: need("JOB_ID"),
     runId: need("GITHUB_RUN_ID"),
     cookiesFile: env.YOUTUBE_COOKIES_FILE || undefined,
@@ -46,7 +47,7 @@ async function send<T>(cfg: ClipWorkerConfig, body: EventBody, attempts = 4): Pr
     try {
       const res = await fetch(`${cfg.appUrl}${CLIP_WEBHOOK_PATH}`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${cfg.secret}`, "Content-Type": "application/json" },
+        headers: { Authorization: await runnerAuthorization(cfg.secret), "Content-Type": "application/json" },
         body: JSON.stringify({ ...body, jobId: cfg.jobId, runId: cfg.runId }),
         signal: AbortSignal.timeout(60_000),
       });
