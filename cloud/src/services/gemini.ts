@@ -77,7 +77,7 @@ export function configuredFreeProviders(): Provider[] {
     { id: "kilo", baseUrl: env("KILO_BASE_URL", "https://ai-gateway.kilo.ai/api/v1"), key: env("KILO_API_KEY"), model: env("KILO_MODEL", "kilo-auto/free"), enabled: env("KILO_FREE_ENABLED", "true") === "true" },
     { id: "ovh", baseUrl: env("OVH_BASE_URL", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"), model: env("OVH_MODEL", "gpt-oss-20b"), enabled: env("OVH_ANONYMOUS_ENABLED", "true") === "true" },
   ];
-  const order = env("LLM_PROVIDER_ORDER", "groq,openrouter,nvidia,zai,gemini,modelscope,axforge,gonka,inpherio,kilo,llm7,ovh").split(",").map((x) => x.trim().toLowerCase());
+  const order = env("LLM_PROVIDER_ORDER", "groq,openrouter,nvidia,zai,gemini,modelscope,axforge,gonka,inpherio,kilo,ovh").split(",").map((x) => x.trim().toLowerCase());
   return order.flatMap((id) => providers.filter((p) => p.id === id && p.enabled));
 }
 
