@@ -55,6 +55,27 @@ jobs:
             echo "::error::APP_URL is not configured"; exit 1
           fi
 
+      - name: Print OIDC claim metadata (never print the token)
+        working-directory: .
+        run: |
+          token_json=$(curl -fsS --get --data-urlencode "audience=kuroyoutube-ai" \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL")
+          oidc_token=$(jq -r '.value // empty' <<< "$token_json")
+          [[ -n "$oidc_token" ]] || { echo "::error::GitHub did not issue an OIDC token"; exit 1; }
+          export OIDC_TOKEN="$oidc_token"
+          node - <<'NODE'
+          const [encodedHeader, encodedClaims] = process.env.OIDC_TOKEN.split(".");
+          const header = JSON.parse(Buffer.from(encodedHeader, "base64url").toString("utf8"));
+          const claims = JSON.parse(Buffer.from(encodedClaims, "base64url").toString("utf8"));
+          console.log(JSON.stringify({
+            alg: header.alg, kid: header.kid,
+            iss: claims.iss, aud: claims.aud, repository: claims.repository,
+            repository_owner: claims.repository_owner, ref: claims.ref,
+            sub: claims.sub, workflow_ref: claims.workflow_ref,
+            event_name: claims.event_name, exp: claims.exp, nbf: claims.nbf
+          }, null, 2));
+          NODE
+
       - name: Checkout
         uses: actions/checkout@v5
 
