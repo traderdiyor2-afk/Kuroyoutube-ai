@@ -4,6 +4,7 @@ import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { type GeminiClient, geminiModels, parseJsonText } from "./gemini";
 import { getChannelAccessToken } from "./youtube";
+import { fetchTimedTranscriptFallback } from "./transcriptProviders";
 
 // Research any public YouTube video or playlist: metadata through the YouTube Data API (using a
 // connected channel's grant) and transcripts from YouTube's own caption tracks, cached in Postgres.
@@ -384,20 +385,29 @@ export function timedTextToSegments(xml: string): TimedSegment[] {
   return out;
 }
 
-/** The source-language transcript with timings, for picking clip moments. Not cached. */
+/** The source-language transcript with timings, for picking clip moments. Not cached.
+ * Primary: YouTube's timed captions. Fallback: independent hosted transcript providers.
+ * Provider errors (including exhausted credits/429) advance to the next configured provider.
+ */
 export async function getTimedTranscript(videoId: string): Promise<{ language: string; segments: TimedSegment[] }> {
   if (!VIDEO_ID.test(videoId)) throw new PipelineError("CONFLICT", "Invalid video id.");
-  const { track } = pickTrack(await fetchCaptionTracks(videoId), "");
-  const url = new URL(track.baseUrl);
-  url.searchParams.delete("fmt");
-  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) }).catch((error: unknown) => {
-    throw new TranscriptError("BLOCKED", `Could not download captions: ${errorMessage(error)}`);
-  });
-  if (res.status === 429) throw new TranscriptError("BLOCKED", "YouTube is rate-limiting caption downloads.");
-  if (!res.ok) throw new TranscriptError("UNAVAILABLE", `Caption download failed (${res.status}).`);
-  const segments = timedTextToSegments(await res.text());
-  if (!segments.length) throw new TranscriptError("NOT_FOUND", "The captions were empty.");
-  return { language: track.languageCode, segments };
+  try {
+    const { track } = pickTrack(await fetchCaptionTracks(videoId), "");
+    const url = new URL(track.baseUrl);
+    url.searchParams.delete("fmt");
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) }).catch((error: unknown) => {
+      throw new TranscriptError("BLOCKED", `Could not download captions: ${errorMessage(error)}`);
+    });
+    if (res.status === 429) throw new TranscriptError("BLOCKED", "YouTube is rate-limiting caption downloads.");
+    if (!res.ok) throw new TranscriptError("UNAVAILABLE", `Caption download failed (${res.status}).`);
+    const segments = timedTextToSegments(await res.text());
+    if (!segments.length) throw new TranscriptError("NOT_FOUND", "The captions were empty.");
+    return { language: track.languageCode, segments };
+  } catch (primaryError) {
+    const fallback = await fetchTimedTranscriptFallback(videoId);
+    if (fallback?.segments.length) return fallback;
+    throw primaryError;
+  }
 }
 
 /** A transcript in the wanted language ("" = automatic), from the cache when we have one. */
