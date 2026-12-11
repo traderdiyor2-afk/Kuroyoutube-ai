@@ -27,7 +27,7 @@ function decodeXml(value: string): string {
 
 function rssText(item: string, tag: string): string {
   const match = item.match(new RegExp("<" + tag + "\\b[^>]*>(.*?)</" + tag + ">", "is"));
-  return match ? decodeXml(match[1].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim() : "";
+  return match ? decodeXml(match[1]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
 }
 
 /** Keep search focused on TrendKuro's actual coverage rather than its long channel description. */
