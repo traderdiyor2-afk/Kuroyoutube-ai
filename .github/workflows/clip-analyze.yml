@@ -30,7 +30,7 @@ jobs:
       APP_URL: https://kuroyoutube-ai.vercel.app
       AUTOCLIP_BASE_URL: http://127.0.0.1:8000
       AUTOCLIP_OLLAMA_BASE_URL: http://ollama:11434
-      AUTOCLIP_OLLAMA_MODEL: llama3.2:3b
+      AUTOCLIP_OLLAMA_MODEL: llama3.1:8b
       AUTOCLIP_WHISPER_MODEL: small
       AUTOCLIP_WAIT_MS: "4200000"
     steps:
