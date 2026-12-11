@@ -98,7 +98,7 @@ jobs:
         working-directory: .
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ffmpeg blender python3-pip python3-dev libcairo2-dev libpango1.0-dev pkg-config libavformat-dev libavcodec-dev libavdevice-dev libavutil-dev libavfilter-dev libswscale-dev libswresample-dev
+          sudo apt-get install --no-install-recommends -y ffmpeg blender libegl1 libgl1 python3-pip python3-dev libcairo2-dev libpango1.0-dev pkg-config libavformat-dev libavcodec-dev libavdevice-dev libavutil-dev libavfilter-dev libswscale-dev libswresample-dev
           python -m pip install --user "manim==0.19.0"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           blender --version | head -n 1
