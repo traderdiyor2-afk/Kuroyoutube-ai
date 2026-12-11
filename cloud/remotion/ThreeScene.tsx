@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useCurrentFrame, useVideoConfig, AbsoluteFill } from "remotion";
 import * as THREE from "three";
 
-export function ThreeScene({ prompt, intent }: { prompt: string; intent: string }) {
+export function ThreeScene({ prompt, intent, requireWebGL = false }: { prompt: string; intent: string; requireWebGL?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fallbackRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<any>(null);
@@ -99,8 +99,16 @@ export function ThreeScene({ prompt, intent }: { prompt: string; intent: string 
       camera.position.z = 10 - Math.min(1.2, t * 0.018);
       camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
+      // Strict smoke mode turns the old silent CSS fallback into a hard failure.
+      // A successful frame must have a live WebGL context and at least one draw call.
+      const gl = renderer.getContext();
+      if (gl.isContextLost() || renderer.info.render.calls < 1) {
+        throw new Error("Three.js did not complete a WebGL draw call.");
+      }
+      if (canvas) canvas.dataset.webglStatus = "rendered";
     } catch (error) {
       console.warn("[threejs-worker] WebGL unavailable; using animated CSS fallback.", error);
+      if (requireWebGL) throw new Error("Strict WebGL smoke failed: real WebGL rendering is required.", { cause: error });
       if (canvasRef.current) canvasRef.current.style.display = "none";
       if (fallbackRef.current) fallbackRef.current.style.display = "block";
     }
