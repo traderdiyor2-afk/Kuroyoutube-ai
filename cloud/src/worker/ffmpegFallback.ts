@@ -111,9 +111,10 @@ export async function renderWithFfmpegFallback(
     const joinedPath = path.join(workDir, "joined.mp4");
     await runner(["-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", concatPath, "-c", "copy", joinedPath], signal);
 
-    if (props.captions) {
+    const subtitleContent = srtText(props);
+    if (props.captions && subtitleContent.trim()) {
       const subtitlePath = path.join(workDir, "captions.srt");
-      await writeFile(subtitlePath, srtText(props), "utf8");
+      await writeFile(subtitlePath, subtitleContent, "utf8");
       const subtitles = `subtitles='${escapeFilterPath(subtitlePath)}':force_style='FontName=Arial,FontSize=22,Outline=2,Shadow=1,Alignment=2,MarginV=100'`;
       await runner([
         "-y", "-hide_banner", "-loglevel", "error", "-i", joinedPath,
