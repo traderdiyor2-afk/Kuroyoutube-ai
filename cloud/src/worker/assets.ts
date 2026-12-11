@@ -8,7 +8,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { dimensionsFor, type LumenVideoProps, type VideoScene } from "../../remotion/timeline";
 import type { RenderJob } from "@/services/renderContract";
-import { visualQueryQuality } from "@/services/visualPlanner";
+import { visualBriefQuality, visualQueryQuality } from "@/services/visualPlanner";
 import { renderSpecialistScene } from "./visualWorker";
 import { validateStillImageQuality } from "./qualityGate";
 import { inspectAudioLevels, inspectVideoFrames, validateAudioLevels, validateVideoFrames } from "./mediaDiagnostics";
@@ -106,7 +106,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     if (plan) {
       console.info(`[visual-plan] Scene ${scene.sceneIndex + 1}: ${plan.engine} / ${plan.intent} — ${plan.reason}`);
     }
-    if (plan?.engine === "stock" && scene.stockQuery && scene.visualPrompt) {
+    if (plan?.requiresTopicMatch && scene.narrationText && scene.visualPrompt) {\n      const briefCheck = visualBriefQuality(scene.narrationText, scene.visualPrompt);\n      if (!briefCheck.ok) {\n        throw new Error(`Scene ${scene.sceneIndex + 1} failed narration-to-visual QA: ${briefCheck.reason}`);\n      }\n    }\n    if (plan?.engine === "stock" && scene.stockQuery && scene.visualPrompt) {
       const queryCheck = visualQueryQuality(scene.stockQuery, scene.visualPrompt);
       if (!queryCheck.ok) {
         throw new Error(`Scene ${scene.sceneIndex + 1} failed visual relevance QA: ${queryCheck.reason} (query: "${scene.stockQuery}")`);
