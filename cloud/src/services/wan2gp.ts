@@ -98,8 +98,8 @@ function clipPath(projectId: string, sceneId: string, claimedAt: Date, engine: W
 }
 
 export function clipPromptFor(scene: { visualPrompt: string | null; narrationText: string }, style?: string | null): string {
-  const narration = scene.narrationText.replace(/\\s+/g, " ").trim().slice(0, 360);
-  const visual = scene.visualPrompt?.replace(/\\s+/g, " ").trim().slice(0, 520) || narration;
+  const narration = scene.narrationText.replace(/\s+/g, " ").trim().slice(0, 360);
+  const visual = scene.visualPrompt?.replace(/\s+/g, " ").trim().slice(0, 520) || narration;
   const styled = style?.trim() ? `${visual}. Visual style only: ${style.trim()}` : visual;
   const topicLock = `Exact story beat: "${narration}". The named subject/action must be the unmistakable focus; do not replace it with generic dashboards, unrelated streamers, laptops, anime, abstract filler or stock-looking scenes unless explicitly named. No fake text or invented logos.`;
   return `${styled}. ${topicLock} Smooth cinematic camera motion, natural movement, high detail.`.slice(0, MAX_PROMPT_CHARS);
