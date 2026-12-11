@@ -239,6 +239,30 @@ describe("Pollinations fallback", () => {
     visuals.findStockVisual.mockResolvedValue({ kind: "photo", url: "https://pexels/p.jpg", previewUrl: "https://pexels/p.jpg" });
   });
 
+  it("prefers real moving Pexels footage over a generated still when available", async () => {
+    vi.stubEnv("PEXELS_API_KEY", "key");
+    visuals.findStockVisual.mockResolvedValue({
+      kind: "video",
+      url: "https://pexels/fox-running.mp4",
+      previewUrl: "https://pexels/fox-running.jpg",
+      width: 1080,
+      height: 1920,
+      durationSeconds: 8,
+      pexelsId: 42,
+      pageUrl: "https://pexels.com/video/42",
+      credit: "Pexels",
+    });
+    await regenerateSceneVisual("scene_0");
+    expect(visuals.generatePollinationsImage).not.toHaveBeenCalled();
+    expect(db.scene.update.mock.calls[0][0].data).toMatchObject({
+      visualSource: "PEXELS",
+      videoClipUrl: "https://pexels/fox-running.mp4",
+      imageUrl: "https://pexels/fox-running.jpg",
+      stockQuery: "fox dawn",
+    });
+    vi.unstubAllEnvs();
+  });
+
   it("uses a Pexels visual when Pollinations refuses an automatic fill", async () => {
     vi.stubEnv("PEXELS_API_KEY", "key");
     await regenerateSceneVisual("scene_0");
