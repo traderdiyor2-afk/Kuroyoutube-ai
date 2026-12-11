@@ -317,7 +317,7 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
   // Never call a paid image/video API, even if an old paid-provider key remains configured.
   const pollinations = async (): Promise<Prisma.SceneUpdateInput> => {
     let stockPhotoFallback: Prisma.SceneUpdateInput | null = null;
-    if (optionalEnv("PEXELS_API_KEY")) {
+    if (!request.visualPrompt?.trim() && optionalEnv("PEXELS_API_KEY")) {
       try {
         const stock = await pexels();
         // Real moving footage wins over a still image whenever the free stock search finds a clip.
