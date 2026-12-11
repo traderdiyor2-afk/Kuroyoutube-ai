@@ -42,12 +42,19 @@ Each provider adapter must:
   transcript-based SRT fallback.
 
 ## Production integration status
-This PR adds and tests the provider router contract only. It does **not** yet
-register ComfyUI, Wan2GP, Remotion or FFmpeg adapters in production routes.
-The current production renderer remains the existing Remotion worker. The
-fallback order above is a target architecture, not a claim that those fallbacks
-are already active. GPU model weights and a continuously available free GPU
-worker have not been provisioned.
+- Remotion remains the primary production renderer.
+- The render worker now has an emergency FFmpeg path: if Remotion bundling,
+  composition selection or rendering throws, FFmpeg assembles a recovery MP4
+  from the already-downloaded scene visuals, narration audio and word timings.
+- The FFmpeg path runs through the same metadata/audio/video quality gates.
+  Because it omits Remotion transitions and branded intro/outro, it is treated
+  as degraded recovery output and is **not auto-published**; it is returned to
+  the studio for manual review.
+- The shared provider router is a tested adapter contract; production video
+  generation providers are not yet registered through it.
+- ComfyUI/Wan2GP adapters, model weights and a continuously available free GPU
+  worker have **not** been provisioned. Pexels remains a free stock-footage
+  fallback, not an AI video-generation model.
 
 ## Production gates
 Do not register a provider until its adapter, health check, license review,
