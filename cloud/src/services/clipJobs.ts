@@ -158,7 +158,8 @@ async function setMoment(jobId: string, momentId: string, patch: Partial<Moment>
   });
 }
 
-type ClipEventResponse = { ok: true } | ClipWorkOrder | SignedUpload;
+type ClipAnalysisOrder = { jobId: string; videoId: string; title: string; durationSeconds: number | null; count: number; minSeconds: number; maxSeconds: number };
+type ClipEventResponse = { ok: true } | ClipWorkOrder | ClipAnalysisOrder | SignedUpload;
 
 export async function handleClipEvent(event: ClipEvent): Promise<ClipEventResponse> {
   switch (event.event) {
