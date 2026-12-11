@@ -101,10 +101,9 @@ def main():
             obj.keyframe_insert(data_path="rotation_euler", frame=1)
             obj.rotation_euler[2] = math.radians(float(motion.get("rotationDegrees", 120)))
             obj.keyframe_insert(data_path="rotation_euler", frame=frames)
-        if obj.animation_data and obj.animation_data.action:
-            for curve in obj.animation_data.action.fcurves:
-                for key in curve.keyframe_points:
-                    key.interpolation = "BEZIER"
+        # Blender 5 uses layered/slotted Actions and no longer exposes
+        # Action.fcurves directly. Blender's default keyframe interpolation
+        # is Bezier, so leave it intact for cross-version compatibility.
 
     # Cinematic three-point lighting, adjustable by scene brief.
     for name, loc, power, size, color in [
