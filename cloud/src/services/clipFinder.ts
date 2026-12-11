@@ -221,6 +221,6 @@ export async function findMoments(input: FindMomentsInput): Promise<FoundMoments
   // billable multimodal provider when caption access fails.
   throw new PipelineError(
     "PROVIDER",
-    "No timed captions were available. KURO tried YouTube-native captions, configured transcript fallbacks, and the API-key-free local AutoClip engine. Configure AUTOCLIP_BASE_URL with a private AutoClip + Ollama worker, or enable one of the optional hosted transcript providers.",
+    "YouTube blocked timed captions or none were available. KURO tried YouTube-native captions, configured transcript fallbacks, and the API-key-free local AutoClip engine. Configure AUTOCLIP_BASE_URL with a private AutoClip + Ollama worker, or enable one of the optional hosted transcript providers.",
   );
 }
