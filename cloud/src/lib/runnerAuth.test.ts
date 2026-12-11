@@ -4,6 +4,9 @@ import { rejectUnlessRunner, verifyGitHubActionsOidcToken } from "./runnerAuth";
 
 const REPOSITORY = "traderdiyor2-afk/Kuroyoutube-ai";
 const REF = "refs/heads/claude/epic-cannon-4u9o4s";
+const REPOSITORY_ID = "1485666242";
+const REPOSITORY_OWNER_ID = "365525442";
+const IMMUTABLE_SUBJECT = `repo:traderdiyor2-afk@${REPOSITORY_OWNER_ID}/Kuroyoutube-ai@${REPOSITORY_ID}:ref:${REF}`;
 const SECRET = "r".repeat(40);
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const jwk = publicKey.export({ format: "jwk" });
@@ -18,8 +21,10 @@ function token(overrides: Record<string, unknown> = {}) {
     nbf: now - 5,
     repository: REPOSITORY,
     repository_owner: "traderdiyor2-afk",
+    repository_id: REPOSITORY_ID,
+    repository_owner_id: REPOSITORY_OWNER_ID,
     ref: REF,
-    sub: `repo:${REPOSITORY}:ref:${REF}`,
+    sub: IMMUTABLE_SUBJECT,
     workflow_ref: `${REPOSITORY}/.github/workflows/render-video.yml@${REF}`,
     event_name: "repository_dispatch",
     ...overrides,
@@ -49,9 +54,12 @@ describe("GitHub Actions OIDC runner authentication", () => {
     expect(await rejectUnlessRunner(request(signed))).toBeNull();
   });
 
-  it("rejects a token from another repository or workflow", async () => {
+  it("rejects a token from another repository, repository ID, or workflow", async () => {
     vi.stubEnv("RENDER_WEBHOOK_SECRET", SECRET);
     expect(await verifyGitHubActionsOidcToken(token({ repository: "attacker/other-repo" }))).toBe(false);
+    expect(await verifyGitHubActionsOidcToken(token({ repository_id: "999999999" }))).toBe(false);
+    expect(await verifyGitHubActionsOidcToken(token({ repository_owner_id: "999999999" }))).toBe(false);
+    expect(await verifyGitHubActionsOidcToken(token({ sub: `repo:${REPOSITORY}:ref:${REF}` }))).toBe(false);
     expect(await verifyGitHubActionsOidcToken(token({ workflow_ref: `${REPOSITORY}/.github/workflows/unknown.yml@${REF}` }))).toBe(false);
   });
 
