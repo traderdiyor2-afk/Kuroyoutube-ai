@@ -28,6 +28,47 @@ import { FLOW_ONLY_VISUALS, refreshAssetStatus } from "./pipeline";
  */
 
 export const CLAIM_TTL_MS = 45 * 60 * 1000;
+/** A Colab worker is considered available while its last poll/claim is within the claim TTL. */
+export const WAN2GP_ONLINE_MS = CLAIM_TTL_MS;
+export const WAN2GP_ENGINE = "WAN2GP";
+
+export async function recordWan2gpHeartbeat(now: Date = new Date()): Promise<void> {
+  await prisma.workerHeartbeat.upsert({
+    where: { engine: WAN2GP_ENGINE },
+    create: { engine: WAN2GP_ENGINE, seenAt: now, creditsLeft: null },
+    update: { seenAt: now, creditsLeft: null },
+  });
+}
+
+export async function wan2gpWorkerStatus(now: Date = new Date()): Promise<{ ready: boolean; seenAt: Date | null }> {
+  const heartbeat = await prisma.workerHeartbeat.findUnique({
+    where: { engine: WAN2GP_ENGINE },
+    select: { seenAt: true },
+  });
+  const seenAt = heartbeat?.seenAt ?? null;
+  return { ready: Boolean(seenAt && now.getTime() - seenAt.getTime() <= WAN2GP_ONLINE_MS), seenAt };
+}
+
+/** Clear unfinished clips when a project must render with its existing stills instead. */
+export async function dropQueuedWan2gpClips(projectId: string, reason: string): Promise<number> {
+  const result = await prisma.scene.updateMany({
+    where: {
+      projectId,
+      aiClipEngine: WAN2GP_ENGINE,
+      aiClipStatus: { in: [AiClipStatus.QUEUED, AiClipStatus.RUNNING, AiClipStatus.FAILED] },
+      videoClipUrl: null,
+    },
+    data: {
+      aiClipStatus: null,
+      aiClipEngine: null,
+      aiClipPrompt: null,
+      aiClipError: reason.slice(0, 2000),
+      aiClipUpdatedAt: new Date(),
+    },
+  });
+  return result.count;
+}
+
 const EDITABLE = [...EDITABLE_STATUSES];
 // A video the autopilot marked FAILED (a voice or render hiccup) still needs its clips; otherwise its
 // queued scenes would wait forever while the worker sits idle.
