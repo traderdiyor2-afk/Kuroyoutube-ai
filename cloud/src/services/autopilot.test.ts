@@ -24,7 +24,7 @@ vi.mock("./overdue", () => ({ rescheduleOverdue: vi.fn(async () => 0) }));
 vi.mock("./officer", () => ({ runOfficer: vi.fn(async () => ({ resolved: [], open: [] })) }));
 const flowWorker = vi.hoisted(() => ({ FLOW_ENGINE: "FLOW", flowWorkerStatus: vi.fn(), dropQueuedFlowClips: vi.fn() }));
 const flowPlan = vi.hoisted(() => ({ planFlowHook: vi.fn(), planFlowScenes: vi.fn(async () => ({ queued: 2 })) }));
-const wan2gp = vi.hoisted(() => ({ queueSceneClip: vi.fn() }));
+const wan2gp = vi.hoisted(() => ({ queueSceneClip: vi.fn(), wan2gpWorkerStatus: vi.fn(), dropQueuedWan2gpClips: vi.fn() }));
 vi.mock("./wan2gp", () => wan2gp);
 vi.mock("./flowWorker", () => flowWorker);
 vi.mock("./flowPlan", async (importActual) => ({ ...(await importActual<typeof import("./flowPlan")>()), ...flowPlan }));
@@ -86,7 +86,7 @@ function projectsQuery({
 }
 
 beforeEach(() => {
-  for (const group of [...Object.values(db), pipeline, planner, youtube, publish, analytics, labs]) for (const fn of Object.values(group)) fn.mockReset();
+  for (const group of [...Object.values(db), pipeline, planner, youtube, publish, analytics, labs, wan2gp]) for (const fn of Object.values(group)) fn.mockReset();
   db.channel.findMany.mockResolvedValue([CHANNEL]);
   db.videoProject.create.mockImplementation(async ({ data }) => ({ id: "new1", ...data }));
   projectsQuery({});
@@ -95,6 +95,8 @@ beforeEach(() => {
   labs.findChannelForGrowthReview.mockResolvedValue(null);
   flowWorker.flowWorkerStatus.mockReset().mockResolvedValue({ ready: false });
   flowWorker.dropQueuedFlowClips.mockReset().mockResolvedValue(0);
+  wan2gp.wan2gpWorkerStatus.mockReset().mockResolvedValue({ ready: false, seenAt: null });
+  wan2gp.dropQueuedWan2gpClips.mockReset().mockResolvedValue(0);
   flowPlan.planFlowHook.mockReset();
 });
 
@@ -387,6 +389,46 @@ describe("making future videos on request", () => {
     const created = await createVideosAhead("c1", 3, NOW);
     expect(created.map((c) => c.slot?.toISOString())).toEqual(["2026-09-29T18:00:00.000Z", "2026-09-30T18:00:00.000Z", "2026-10-01T18:00:00.000Z"]);
     expect(created.map((c) => c.topic)).toEqual(["A topic one", "A topic two", "A topic three"]);
+  });
+});
+
+describe("Wan2GP free GPU clips", () => {
+  const gpuChannel = { ...CHANNEL, autopilotVisualSource: "WAN2GP" };
+  const readyVideo = () => project({ status: "ASSETS_READY", labsAppliedAt: new Date() });
+
+  it("queues scene clips automatically when the free Colab GPU worker is online", async () => {
+    db.channel.findMany.mockResolvedValue([gpuChannel]);
+    wan2gp.wan2gpWorkerStatus.mockResolvedValue({ ready: true, seenAt: NOW });
+    projectsQuery({ work: [readyVideo()] });
+    const result = await autopilotTick(NOW);
+    expect(wan2gp.queueSceneClip).toHaveBeenCalledWith("s0", undefined, "WAN2GP");
+    expect(pipeline.dispatchCloudRender).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ action: "planned", more: true });
+  });
+
+  it("keeps the free still-image path when no GPU worker is online", async () => {
+    db.channel.findMany.mockResolvedValue([gpuChannel]);
+    wan2gp.wan2gpWorkerStatus.mockResolvedValue({ ready: false, seenAt: null });
+    projectsQuery({ work: [readyVideo()] });
+    const result = await autopilotTick(NOW);
+    expect(wan2gp.queueSceneClip).not.toHaveBeenCalled();
+    expect(pipeline.dispatchCloudRender).toHaveBeenCalledWith("p1");
+    expect(result.action).toBe("dispatched");
+  });
+
+  it("waits for a queued GPU clip, then withdraws it after the 45-minute claim window", async () => {
+    db.channel.findMany.mockResolvedValue([gpuChannel]);
+    wan2gp.wan2gpWorkerStatus.mockResolvedValue({ ready: true, seenAt: NOW });
+    const queued = readyVideo();
+    queued.scenes[0] = { ...queued.scenes[0], aiClipEngine: "WAN2GP", aiClipStatus: "QUEUED", aiClipUpdatedAt: new Date(NOW.getTime() - 60_000) } as never;
+    projectsQuery({ work: [queued] });
+    expect((await autopilotTick(NOW)).action).not.toBe("dispatched");
+
+    const expired = readyVideo();
+    expired.scenes[0] = { ...expired.scenes[0], aiClipEngine: "WAN2GP", aiClipStatus: "QUEUED", aiClipUpdatedAt: new Date(NOW.getTime() - CLAIM_TTL_MS - 1) } as never;
+    projectsQuery({ work: [expired] });
+    expect((await autopilotTick(NOW)).action).toBe("dispatched");
+    expect(wan2gp.dropQueuedWan2gpClips).toHaveBeenCalledWith("p1", expect.stringContaining("still-image fallback"));
   });
 });
 
