@@ -50,14 +50,22 @@ def main():
         if not data.get("title") or not data.get("steps"):
             raise SystemExit("Manim requires a specific title and explanatory steps.")
         import os
+        import tempfile
         env = dict(os.environ)
         env["KURO_SCENE_SPEC"] = json.dumps(data, ensure_ascii=False)
-        command = ["manim", "-ql", "--format", "mp4", str(ROOT / "manim_scene.py"), "ExplainerScene"]
+        media_dir = tempfile.mkdtemp(prefix="kuro-manim-")
+        command = ["manim", "-qh", "--format", "mp4", "--media_dir", media_dir, str(ROOT / "manim_scene.py"), "ExplainerScene"]
         result = subprocess.run(command, env=env, check=False)
         if result.returncode:
             raise SystemExit(result.returncode)
-        # Manim owns its media/videos output tree; do not pretend it wrote --output.
-        print("Manim render completed; locate the MP4 under media/videos.")
+        candidates = list(Path(media_dir).rglob("ExplainerScene.mp4"))
+        if not candidates:
+            raise SystemExit("Manim completed without producing an MP4 artifact.")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(candidates[0], output)
+        if output.stat().st_size == 0:
+            raise SystemExit("Manim output file is empty.")
+        print(str(output))
         return 0
     else:
         raise SystemExit("Three.js is not enabled yet: headless-WebGL capture and artifact tests are required.")
