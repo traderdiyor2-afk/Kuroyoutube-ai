@@ -28,8 +28,10 @@ services:
     environment:
       AUTOCLIP_HOME: /data
     depends_on:
-      - ollama
-      - ollama-model-init
+      ollama:
+        condition: service_started
+      ollama-model-init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
 volumes:
