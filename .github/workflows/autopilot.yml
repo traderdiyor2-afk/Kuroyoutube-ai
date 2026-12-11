@@ -1,8 +1,7 @@
 name: Autopilot
 
-# Every five minutes, and on demand from the studio's "Run now" button, keep asking the app for the
-# next autopilot step until it reports there is nothing left to do. Each call is one small step
-# (plan, script, fill a scene, dispatch a render); see cloud/src/services/autopilot.ts.
+# Manual/repository-dispatch runner only. Recurring five-minute execution is handled by Supabase Cron.
+# This workflow remains available for an explicit "Run now" action and uses bounded batches in the app.
 #
 # Recurring runs are handled by Supabase Cron. Manual/repository-dispatch runs authenticate
 # with GitHub's short-lived OIDC tokens, so no repository secret needs to be copied.
