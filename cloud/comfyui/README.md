@@ -1,6 +1,6 @@
 # KURO GPU workers
 
-**Free Colab Wan2GP worker:** [Open the Wan2GP GPU notebook](https://colab.research.google.com/github/traderdiyor2-afk/Kuroyoutube-ai/blob/claude/epic-cannon-4u9o4s/cloud/colab/wan2gp_worker.ipynb). The autopilot queues scene clips automatically when the channel visual source is set to Wan2GP and the worker has checked in. Copy Vercel's `WAN2GP_COLAB_SECRET` into Colab Secrets as `WAN2GP_WORKER_SECRET`. Free Colab GPU availability/session duration is controlled by Google; if the worker is offline or a clip exceeds its 45-minute claim window, KURO renders with the existing still image instead.
+**Free Colab Wan2GP worker:** [Open the Wan2GP GPU notebook](https://colab.research.google.com/github/traderdiyor2-afk/Kuroyoutube-ai/blob/claude/epic-cannon-4u9o4s/cloud/colab/wan2gp_worker.ipynb). The autopilot queues scene clips automatically when the channel visual source is set to Wan2GP and the worker has checked in. Copy `WAN2GP_COLAB_SECRET` from [Vercel Environment Variables](https://vercel.com/traderdiyor2-9611/kuroyoutube-ai/settings/environment-variables) into Colab Secrets as `WAN2GP_WORKER_SECRET`. The notebook already sets the KURO URL, so this is the only Colab secret you need. Free Colab GPU availability/session duration is controlled by Google; if the worker is offline or a clip exceeds its 45-minute claim window, KURO renders with the existing still image instead.
 
 ---
 
