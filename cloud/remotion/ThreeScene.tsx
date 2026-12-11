@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useLayoutEffect, useRef } from "react";
 import { useCurrentFrame, useVideoConfig, AbsoluteFill } from "remotion";
-// Three.js is installed in the free GitHub render worker before rendering.
 import * as THREE from "three";
 
 export function ThreeScene({ prompt, intent }: { prompt: string; intent: string }) {
@@ -57,7 +56,7 @@ export function ThreeScene({ prompt, intent }: { prompt: string; intent: string 
 
         if (/planet|earth|moon|orbit|satellite/.test(words)) {
           addMesh(new THREE.SphereGeometry(1.7, 64, 48), blue, 0, 0, 0);
-          const ring = addMesh(new THREE.TorusGeometry(2.65, 0.045, 16, 120), amber, 0, 0, 0, 1, 1, 1);
+          const ring = addMesh(new THREE.TorusGeometry(2.65, 0.045, 16, 120), amber, 0, 0, 0);
           ring.rotation.x = Math.PI * 0.35;
           addMesh(new THREE.SphereGeometry(0.23, 24, 16), amber, 2.7, 0.2, 0.2);
         } else if (/building|architecture|tower|skyscraper/.test(words)) {
@@ -65,10 +64,10 @@ export function ThreeScene({ prompt, intent }: { prompt: string; intent: string 
           addMesh(new THREE.BoxGeometry(1.2, 3.5, 1.2), amber, 1.0, 0.5, -0.5);
           addMesh(new THREE.BoxGeometry(1.0, 2.2, 1.0), dark, 2.0, -0.1, 0.8);
         } else if (/machine|engine|motor|gear|mechanism/.test(words)) {
-          addMesh(new THREE.CylinderGeometry(0.9, 0.9, 2.8, 64), blue, 0, 0, 0, 1, 1, 1);
+          addMesh(new THREE.CylinderGeometry(0.9, 0.9, 2.8, 64), blue, 0, 0, 0);
           const gear = addMesh(new THREE.TorusGeometry(1.25, 0.18, 20, 72), amber, 0, 0, 0);
           gear.rotation.y = Math.PI / 2;
-          addMesh(new THREE.CylinderGeometry(0.25, 0.25, 3.8, 32), dark, 0, 0, 0, 1, 1, 1);
+          addMesh(new THREE.CylinderGeometry(0.25, 0.25, 3.8, 32), dark, 0, 0, 0);
         } else if (/map|geography|region|country|world/.test(words)) {
           addMesh(new THREE.BoxGeometry(5.5, 0.22, 4.2), dark, 0, -0.55, 0);
           for (let i = 0; i < 7; i++) {
@@ -109,7 +108,7 @@ export function ThreeScene({ prompt, intent }: { prompt: string; intent: string 
 
   useLayoutEffect(() => () => {
     rendererRef.current?.dispose();
-    sceneRef.current?.traverse((object) => {
+    sceneRef.current?.traverse((object: THREE.Object3D) => {
       if (object instanceof THREE.Mesh) {
         object.geometry.dispose();
         const materials = Array.isArray(object.material) ? object.material : [object.material];
