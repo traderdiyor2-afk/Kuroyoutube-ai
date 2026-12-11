@@ -26,7 +26,7 @@ function decodeXml(value: string): string {
 }
 
 function rssText(item: string, tag: string): string {
-  const match = item.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"));
+  const match = item.match(new RegExp(`<${tag}\\b[^>]*>([\s\S]*?)<\\/${tag}>`, "i"));
   return match ? decodeXml(match[1].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim() : "";
 }
 
@@ -48,7 +48,8 @@ export async function searchTrendEvidence(
   audience?: string | null,
   options: { fetcher?: typeof fetch } = {},
 ): Promise<TrendEvidence[]> {
-  void audience; // Demographics are not useful as search keywords.\n  const fetcher = options.fetcher ?? fetch;
+  void audience; // Demographics are not useful as search keywords.
+  const fetcher = options.fetcher ?? fetch;
   const query = trendSearchQuery(niche);
   const url = new URL(GOOGLE_NEWS_RSS);
   url.searchParams.set("q", query);
