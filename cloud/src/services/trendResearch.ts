@@ -74,7 +74,7 @@ export async function searchTrendEvidence(
   const xml = await response.text();
   const results: TrendEvidence[] = [];
   const seen = new Set<string>();
-  for (const match of xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
+  for (const match of xml.matchAll(/<item\b[^>]*>(.*?)<\/item>/gis)) {
     const item = match[1];
     const title = rssText(item, "title");
     const link = rssText(item, "link");
