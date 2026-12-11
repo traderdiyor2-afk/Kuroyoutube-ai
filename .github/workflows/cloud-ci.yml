@@ -101,6 +101,10 @@ jobs:
           path: cloud/node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('cloud/package-lock.json') }}
 
+      - name: Render real Blender and Manim scene fixtures
+        working-directory: cloud
+        run: python3 scripts/test-visual-workers.py
+
       - name: Smoke render (9:16 Short)
         run: npm run render:smoke
         env:
