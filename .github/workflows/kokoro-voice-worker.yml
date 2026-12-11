@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: trendkuro-kokoro-voice-worker
@@ -37,5 +38,4 @@ jobs:
       - name: Process queued narration
         env:
           APP_URL: https://kuroyoutube-ai.vercel.app
-          RENDER_WEBHOOK_SECRET: ${{ secrets.RENDER_WEBHOOK_SECRET }}
         run: python cloud/scripts/kokoro_voice_worker.py
