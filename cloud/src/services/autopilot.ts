@@ -481,7 +481,7 @@ async function tick(now: Date): Promise<TickResult> {
             });
           }
           // Paid video generation is opt-in at deployment level; never spend Muapi credits silently.
-          if (muapiEnabled() && process.env.AUTOPILOT_ALLOW_PAID_VIDEO_FALLBACK === "true") {
+          if (!queueFull && muapiEnabled() && process.env.AUTOPILOT_ALLOW_PAID_VIDEO_FALLBACK === "true") {
             try {
               await queueMuapiClip(scene.id);
               const message = `Agnes failed for scene ${scene.sceneIndex + 1}; switched to Muapi fallback. ${agnesMessage.slice(0, 180)}`;
