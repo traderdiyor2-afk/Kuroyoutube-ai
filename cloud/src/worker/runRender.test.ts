@@ -30,11 +30,15 @@ describe("readWorkerConfig", () => {
     expect(readWorkerConfig(ENV)).toMatchObject({ projectId: ENV.PROJECT_ID, runId: "555", runAttempt: 2, browserExecutable: null });
   });
 
+  it("allows GitHub OIDC to authenticate without a copied repository secret", () => {
+    expect(readWorkerConfig({ ...ENV, RENDER_WEBHOOK_SECRET: "" }).secret).toBe("");
+  });
+
   it("refuses to send the webhook secret over plain http or to a bad project id", () => {
     expect(() => readWorkerConfig({ ...ENV, APP_URL: "http://studio.example" })).toThrow(/https/);
     expect(readWorkerConfig({ ...ENV, APP_URL: "http://127.0.0.1:3000" }).appUrl).toBe("http://127.0.0.1:3000");
     expect(() => readWorkerConfig({ ...ENV, PROJECT_ID: "x; rm -rf /" })).toThrow(/not a valid project id/);
-    expect(() => readWorkerConfig({ ...ENV, RENDER_WEBHOOK_SECRET: "" })).toThrow(/RENDER_WEBHOOK_SECRET/);
+
   });
 });
 
