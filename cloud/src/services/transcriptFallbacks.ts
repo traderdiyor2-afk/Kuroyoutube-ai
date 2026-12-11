@@ -56,7 +56,7 @@ async function getYouTubeTranscript(videoId: string): Promise<TimedTranscript> {
     headers: { Authorization: `Bearer ${key}` },
     signal: AbortSignal.timeout(20_000),
   });
-  let body: any = await response.json().catch(() => ({}));
+  let body = record(await response.json().catch(() => ({})));
   const jobId = record(body.job).job_id;
   if (response.status === 202 && typeof jobId === "string") {
     for (let attempt = 0; attempt < 4; attempt++) {
