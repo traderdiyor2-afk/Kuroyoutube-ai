@@ -1,5 +1,5 @@
 import { AiClipStatus, ProjectStatus, VisualSource } from "@/generated/prisma/enums";
-import { requireEnv } from "@/lib/env";
+import { optionalEnv, requireEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { EDITABLE_STATUSES } from "@/lib/statuses";
