@@ -4,6 +4,7 @@ import { PipelineError } from "@/lib/errors";
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionLine, type Moment } from "./clipContract";
 import { generateGeminiJson, parseJsonText, type GeminiClient } from "./gemini";
 import { TranscriptError, getTimedTranscript, type TimedSegment } from "./videoResearch";
+import { getExternalTimedTranscript } from "./clipTranscriptProviders";
 
 /**
  * Picks the moments of a long video that work as standalone Shorts.
@@ -185,8 +186,10 @@ export async function findMoments(input: FindMomentsInput): Promise<FoundMoments
   try {
     segments = (await getTimedTranscript(input.videoId)).segments;
   } catch (error) {
-    // Blocked or captionless: fall back to Gemini watching the video. Anything else is final.
+    // YouTube can block datacenter requests or have no captions; try independent providers.
     if (!(error instanceof TranscriptError) || error.reason === "UNAVAILABLE") throw error;
+    const external = await getExternalTimedTranscript(input.videoId);
+    if (external) segments = external.segments;
   }
 
   if (segments) {
@@ -208,6 +211,6 @@ export async function findMoments(input: FindMomentsInput): Promise<FoundMoments
   // source cleanly so the queue can continue and the user can retry with captions.
   throw new PipelineError(
     "PROVIDER",
-    "YouTube blocked timed captions for this video. Video-only AI analysis is disabled to prevent unsupported requests and unexpected paid usage. Try again later or choose a video with captions.",
+    "No timed transcript was available. YouTube was blocked or captions were unavailable, and no configured external provider returned timestamped captions. Add SUPADATA_API_KEY or GETYOUTUBETRANSCRIPT_API_KEY to enable automatic fallbacks, or try a video with captions.",
   );
 }
