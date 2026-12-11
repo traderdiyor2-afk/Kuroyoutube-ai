@@ -9,8 +9,6 @@ import { fallbackFlowShot, isFlowClip, needsFlowPlan, needsFlowShot, planFlowHoo
 import { dropQueuedFlowClips, flowWorkerStatus } from "./flowWorker";
 import { growthBrief } from "./growthGoal";
 import { findChannelForMastermind, runMastermind } from "./mastermind";
-import { muapiEnabled, pollMuapiClips, queueMuapiClip } from "./muapi";
-import { agnesEnabled, pollAgnesClips, queueAgnesClip } from "./agnes";
 import { runOfficer } from "./officer";
 import { rescheduleOverdue } from "./overdue";
 import { findVideoToAutoPublish, publishRenderedProject } from "./publish";
@@ -110,10 +108,6 @@ function autopilotVisualSource(source: VisualSource): "POLLINATIONS" | "PEXELS" 
  * asleep) before going out with the hook's still image instead.
  */
 export const FLOW_WAIT_MS = 4 * 60 * 60 * 1000;
-/** Give the free Agnes image-to-video provider time to finish one scene before a still fallback. */
-export const AGNES_SCENE_WAIT_MS = 31 * 60 * 1000;
-/** Retry a failed Agnes request after a cooldown; provider-side 5xx errors are often temporary. */
-export const AGNES_RETRY_MS = 15 * 60 * 1000;
 
 /** A Flow clip being generated is waited for this long at most (the worker's claim expires then). */
 const FLOW_RUNNING_WAIT_MS = 45 * 60 * 1000;
@@ -127,7 +121,6 @@ function awaitingPinterest(p: WorkProject, now: Date, flowReady: boolean, flowOn
     // Flow-only channels never fall back to a still, so a clip in flight is always waited for.
     if (flowOnly && s.aiClipEngine === "FLOW") return s.aiClipStatus === "QUEUED" || s.aiClipStatus === "RUNNING";
     const since = now.getTime() - (s.aiClipUpdatedAt?.getTime() ?? 0);
-    if (s.aiClipEngine === "AGNES") return s.aiClipStatus === "RUNNING" && since < AGNES_SCENE_WAIT_MS;
     if (s.aiClipEngine === "PINTEREST") return (s.aiClipStatus === "QUEUED" || s.aiClipStatus === "RUNNING") && since < PINTEREST_WAIT_MS;
     if (s.aiClipEngine === "FLOW") {
       if (s.aiClipStatus === "RUNNING") return since < FLOW_RUNNING_WAIT_MS;
@@ -378,132 +371,8 @@ async function tick(now: Date): Promise<TickResult> {
     console.error("Mastermind officer failed", error);
     officerError = `Mastermind officer failed: ${errorMessage(error).slice(0, 300)}`;
   }
-  await pollMuapiClips(undefined, now).catch((error) => console.error("Muapi poll failed", error));
-  await pollAgnesClips(undefined, now).catch((error) => console.error("Agnes poll failed", error));
-
-  // A queued Muapi job can fail asynchronously after its initial acceptance. Recover with free Pexels footage.
-  if (process.env.PEXELS_API_KEY) {
-    const failedMuapi = await prisma.scene.findFirst({
-      where: {
-        aiClipEngine: "MUAPI",
-        aiClipStatus: AiClipStatus.FAILED,
-        videoClipUrl: null,
-        imageUrl: { not: null },
-        locked: false,
-        project: {
-          status: ProjectStatus.ASSETS_READY,
-          autopilot: true,
-          channel: { autopilot: true, autopilotReview: false, flowOnly: false },
-        },
-      },
-      orderBy: [{ aiClipUpdatedAt: "asc" }, { project: { scheduledFor: "asc" } }],
-      include: { project: { select: { id: true, channelId: true, title: true, topic: true } } },
-    });
-    if (failedMuapi) {
-      try {
-        await regenerateSceneVisual(failedMuapi.id, { source: VisualSource.PEXELS });
-        await prisma.scene.update({
-          where: { id: failedMuapi.id },
-          data: { aiClipEngine: null, aiClipStatus: null, aiClipRequestId: null, aiClipError: null, aiClipUpdatedAt: now },
-        });
-        const message = `Muapi video job failed; recovered scene ${failedMuapi.sceneIndex + 1} with Pexels footage.`;
-        await log("info", "video-fallback", message, { projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId });
-        return { action: "filled", message, more: false, swept, projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId };
-      } catch (error) {
-        const message = `Muapi job failed and Pexels recovery failed for scene ${failedMuapi.sceneIndex + 1}: ${errorMessage(error)}`;
-        await log("error", "video-fallback", message, { projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId });
-        return { action: "waiting", message, more: false, swept, projectId: failedMuapi.project.id, channelId: failedMuapi.project.channelId };
-      }
-    }
-  }
-
-  // Animate one scene per scheduled workflow run. A single global in-flight job keeps the
-  // free provider below its published request rate; the next scheduled run polls and queues the next scene.
-  if (agnesEnabled()) {
-    const activeAgnes = await prisma.scene.findFirst({
-      where: { aiClipEngine: "AGNES", aiClipStatus: AiClipStatus.RUNNING },
-      select: { id: true },
-    });
-    if (!activeAgnes) {
-      const scene = await prisma.scene.findFirst({
-        where: {
-          locked: false,
-          voiceAudioUrl: { not: null },
-          videoClipUrl: null,
-          imageUrl: { not: null },
-          OR: [
-            { aiClipStatus: null, aiClipEngine: null },
-            {
-              aiClipEngine: "AGNES",
-              aiClipStatus: AiClipStatus.FAILED,
-              aiClipUpdatedAt: { lt: new Date(now.getTime() - AGNES_RETRY_MS) },
-            },
-          ],
-          project: {
-            // Finish every scene visual and voice before optional Agnes animation; a full video queue must never block asset generation.
-            status: ProjectStatus.ASSETS_READY,
-            autopilot: true,
-            channel: { autopilot: true, autopilotReview: false, flowOnly: false },
-          },
-        },
-        // Process never-attempted scenes first; revisit provider failures only after the cooldown.
-        orderBy: [
-          { aiClipUpdatedAt: { sort: "asc", nulls: "first" } },
-          { project: { scheduledFor: "asc" } },
-          { sceneIndex: "asc" },
-        ],
-        include: { project: { select: { id: true, channelId: true, title: true, topic: true } } },
-      });
-      if (scene) {
-        try {
-          await queueAgnesClip(scene.id);
-          const mode = scene.imageUrl ? "animating the scene image" : "generating a video directly from the scene prompt";
-          const message = `"${scene.project.title ?? scene.project.topic}": Agnes is ${mode} for scene ${scene.sceneIndex + 1}; the next scene is queued on a later autopilot run.`;
-          await log("info", "agnes", message, { projectId: scene.project.id, channelId: scene.project.channelId });
-          return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
-        } catch (agnesError) {
-          const agnesMessage = errorMessage(agnesError);
-          // Paid video generation is opt-in at deployment level; never spend Muapi credits silently.
-          if (muapiEnabled() && process.env.AUTOPILOT_ALLOW_PAID_VIDEO_FALLBACK === "true") {
-            try {
-              await queueMuapiClip(scene.id);
-              const message = `Agnes failed for scene ${scene.sceneIndex + 1}; switched to Muapi fallback. ${agnesMessage.slice(0, 180)}`;
-              await log("info", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
-              return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
-            } catch (muapiError) {
-              const muapiMessage = errorMessage(muapiError);
-              if (process.env.PEXELS_API_KEY) {
-                try {
-                  await regenerateSceneVisual(scene.id, { source: VisualSource.PEXELS });
-                  await prisma.scene.update({
-                    where: { id: scene.id },
-                    data: { aiClipEngine: null, aiClipStatus: null, aiClipRequestId: null, aiClipError: null, aiClipUpdatedAt: now },
-                  });
-                  const message = `Agnes and Muapi failed; replaced scene ${scene.sceneIndex + 1} with Pexels fallback footage. ${muapiMessage.slice(0, 140)}`;
-                  await log("info", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
-                  return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
-                } catch (pexelsError) {
-                  const message = `Agnes, Muapi and Pexels fallback failed for scene ${scene.sceneIndex + 1}: ${errorMessage(pexelsError)}`;
-                  await log("error", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
-                  return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
-                }
-              }
-              const message = `Agnes failed and Muapi fallback could not start for scene ${scene.sceneIndex + 1}: ${muapiMessage}`;
-              await log("error", "video-fallback", message, { projectId: scene.project.id, channelId: scene.project.channelId });
-              return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
-            }
-          }
-          const message = `Agnes animation for scene ${scene.sceneIndex + 1} could not start: ${agnesMessage}. The scene keeps its existing still image; paid Muapi fallback is disabled.`;
-          await prisma.scene.update({
-            where: { id: scene.id },
-            data: { aiClipEngine: "AGNES", aiClipStatus: AiClipStatus.FAILED, aiClipError: message.slice(0, 2000), aiClipUpdatedAt: now },
-          }).catch(() => {});
-          await log("error", "agnes", message, { projectId: scene.project.id, channelId: scene.project.channelId });
-          return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
-        }
-      }
-    }
-  }
+  // Free-only autopilot: never poll or queue paid Agnes/Muapi video-generation APIs.
+  // Scenes keep their Pollinations/Pexels stills; optional Flow/Wan2GP workers are handled separately.
 
   // Rendered videos waiting for YouTube go first: on auto-publish channels they shouldn't sit idle,
   // whether or not the channel also runs the autopilot.
