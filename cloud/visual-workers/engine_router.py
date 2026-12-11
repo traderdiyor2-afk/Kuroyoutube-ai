@@ -54,7 +54,7 @@ def main():
         env = dict(os.environ)
         env["KURO_SCENE_SPEC"] = json.dumps(data, ensure_ascii=False)
         media_dir = tempfile.mkdtemp(prefix="kuro-manim-")
-        command = ["manim", "-qh", "--format", "mp4", "--media_dir", media_dir, str(ROOT / "manim_scene.py"), "ExplainerScene"]
+        command = ["manim", "-qh", "--format", "mp4", "-r", f"{data.get('width', 1920)},{data.get('height', 1080)}", "--media_dir", media_dir, str(ROOT / "manim_scene.py"), "ExplainerScene"]
         result = subprocess.run(command, env=env, check=False)
         if result.returncode:
             raise SystemExit(result.returncode)
