@@ -95,12 +95,16 @@ jobs:
           path: cloud/node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('cloud/package-lock.json') }}
 
-      - name: Install FFmpeg media diagnostics
+      - name: Install free visual worker runtimes
         working-directory: .
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ffmpeg
+          sudo apt-get install --no-install-recommends -y ffmpeg blender python3-pip python3-dev libcairo2-dev libpango1.0-dev pkg-config
+          python3 -m pip install --user --break-system-packages "manim==0.19.0"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           ffmpeg -version | head -n 1
+          blender --version | head -n 1
+          manim --version
 
       - name: Diagnose OIDC identity claims (never print the token)
         working-directory: .
