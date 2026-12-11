@@ -52,18 +52,19 @@ def main():
         scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = int(spec.get("width", 1080))
     scene.render.resolution_y = int(spec.get("height", 1920))
-    scene.render.resolution_percentage = 100
+    scene.render.resolution_percentage = max(10, min(100, int(spec.get("renderPercentage", 100))))
     scene.render.fps = int(spec.get("fps", 30))
     frames = max(48, min(int(spec.get("frames", 180)), 900))
     scene.frame_end = frames
-    # Blender 5 removed the FFMPEG image-format enum. Render a PNG sequence,
-    # then encode it with the system FFmpeg binary for stable MP4 output.
+    # Keep preview/CI renders bounded on CPU-only hosted runners.
+    if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
+        scene.eevee.taa_render_samples = max(1, min(16, int(spec.get("renderSamples", 8))))
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
+    scene.render.film_transparent = False
     scene.world.color = (0.012, 0.018, 0.035)
     scene.view_settings.view_transform = "AgX"
 
-    # Stage floor and fog-free deep background.
     bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -1.2))
     floor = bpy.context.object
     floor.name = "Environment floor"
@@ -74,11 +75,11 @@ def main():
         location = item.get("location", [0, index * 1.4, 0])
         scale = item.get("scale", [1, 1, 1])
         if kind == "sphere":
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, location=location)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, location=location)
         elif kind == "cylinder":
-            bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1, depth=2, location=location)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=1, depth=2, location=location)
         elif kind == "torus":
-            bpy.ops.mesh.primitive_torus_add(major_segments=64, minor_segments=16, location=location)
+            bpy.ops.mesh.primitive_torus_add(major_segments=32, minor_segments=8, location=location)
         else:
             bpy.ops.mesh.primitive_cube_add(size=2, location=location)
         obj = bpy.context.object
@@ -88,7 +89,7 @@ def main():
         obj.data.materials.append(material(obj.name + " material", item.get("color", "#36A3FF"), 0.35, 0.28))
         bevel = obj.modifiers.new("Edge highlights", "BEVEL")
         bevel.width = 0.08
-        bevel.segments = 3
+        bevel.segments = 2
         obj.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
         motion = item.get("motion", {})
         start = motion.get("from", location)
@@ -101,11 +102,7 @@ def main():
             obj.keyframe_insert(data_path="rotation_euler", frame=1)
             obj.rotation_euler[2] = math.radians(float(motion.get("rotationDegrees", 120)))
             obj.keyframe_insert(data_path="rotation_euler", frame=frames)
-        # Blender 5 uses layered/slotted Actions and no longer exposes
-        # Action.fcurves directly. Blender's default keyframe interpolation
-        # is Bezier, so leave it intact for cross-version compatibility.
 
-    # Cinematic three-point lighting, adjustable by scene brief.
     for name, loc, power, size, color in [
         ("Key", (5, -7, 8), 1800, 6, (0.62, 0.78, 1.0)),
         ("Rim", (-6, 3, 5), 2200, 5, (0.2, 0.55, 1.0)),
@@ -135,12 +132,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="kuro-blender-") as frame_dir:
         scene.render.filepath = str(Path(frame_dir) / "frame_")
         bpy.ops.render.render(animation=True)
-        command = [
-            "ffmpeg", "-y", "-framerate", str(scene.render.fps),
-            "-i", str(Path(frame_dir) / "frame_%04d.png"),
-            "-c:v", "libx264", "-pix_fmt", "yuv420p",
-            "-movflags", "+faststart", str(output),
-        ]
+        command = ["ffmpeg", "-y", "-framerate", str(scene.render.fps), "-i", str(Path(frame_dir) / "frame_%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)]
         subprocess.run(command, check=True, capture_output=True, text=True)
     if not output.is_file() or output.stat().st_size < 1000:
         raise RuntimeError("FFmpeg did not produce a valid Blender MP4.")
