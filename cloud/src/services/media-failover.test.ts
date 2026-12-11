@@ -50,9 +50,12 @@ describe("runWithMediaFailover", () => {
     const providers: MediaProvider<string, string>[] = [
       { id: "render-hangs", capability: "render", freeOnly: true, runTimeoutMs: 5,
         health: async () => ({ available: true, free: true }),
-        run: async (_input, signal) => new Promise<string>((_resolve, reject) => {
-          signal?.addEventListener("abort", () => { aborted = true; reject(signal.reason); }, { once: true });
-        }) },
+        run: async (_input, signal) => {
+          if (!signal) throw new Error("AbortSignal is required by this test adapter");
+          return new Promise<string>((_resolve, reject) => {
+            signal.addEventListener("abort", () => { aborted = true; reject(signal.reason); }, { once: true });
+          });
+        } },
       { id: "render-backup", capability: "render", freeOnly: true,
         health: async () => ({ available: true, free: true }),
         run: async () => "backup-rendered" },
