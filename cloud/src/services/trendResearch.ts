@@ -27,7 +27,7 @@ function decodeXml(value: string): string {
 
 function rssText(item: string, tag: string): string {
   const match = item.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"));
-  return match ? decodeXml(match[1].replace(/<[^>]+>/g, " ")).replace(/\\s+/g, " ").trim() : "";
+  return match ? decodeXml(match[1].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim() : "";
 }
 
 /** Keep search focused on TrendKuro's actual coverage rather than its long channel description. */
@@ -48,7 +48,7 @@ export async function searchTrendEvidence(
   audience?: string | null,
   options: { fetcher?: typeof fetch } = {},
 ): Promise<TrendEvidence[]> {
-  const fetcher = options.fetcher ?? fetch;
+  void audience; // Demographics are not useful as search keywords.\n  const fetcher = options.fetcher ?? fetch;
   const query = trendSearchQuery(niche);
   const url = new URL(GOOGLE_NEWS_RSS);
   url.searchParams.set("q", query);
@@ -73,7 +73,7 @@ export async function searchTrendEvidence(
   const xml = await response.text();
   const results: TrendEvidence[] = [];
   const seen = new Set<string>();
-  for (const match of xml.matchAll(/<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi)) {
+  for (const match of xml.matchAll(/<item\b[^>]*>([\\s\\S]*?)<\/item>/gi)) {
     const item = match[1];
     const title = rssText(item, "title");
     const link = rssText(item, "link");
