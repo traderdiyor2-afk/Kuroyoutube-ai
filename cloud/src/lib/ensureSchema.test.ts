@@ -21,12 +21,22 @@ describe("Clips self-migration", () => {
     expect(CLIP_JOBS_CHECKSUM).toBe(createHash("sha256").update(file).digest("hex"));
   });
 
-  const fakeDb = (state: { table: boolean; enumType: boolean; tracked: boolean }) => {
+  const fakeDb = (state: {
+    table: boolean;
+    enumType: boolean;
+    tracked: boolean;
+    hasAnalyzing: boolean;
+    hasClipCount: boolean;
+    hasMaxClipSeconds: boolean;
+  }) => {
     const executed: string[] = [];
     return {
       executed,
       db: {
         $queryRawUnsafe: vi.fn(async (sql: string) => {
+          if (sql.includes("information_schema.columns") && sql.includes("clipCount")) return [{ hasClipCount: state.hasClipCount }];
+          if (sql.includes("information_schema.columns") && sql.includes("maxClipSeconds")) return [{ hasMaxClipSeconds: state.hasMaxClipSeconds }];
+          if (sql.includes("pg_enum")) return [{ hasAnalyzing: state.hasAnalyzing }];
           if (sql.includes('"ClipJob"')) return [{ exists: state.table }];
           if (sql.includes("pg_type")) return [{ hasEnum: state.enumType }];
           return [{ tracked: state.tracked }];
@@ -39,24 +49,26 @@ describe("Clips self-migration", () => {
     };
   };
 
-  it("only (re)records the migration when the table exists", async () => {
-    const { db, executed } = fakeDb({ table: true, enumType: true, tracked: true });
+  it("only (re)records the migration when the table and async columns already exist", async () => {
+    const { db, executed } = fakeDb({ table: true, enumType: true, tracked: true, hasAnalyzing: true, hasClipCount: true, hasMaxClipSeconds: true });
     await expect(applyClipJobsMigration(db as never)).resolves.toBe(false);
     expect(executed).toHaveLength(1);
     expect(executed[0]).toContain("WHERE NOT EXISTS");
   });
 
   it("creates everything and records the migration", async () => {
-    const { db, executed } = fakeDb({ table: false, enumType: false, tracked: true });
+    const { db, executed } = fakeDb({ table: false, enumType: false, tracked: true, hasAnalyzing: false, hasClipCount: false, hasMaxClipSeconds: false });
     await expect(applyClipJobsMigration(db as never)).resolves.toBe(true);
-    expect(executed).toHaveLength(5);
-    expect(executed[4]).toContain("_prisma_migrations");
+    expect(executed).toHaveLength(8);
+    expect(executed[7]).toContain("_prisma_migrations");
   });
 
-  it("skips an enum left by a half-applied run", async () => {
-    const { db, executed } = fakeDb({ table: false, enumType: true, tracked: false });
+  it("repairs a half-applied run with an existing enum but missing async values and columns", async () => {
+    const { db, executed } = fakeDb({ table: false, enumType: true, tracked: false, hasAnalyzing: false, hasClipCount: false, hasMaxClipSeconds: false });
     await applyClipJobsMigration(db as never);
-    expect(executed).toHaveLength(3);
+    expect(executed).toHaveLength(6);
     expect(executed[0]).toMatch(/^CREATE TABLE/);
+    expect(executed.some((sql) => sql.includes("ADD VALUE 'ANALYZING'"))).toBe(true);
+    expect(executed.some((sql) => sql.includes('ADD COLUMN "clipCount"'))).toBe(true);
   });
 });
