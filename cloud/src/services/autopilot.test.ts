@@ -425,7 +425,7 @@ describe("Wan2GP free GPU clips", () => {
     expect((await autopilotTick(NOW)).action).not.toBe("dispatched");
 
     const expired = readyVideo();
-    expired.scenes[0] = { ...expired.scenes[0], aiClipEngine: "WAN2GP", aiClipStatus: "QUEUED", aiClipUpdatedAt: new Date(NOW.getTime() - 45 * 60 * 1000 - 1) } as never;
+    expired.scenes = [{ ...expired.scenes[0], aiClipEngine: "WAN2GP", aiClipStatus: "QUEUED", aiClipUpdatedAt: new Date(NOW.getTime() - 45 * 60 * 1000 - 1) }] as never;
     projectsQuery({ work: [expired] });
     expect((await autopilotTick(NOW)).action).toBe("dispatched");
     expect(wan2gp.dropQueuedWan2gpClips).toHaveBeenCalledWith("p1", expect.stringContaining("still-image fallback"));
