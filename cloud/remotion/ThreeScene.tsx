@@ -112,7 +112,7 @@ export function ThreeScene({ prompt, intent, requireWebGL = false }: { prompt: s
       if (canvasRef.current) canvasRef.current.style.display = "none";
       if (fallbackRef.current) fallbackRef.current.style.display = "block";
     }
-  }, [frame, fps, height, prompt, width]);
+  }, [frame, fps, height, prompt, requireWebGL, width]);
 
   useLayoutEffect(() => () => {
     rendererRef.current?.dispose();
