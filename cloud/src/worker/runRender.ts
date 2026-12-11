@@ -44,7 +44,7 @@ export function readWorkerConfig(env: Record<string, string | undefined> = proce
 
   const appUrl = required("APP_URL");
   const { protocol, hostname } = new URL(appUrl);
-  // The webhook secret travels in a header: never send it over plain HTTP except to this machine.
+  // Runner auth uses GitHub OIDC in Actions; the legacy secret is optional for local runs.
   if (protocol !== "https:" && !["localhost", "127.0.0.1"].includes(hostname)) {
     throw new Error("APP_URL must use https");
   }
