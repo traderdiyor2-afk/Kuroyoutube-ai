@@ -37,6 +37,10 @@ jobs:
       - name: Validate Prisma schema
         run: npx prisma validate
 
+      - name: Validate visual worker Python syntax
+        working-directory: .
+        run: python3 -m py_compile cloud/visual-workers/blender_scene.py cloud/visual-workers/manim_scene.py
+
       - name: Lint
         run: npm run lint
 
