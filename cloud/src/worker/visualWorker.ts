@@ -70,6 +70,8 @@ export async function renderSpecialistScene(
     : {
         title: (scene.visualPrompt || scene.narrationText || "Explainer").slice(0, 72),
         steps: sentences(scene.narrationText || scene.visualPrompt || "").map((line) => line.slice(0, 88)),
+        width: dimensions.width,
+        height: dimensions.height,
       };
   if (!spec || (engine === "manim" && !("steps" in spec) ) || ("objects" in spec && !spec.objects.length)) {
     return { filePath: null, engine, reason: "Scene brief does not contain enough topic-specific structure for this worker." };
