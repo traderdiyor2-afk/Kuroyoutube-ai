@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTopicLockedImagePrompt, planVisualEngine, visualQueryQuality } from "./visualPlanner";
+import { buildTopicLockedImagePrompt, planVisualEngine, visualBriefQuality, visualQueryQuality } from "./visualPlanner";
 
 describe("visual engine planning", () => {
   it("routes timeline and statistics explanations to Manim", () => {
@@ -96,5 +96,28 @@ describe("topic-locked image prompts", () => {
   it("rejects empty narration or visual briefs", () => {
     expect(() => buildTopicLockedImagePrompt("", "Cinematic scene")).toThrow();
     expect(() => buildTopicLockedImagePrompt("Exact beat", " ")).toThrow();
+  });
+});
+
+describe("narration-to-visual relevance gate", () => {
+  it("accepts a visual brief that shares the story subject with narration", () => {
+    expect(visualBriefQuality(
+      "Dream's Minecraft speedrun record was challenged after the analysis.",
+      "Minecraft speedrun gameplay with the record timer under review",
+    )).toMatchObject({ ok: true });
+  });
+
+  it("rejects unrelated dashboard or streamer filler", () => {
+    expect(visualBriefQuality(
+      "Dream's Minecraft speedrun record was challenged.",
+      "Generic analytics dashboard with random streamer at laptop",
+    )).toMatchObject({ ok: false });
+  });
+
+  it("rejects a visually unrelated scene even when it sounds cinematic", () => {
+    expect(visualBriefQuality(
+      "A creator's Minecraft speedrun was disqualified.",
+      "Cinematic close-up of a city skyline at sunset",
+    )).toMatchObject({ ok: false });
   });
 });
