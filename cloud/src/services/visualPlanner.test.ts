@@ -114,6 +114,13 @@ describe("narration-to-visual relevance gate", () => {
     )).toMatchObject({ ok: false });
   });
 
+  it("rejects explicit generic filler even when one token overlaps narration", () => {
+    expect(visualBriefQuality(
+      "The creator used a laptop during the Minecraft stream.",
+      "Generic analytics dashboard showing a laptop beside the Minecraft stream",
+    )).toMatchObject({ ok: false, reason: "visual brief contains unrelated generic filler" });
+  });
+
   it("rejects a visually unrelated scene even when it sounds cinematic", () => {
     expect(visualBriefQuality(
       "A creator's Minecraft speedrun was disqualified.",
