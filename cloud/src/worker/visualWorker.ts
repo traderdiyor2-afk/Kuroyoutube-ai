@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, writeFile, rm, stat } from "node:fs/promises";
+import { writeFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import type { RenderJobScene } from "@/services/renderContract";
 
@@ -47,7 +47,8 @@ function run(command: string, args: string[], timeoutMs: number): Promise<void> 
     child.once("error", (error) => { clearTimeout(timer); reject(error); });
     child.once("exit", (code) => {
       clearTimeout(timer);
-      code === 0 ? resolve() : reject(new Error(`Worker exited with code ${code}`));
+      if (code === 0) resolve();
+      else reject(new Error(`Worker exited with code ${code}`));
     });
   });
 }
