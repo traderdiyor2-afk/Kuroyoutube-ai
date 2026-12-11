@@ -1,10 +1,62 @@
+import { createPublicKey, verify as verifySignature } from "node:crypto";
 import { secretsMatch } from "./crypto";
 
 /**
- * External workers authenticate with X-Runner-Token. Authorization: Bearer remains
- * supported for older render, GPU, and Pinterest workers.
+ * GitHub Actions OIDC lets our own workflows authenticate without copying a long-lived secret
+ * into GitHub repository settings. The legacy bearer secret remains for Colab/GPU workers.
  */
 const MIN_SECRET_LENGTH = 32;
+const OIDC_ISSUER = "https://token.actions.githubusercontent.com";
+const OIDC_AUDIENCE = "kuroyoutube-ai";
+const OIDC_REPOSITORY = "traderdiyor2-afk/Kuroyoutube-ai";
+const OIDC_REF = "refs/heads/claude/epic-cannon-4u9o4s";
+const OIDC_WORKFLOWS = new Set([
+  `${OIDC_REPOSITORY}/.github/workflows/render-video.yml@${OIDC_REF}`,
+  `${OIDC_REPOSITORY}/.github/workflows/autopilot.yml@${OIDC_REF}`,
+]);
+
+type GitHubJwk = { kid: string; kty: string; n: string; e: string; use?: string; alg?: string };
+let jwksCache: { keys: GitHubJwk[]; expiresAt: number } | null = null;
+
+async function githubSigningKeys(): Promise<GitHubJwk[]> {
+  if (jwksCache && jwksCache.expiresAt > Date.now()) return jwksCache.keys;
+  const response = await fetch(`${OIDC_ISSUER}/.well-known/jwks`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`GitHub OIDC key lookup returned HTTP ${response.status}`);
+  const body = await response.json() as { keys?: GitHubJwk[] };
+  if (!Array.isArray(body.keys) || body.keys.length === 0) throw new Error("GitHub OIDC returned no signing keys");
+  jwksCache = { keys: body.keys, expiresAt: Date.now() + 60 * 60 * 1000 };
+  return body.keys;
+}
+
+/** Validate signature, issuer, audience, repository, default branch and the exact allowed workflows. */
+export async function verifyGitHubActionsOidcToken(token: string): Promise<boolean> {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8")) as { alg?: string; kid?: string };
+    const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as {
+      iss?: string; aud?: string | string[]; exp?: number; nbf?: number;
+      repository?: string; repository_owner?: string; ref?: string; sub?: string;
+      workflow_ref?: string; event_name?: string;
+    };
+    if (header.alg !== "RS256" || !header.kid) return false;
+    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    const now = Math.floor(Date.now() / 1000);
+    if (claims.iss !== OIDC_ISSUER || !audiences.includes(OIDC_AUDIENCE)) return false;
+    if (!claims.exp || claims.exp < now - 30 || (claims.nbf && claims.nbf > now + 30)) return false;
+    if (claims.repository !== OIDC_REPOSITORY || claims.repository_owner !== "traderdiyor2-afk") return false;
+    if (claims.ref !== OIDC_REF || claims.sub !== `repo:${OIDC_REPOSITORY}:ref:${OIDC_REF}`) return false;
+    if (!claims.workflow_ref || !OIDC_WORKFLOWS.has(claims.workflow_ref)) return false;
+    if (claims.event_name !== "repository_dispatch" && claims.event_name !== "workflow_dispatch") return false;
+
+    const jwk = (await githubSigningKeys()).find((key) => key.kid === header.kid);
+    if (!jwk || jwk.kty !== "RSA" || (jwk.use && jwk.use !== "sig")) return false;
+    const publicKey = createPublicKey({ key: jwk as never, format: "jwk" });
+    return verifySignature("RSA-SHA256", Buffer.from(`${parts[0]}.${parts[1]}`), publicKey, Buffer.from(parts[2], "base64url"));
+  } catch {
+    return false;
+  }
+}
 
 export function rejectUnlessBearer(request: Request, secretEnv: string): Response | null {
   const secret = process.env[secretEnv]?.trim() ?? "";
@@ -36,6 +88,11 @@ export function rejectUnlessBearer(request: Request, secretEnv: string): Respons
   return null;
 }
 
-export function rejectUnlessRunner(request: Request): Response | null {
+export async function rejectUnlessRunner(request: Request): Promise<Response | null> {
+  const authorization = request.headers.get("authorization") ?? "";
+  const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  const secret = process.env.RENDER_WEBHOOK_SECRET?.trim() ?? "";
+  if (bearerToken && secret.length >= MIN_SECRET_LENGTH && secretsMatch(bearerToken, secret)) return null;
+  if (bearerToken && await verifyGitHubActionsOidcToken(bearerToken)) return null;
   return rejectUnlessBearer(request, "RENDER_WEBHOOK_SECRET");
 }
