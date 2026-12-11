@@ -1,7 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useLayoutEffect, useRef, useState } from "react";
 import { useCurrentFrame, useVideoConfig, AbsoluteFill } from "remotion";
 // Three.js is installed in the free GitHub render worker before rendering.
-// @ts-ignore - package is provisioned by the render workflow rather than the Next.js app bundle.
 import * as THREE from "three";
 
 export function ThreeScene({ prompt, intent }: { prompt: string; intent: string }) {
