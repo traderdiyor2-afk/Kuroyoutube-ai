@@ -51,7 +51,7 @@ export function readWorkerConfig(env: Record<string, string | undefined> = proce
 
   return {
     appUrl,
-    secret: required("RENDER_WEBHOOK_SECRET"),
+    secret: env.RENDER_WEBHOOK_SECRET?.trim() ?? "",
     projectId,
     runId: env.GITHUB_RUN_ID?.trim() || String(Date.now()),
     runAttempt: Number(env.GITHUB_RUN_ATTEMPT ?? "1") || 1,
