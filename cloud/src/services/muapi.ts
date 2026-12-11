@@ -1,5 +1,5 @@
 import { AiClipStatus, ProjectStatus, VisualSource } from "@/generated/prisma/enums";
-import { optionalEnv, requireEnv } from "@/lib/env";
+import { requireEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { EDITABLE_STATUSES } from "@/lib/statuses";
@@ -29,8 +29,9 @@ export const MUAPI_VIDEO_MODELS = [
   { endpoint: "veo3-fast-image-to-video", label: "Veo 3 Fast (premium)" },
 ] as const;
 
+/** Muapi is a paid hosted API; it is disabled in KURO free-only mode, even if a key exists. */
 export function muapiEnabled(): boolean {
-  return Boolean(optionalEnv("MUAPI_API_KEY"));
+  return false;
 }
 
 async function muapiFetch(path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
