@@ -79,12 +79,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: cloud/package-lock.json
+
+      - name: Synchronize lockfile for Three.js
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
@@ -95,12 +103,16 @@ jobs:
           path: cloud/node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('cloud/package-lock.json') }}
 
-      - name: Install FFmpeg media diagnostics
+      - name: Install free visual worker runtimes
         working-directory: .
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ffmpeg
+          sudo apt-get install --no-install-recommends -y ffmpeg blender libcairo2-dev libpango1.0-dev pkg-config
+          python -m pip install --user "manim==0.19.0"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           ffmpeg -version | head -n 1
+          blender --version | head -n 1
+          manim --version
 
       - name: Diagnose OIDC identity claims (never print the token)
         working-directory: .

@@ -51,6 +51,16 @@ export interface RenderJobScene {
   videoClipUrl: string | null;
   durationSeconds: number;
   words: Array<{ word: string; startMs: number; endMs: number }>;
+  narrationText?: string;
+  visualPrompt?: string;
+  stockQuery?: string;
+  visualPlan?: {
+    engine: "blender" | "manim" | "threejs" | "stock" | "remotion";
+    intent: "explanatory-data" | "spatial-3d" | "physical-object" | "live-action" | "motion-design";
+    reason: string;
+    fallbackOrder: Array<"blender" | "manim" | "threejs" | "stock" | "remotion">;
+    requiresTopicMatch: true;
+  };
 }
 
 export interface RenderJob {

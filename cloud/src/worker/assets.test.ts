@@ -19,11 +19,17 @@ async function stubAssetServer(failFirst: string[] = []) {
     pixels[offset + 1] = 40 + (y % 180);
     pixels[offset + 2] = 80 + ((x + y) % 150);
   }
-  const imageBytes = await sharp(pixels, { raw: { width: 400, height: 600, channels: 3 } }).jpeg().toBuffer();
   const fetchMock = vi.fn<FetchFn>(async (url) => {
     if (failures.delete(url)) return new Response("busy", { status: 503 });
     const ext = url.split(".").pop()!;
-    return new Response(ext === "jpg" ? imageBytes : `bytes of ${url}`, { headers: { "content-type": TYPES[ext] } });
+    if (ext === "jpg") {
+      const uniquePixels = Buffer.from(pixels);
+      const seed = [...url].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+      uniquePixels[0] = seed % 255;
+      const uniqueImage = await sharp(uniquePixels, { raw: { width: 400, height: 600, channels: 3 } }).jpeg().toBuffer();
+      return new Response(uniqueImage, { headers: { "content-type": TYPES[ext] } });
+    }
+    return new Response(`bytes of ${url}`, { headers: { "content-type": TYPES[ext] } });
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;

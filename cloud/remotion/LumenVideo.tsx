@@ -11,6 +11,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { ThreeScene } from "./ThreeScene";
 import {
   FPS,
   INTRO_FRAMES,
@@ -215,6 +216,8 @@ function SceneView({
     >
       {scene.videoSrc ? (
         <BRoll scene={{ ...scene, videoSrc: scene.videoSrc }} index={index} />
+      ) : scene.visualEngine === "threejs" ? (
+        <ThreeScene prompt={scene.visualPrompt ?? ""} intent="spatial-3d" requireWebGL={scene.visualEngine === "threejs"} />
       ) : scene.imageSrc ? (
         <KenBurns src={scene.imageSrc} index={index} />
       ) : (
@@ -282,18 +285,21 @@ function BrandFrame({ brand, format }: { brand: VideoBrand; format: VideoFormat 
 
 function BrandOutro({ brand, format }: { brand: VideoBrand; format: VideoFormat }) {
   const frame = useCurrentFrame();
-  const rise = interpolate(frame, [0, 12], [80, 0], { extrapolateRight: "clamp" });
-  const pulse = 1 + 0.06 * Math.sin((frame / FPS) * Math.PI * 2);
+  const rise = interpolate(frame, [0, 14], [56, 0], { extrapolateRight: "clamp" });
+  const pulse = 1 + 0.025 * Math.sin((frame / FPS) * Math.PI * 2);
   const big = format === "SHORT" ? 1 : 0.75;
+  const initials = brand.name.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "TK";
   return (
-    <AbsoluteFill style={{ background: `linear-gradient(160deg, ${brand.color}, #07111f)`, justifyContent: "center", alignItems: "center", gap: 44 * big, transform: `translateY(${rise}px)` }}>
-      <Audio src={IMPACT_SFX} volume={0.30} />
-      <Avatar brand={brand} size={260 * big} />
-      <div style={{ fontFamily: brandFont, fontWeight: 800, fontSize: 96 * big, color: "white", WebkitTextStroke: "8px #101827", paintOrder: "stroke fill", textAlign: "center" }}>{brand.name}</div>
-      <div style={{ transform: `scale(${pulse})`, background: "#e63946", color: "white", fontFamily: brandFont, fontWeight: 800, fontSize: 72 * big, padding: `${24 * big}px ${64 * big}px`, borderRadius: 999, boxShadow: "0 12px 30px rgba(0,0,0,0.3)" }}>
-        SUBSCRIBE
+    <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 28%, #17395b 0%, #091321 48%, #030712 100%)", justifyContent: "center", alignItems: "center", gap: 34 * big, transform: `translateY(${rise}px)`, paddingInline: 72 }}>
+      <Audio src={IMPACT_SFX} volume={0.24} />
+      <div style={{ width: 220 * big, height: 220 * big, borderRadius: 56 * big, display: "grid", placeItems: "center", background: `linear-gradient(145deg, ${brand.color}, #10233c)`, border: "2px solid rgba(255,255,255,0.65)", boxShadow: "0 24px 80px rgba(0,0,0,0.42), 0 0 64px rgba(37,99,235,0.22)", transform: `scale(${pulse})` }}>
+        <span style={{ fontFamily: brandFont, fontWeight: 900, fontSize: 104 * big, letterSpacing: "-0.08em", color: "white" }}>{initials}</span>
       </div>
-      <div style={{ fontFamily: brandFont, fontWeight: 800, fontSize: 48 * big, color: "white", textAlign: "center", paddingInline: 80 }}>{brand.cta}</div>
+      <div style={{ fontFamily: brandFont, fontWeight: 900, fontSize: 104 * big, color: "white", letterSpacing: "-0.045em", textAlign: "center" }}>{brand.name}</div>
+      <div style={{ width: 150 * big, height: 7 * big, borderRadius: 99, background: "linear-gradient(90deg, #38bdf8, #60a5fa, #fbbf24)" }} />
+      <div style={{ fontFamily: brandFont, fontWeight: 900, fontSize: 44 * big, color: "#bfdbfe", textAlign: "center", letterSpacing: "0.12em" }}>THE STORY BEHIND THE TREND</div>
+      <div style={{ fontFamily: brandFont, fontWeight: 650, fontSize: 42 * big, color: "white", textAlign: "center", lineHeight: 1.25, paddingInline: 24 }}>{brand.cta}</div>
+      <div style={{ fontFamily: brandFont, fontWeight: 800, fontSize: 34 * big, color: "#93c5fd", letterSpacing: "0.16em" }}>FOLLOW {brand.name.toUpperCase()}</div>
     </AbsoluteFill>
   );
 }

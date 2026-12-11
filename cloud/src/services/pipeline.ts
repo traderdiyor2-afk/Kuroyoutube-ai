@@ -13,6 +13,7 @@ import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
 import { voiceForLanguage } from "@/lib/voices";
 import { queueKokoroVoice } from "./kokoroVoice";
 import { canvasFor, findStockVisual, generatePollinationsImage } from "./visualFetcher";
+import { buildTopicLockedImagePrompt } from "./visualPlanner";
 
 /**
  * Database-aware orchestration used by the studio's API routes (and later by the runner).
@@ -299,8 +300,9 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
   const generateImage = async (): Promise<Prisma.SceneUpdateInput> => {
     const prompt = request.visualPrompt?.trim() || scene.visualPrompt?.trim();
     if (!prompt) throw new PipelineError("CONFLICT", "The scene has no visual prompt.");
+    const topicLockedPrompt = buildTopicLockedImagePrompt(scene.narrationText, prompt);
     const style = project.channel.defaultVisualPrompt?.trim();
-    const image = await generatePollinationsImage(style ? `${prompt}. Style: ${style}` : prompt, canvas);
+    const image = await generatePollinationsImage(style ? `${topicLockedPrompt} Style direction only (never override the subject): ${style}` : topicLockedPrompt, canvas);
     const ext = IMAGE_EXTENSIONS[image.contentType.split(";")[0]] ?? "jpg";
     const path = `projects/${project.id}/scenes/${scene.id}/visual-${shortHash(prompt, image.seed)}.${ext}`;
     return {

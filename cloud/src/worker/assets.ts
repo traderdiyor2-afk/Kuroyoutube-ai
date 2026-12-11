@@ -1,12 +1,15 @@
-import { createWriteStream } from "node:fs";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { Readable } from "node:stream";
+import { createWriteStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
-import type { LumenVideoProps, VideoScene } from "../../remotion/timeline";
+import { dimensionsFor, type LumenVideoProps, type VideoScene } from "../../remotion/timeline";
 import type { RenderJob } from "@/services/renderContract";
+import { visualBriefQuality, visualQueryQuality } from "@/services/visualPlanner";
+import { renderSpecialistScene } from "./visualWorker";
 import { validateStillImageQuality } from "./qualityGate";
 import { inspectAudioLevels, inspectVideoFrames, validateAudioLevels, validateVideoFrames } from "./mediaDiagnostics";
 
@@ -88,7 +91,33 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     warnings.forEach((warning) => console.warn("[media-quality] " + warning + " (" + path.basename(filePath) + ")"));
   });
 
+  const seenVisualHashes = new Map<string, number>();
+  const assertVisualNotRepeated = async (filePath: string, sceneIndex: number) => {
+    const digest = createHash("sha256").update(await readFile(filePath)).digest("hex");
+    const previous = seenVisualHashes.get(digest);
+    if (previous !== undefined) {
+      throw new Error(`Scene ${sceneIndex + 1} repeats the exact same visual asset as scene ${previous + 1}; refusing a repetitive render.`);
+    }
+    seenVisualHashes.set(digest, sceneIndex);
+  };
+
   const scenes = await mapLimit(job.scenes, options.concurrency ?? 4, async (scene): Promise<VideoScene> => {
+    const plan = scene.visualPlan;
+    if (plan) {
+      console.info(`[visual-plan] Scene ${scene.sceneIndex + 1}: ${plan.engine} / ${plan.intent} — ${plan.reason}`);
+    }
+    if (plan?.requiresTopicMatch && scene.narrationText && scene.visualPrompt) {
+      const briefCheck = visualBriefQuality(scene.narrationText, scene.visualPrompt);
+      if (!briefCheck.ok) {
+        throw new Error(`Scene ${scene.sceneIndex + 1} failed narration-to-visual QA: ${briefCheck.reason}`);
+      }
+    }
+    if (plan?.engine === "stock" && scene.stockQuery && scene.visualPrompt) {
+      const queryCheck = visualQueryQuality(scene.stockQuery, scene.visualPrompt);
+      if (!queryCheck.ok) {
+        throw new Error(`Scene ${scene.sceneIndex + 1} failed visual relevance QA: ${queryCheck.reason} (query: "${scene.stockQuery}")`);
+      }
+    }
     const prefix = path.join(publicDir, `scene-${String(scene.sceneIndex).padStart(3, "0")}`);
     const audio = await downloadFile(scene.audioUrl, `${prefix}-voice`, options.downloadOptions);
     await inspectAudio(audio);
@@ -97,8 +126,30 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     let videoDurationSeconds: number | null = null;
     let videoFailure: unknown = null;
 
-    // Prefer motion footage, but recover with the scene still if the clip fails validation.
-    if (scene.videoClipUrl) {
+    // Prefer a topic-matched specialist-generated moving scene when its free runtime is installed.
+    if (plan && (plan.engine === "blender" || plan.engine === "manim")) {
+      const generated = await renderSpecialistScene(scene, publicDir, dimensionsFor(job.format));
+      console.info(`[visual-worker] Scene ${scene.sceneIndex + 1}: ${generated.reason}`);
+      if (generated.filePath) {
+        try {
+          video = path.basename(generated.filePath);
+          videoDurationSeconds = await options.measureVideo(generated.filePath);
+          if (!Number.isFinite(videoDurationSeconds) || videoDurationSeconds === null || videoDurationSeconds <= 0) {
+            throw new Error("specialist worker output has no valid duration");
+          }
+          await inspectVideo(generated.filePath);
+          await assertVisualNotRepeated(generated.filePath, scene.sceneIndex);
+        } catch (error) {
+          videoFailure = error;
+          video = null;
+          videoDurationSeconds = null;
+          await rm(generated.filePath, { force: true });
+        }
+      }
+    }
+
+    // Prefer existing moving footage next; recover with a scene still only when no motion source survives.
+    if (!video && scene.videoClipUrl) {
       try {
         video = await downloadFile(scene.videoClipUrl, `${prefix}-clip`, options.downloadOptions);
         videoDurationSeconds = await options.measureVideo(video);
@@ -106,6 +157,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
           throw new Error("video clip has no valid duration metadata");
         }
         await inspectVideo(video);
+        await assertVisualNotRepeated(video, scene.sceneIndex);
       } catch (error) {
         videoFailure = error;
         video = null;
@@ -115,7 +167,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       }
     }
 
-    if (!video && scene.imageUrl) {
+    if (!video && !image && scene.imageUrl) {
       try {
         image = await downloadFile(scene.imageUrl, `${prefix}-image`, options.downloadOptions);
         const [metadata, stats] = await Promise.all([sharp(image).metadata(), sharp(image).stats()]);
@@ -127,6 +179,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
           ? 0.2126 * channels[0].stdev + 0.7152 * channels[1].stdev + 0.0722 * channels[2].stdev
           : channels[0]?.stdev ?? Number.NaN;
         validateStillImageQuality({ width: metadata.width ?? 0, height: metadata.height ?? 0, meanLuma, luminanceDeviation });
+        await assertVisualNotRepeated(image, scene.sceneIndex);
         if (videoFailure) console.warn(`[media-repair] Scene ${scene.sceneIndex + 1} recovered with its still-image fallback.`);
       } catch (imageError) {
         throw new Error(`Scene ${scene.sceneIndex + 1} failed both its preferred clip and still-image fallback. Clip: ${String(videoFailure ?? "not configured")}; image: ${String(imageError)}`);
@@ -143,6 +196,8 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       videoDurationSeconds,
       durationSeconds: scene.durationSeconds,
       words: scene.words,
+      ...(plan?.engine ? { visualEngine: plan.engine } : {}),
+      ...(scene.visualPrompt ? { visualPrompt: scene.visualPrompt } : {}),
     };
   });
 

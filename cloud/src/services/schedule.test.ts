@@ -61,3 +61,15 @@ describe("firstFreeSlot", () => {
     expect(firstFreeSlot({ ...channel, postingCron: null }, [], NOW)).toBeNull();
   });
 });
+
+describe("TrendKuro two-Shorts daily cadence", () => {
+  it("creates exactly two local-time slots per calendar day across the DST season", () => {
+    const times = nextPostingTimes("0 14,19 * * *", "America/New_York", 4, new Date("2026-12-11T00:00:00Z"));
+    expect(times.map((time) => time.toISOString())).toEqual([
+      "2026-12-11T19:00:00.000Z",
+      "2026-12-12T00:00:00.000Z",
+      "2026-12-12T19:00:00.000Z",
+      "2026-12-13T00:00:00.000Z",
+    ]);
+  });
+});

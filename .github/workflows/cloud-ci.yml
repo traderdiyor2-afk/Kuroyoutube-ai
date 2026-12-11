@@ -24,6 +24,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
@@ -31,11 +36,18 @@ jobs:
           cache: npm
           cache-dependency-path: cloud/package-lock.json
 
+      - name: Synchronize lockfile for Three.js
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
       - name: Install dependencies
         run: npm ci
 
       - name: Validate Prisma schema
         run: npx prisma validate
+
+      - name: Validate visual worker Python syntax
+        working-directory: .
+        run: python3 -m py_compile cloud/visual-workers/blender_scene.py cloud/visual-workers/manim_scene.py cloud/visual-workers/engine_router.py
 
       - name: Lint
         run: npm run lint
@@ -64,6 +76,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
@@ -71,8 +88,21 @@ jobs:
           cache: npm
           cache-dependency-path: cloud/package-lock.json
 
+      - name: Synchronize lockfile for Three.js
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
       - name: Install dependencies
         run: npm ci
+
+      - name: Install free visual worker runtimes
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg blender libegl1 libgl1 python3-pip python3-dev libcairo2-dev libpango1.0-dev pkg-config libavformat-dev libavcodec-dev libavdevice-dev libavutil-dev libavfilter-dev libswscale-dev libswresample-dev
+          python -m pip install --user "manim==0.19.0"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          blender --version | head -n 1
+          manim --version
 
       - name: Install FFmpeg media diagnostics
         working-directory: .
@@ -86,6 +116,10 @@ jobs:
         with:
           path: cloud/node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('cloud/package-lock.json') }}
+
+      - name: Render real Blender and Manim scene fixtures
+        working-directory: cloud
+        run: python scripts/test-visual-workers.py
 
       - name: Smoke render (9:16 Short)
         run: npm run render:smoke
