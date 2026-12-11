@@ -208,6 +208,6 @@ export async function findMoments(input: FindMomentsInput): Promise<FoundMoments
   // source cleanly so the queue can continue and the user can retry with captions.
   throw new PipelineError(
     "PROVIDER",
-    "YouTube blocked timed captions for this video. Video-only AI analysis is disabled to prevent unsupported requests and unexpected paid usage. Try again later or choose a video with captions.",
+    "No timed caption source returned usable captions. Clip Finder tries YouTube-native captions, then configured Supadata and GetYouTubeTranscript fallbacks. Add SUPADATA_API_KEY and/or GETYOUTUBETRANSCRIPT_API_KEY to enable hosted fallbacks. Video-only AI analysis stays disabled to prevent unexpected paid usage.",
   );
 }
