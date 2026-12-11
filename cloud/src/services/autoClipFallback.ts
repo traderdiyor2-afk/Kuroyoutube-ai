@@ -70,7 +70,7 @@ export async function findMomentsWithAutoClip(input: {
     method: "PUT",
     body: JSON.stringify({
       active_provider: "ollama",
-      providers: { ollama: { model: process.env.AUTOCLIP_OLLAMA_MODEL?.trim() || "llama3.2:3b", base_url: process.env.AUTOCLIP_OLLAMA_BASE_URL?.trim() || "http://ollama:11434" } },
+      providers: { ollama: { model: process.env.AUTOCLIP_OLLAMA_MODEL?.trim() || "llama3.1:8b", base_url: process.env.AUTOCLIP_OLLAMA_BASE_URL?.trim() || "http://ollama:11434" } },
     }),
   });
   const url = `https://www.youtube.com/watch?v=${input.videoId}`;
