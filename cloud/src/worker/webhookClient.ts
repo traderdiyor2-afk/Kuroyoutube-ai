@@ -20,6 +20,26 @@ export class WebhookError extends Error {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Fetch a fresh, short-lived GitHub OIDC token for each webhook; fall back to a legacy secret locally. */
+async function runnerAuthorization(secret: string): Promise<string> {
+  const requestUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+  const requestToken = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (requestUrl && requestToken) {
+    const endpoint = new URL(requestUrl);
+    endpoint.searchParams.set("audience", "kuroyoutube-ai");
+    const response = await fetch(endpoint.toString(), {
+      headers: { Authorization: `bearer ${requestToken}` },
+      signal: AbortSignal.timeout(10_000),
+      cache: "no-store",
+    });
+    if (!response.ok) throw new WebhookError(`GitHub OIDC token request returned HTTP ${response.status}`, response.status);
+    const payload = await response.json() as { value?: string };
+    if (payload.value) return `Bearer ${payload.value}`;
+  }
+  if (secret.trim()) return `Bearer ${secret}`;
+  throw new WebhookError("No GitHub OIDC token or legacy render secret is available", 401);
+}
+
 /** The render worker's line back to the Next.js app. Retries transient failures only. */
 export class RenderWebhookClient {
   constructor(
@@ -36,9 +56,10 @@ export class RenderWebhookClient {
 
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
+        const authorization = await runnerAuthorization(this.secret);
         const res = await fetch(url, {
           method: "POST",
-          headers: { Authorization: `Bearer ${this.secret}`, "Content-Type": "application/json" },
+          headers: { Authorization: authorization, "Content-Type": "application/json" },
           body: JSON.stringify({ event, ...this.ids, ...body }),
           signal: AbortSignal.timeout(60_000),
         });
