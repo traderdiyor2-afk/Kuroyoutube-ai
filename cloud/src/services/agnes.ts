@@ -1,5 +1,5 @@
 import { AiClipStatus, ProjectStatus, VisualSource } from "@/generated/prisma/enums";
-import { optionalEnv, requireEnv } from "@/lib/env";
+import { requireEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { EDITABLE_STATUSES } from "@/lib/statuses";
@@ -10,8 +10,9 @@ import { clipPromptFor } from "./wan2gp";
 const API = "https://apihub.agnes-ai.com";
 export const AGNES_TIMEOUT_MS = 30 * 60 * 1000;
 
+/** Agnes is a paid hosted API; it is disabled in KURO free-only mode, even if a key exists. */
 export function agnesEnabled(): boolean {
-  return Boolean(optionalEnv("AGNES_API_KEY"));
+  return false;
 }
 
 async function agnesFetch(path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
@@ -43,7 +44,7 @@ async function agnesFetch(path: string, init: RequestInit = {}): Promise<Record<
 }
 
 export async function queueAgnesClip(sceneId: string, prompt?: string) {
-  if (!agnesEnabled()) throw new PipelineError("CONFIG", "Add AGNES_API_KEY in Vercel to enable Agnes video generation.");
+  if (!agnesEnabled()) throw new PipelineError("CONFIG", "Agnes paid video generation is disabled in KURO free-only mode.");
   const scene = await prisma.scene.findUnique({
     where: { id: sceneId },
     include: { project: { include: { channel: true } } },
