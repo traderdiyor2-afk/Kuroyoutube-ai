@@ -24,7 +24,7 @@ async function supadata(videoId: string): Promise<TimedTranscript> {
   if (!key) throw new Error("SUPADATA_API_KEY is not configured");
   const url = new URL("https://api.supadata.ai/v1/transcript");
   url.searchParams.set("url", videoUrl(videoId));
-  url.searchParams.set("lang", "en");
+  // Leave language unset so the provider returns the video's original caption language.
   url.searchParams.set("mode", "native"); // captions only; never trigger paid AI transcription automatically
   // text=false is the default and preserves timestamped chunks.
   let response = await fetch(url, { headers: { "x-api-key": key }, signal: AbortSignal.timeout(20_000) });
