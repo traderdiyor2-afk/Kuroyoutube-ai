@@ -4,18 +4,16 @@ name: Autopilot
 # next autopilot step until it reports there is nothing left to do. Each call is one small step
 # (plan, script, fill a scene, dispatch a render); see cloud/src/services/autopilot.ts.
 #
-# Needs no checkout or install, so a run costs seconds of runner time. Uses the same repository
-# secrets as render-video.yml: APP_URL and RENDER_WEBHOOK_SECRET.
-#
-# GitHub runs schedules from the default branch only, may start them some minutes late, and
-# pauses them after 60 days without repository activity (public repositories).
+# Recurring runs are handled by Supabase Cron. Manual/repository-dispatch runs authenticate
+# with GitHub's short-lived OIDC tokens, so no repository secret needs to be copied.
 
 on:
   repository_dispatch:
     types: [autopilot]
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  id-token: write
 
 # One autopilot at a time; a second request waits for the first instead of racing it.
 concurrency:
@@ -27,14 +25,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      APP_URL: ${{ secrets.APP_URL }}
-      RUNNER_SECRET: ${{ secrets.RENDER_WEBHOOK_SECRET }}
+      APP_URL: https://kuroyoutube-ai.vercel.app
     steps:
       - name: Run autopilot steps until idle
         run: |
           set -uo pipefail
-          if [[ -z "$APP_URL" || -z "$RUNNER_SECRET" ]]; then
-            echo "::error::Add the APP_URL and RENDER_WEBHOOK_SECRET repository secrets"
+          if [[ -z "$APP_URL" ]]; then
+            echo "::error::APP_URL is not configured"
             exit 1
           fi
 
@@ -42,8 +39,15 @@ jobs:
           steps=0
           failures=0
           while (( SECONDS < deadline )); do
+            token_json=$(curl -fsS --get --data-urlencode "audience=kuroyoutube-ai" \
+              -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL") || token_json="{}"
+            runner_token=$(jq -r '.value // empty' <<< "$token_json")
+            if [[ -z "$runner_token" ]]; then
+              echo "::error::Could not obtain GitHub OIDC token"
+              exit 1
+            fi
             code=$(curl -sS -o response.json -w "%{http_code}" --max-time 320 -X POST \
-              -H "Authorization: Bearer $RUNNER_SECRET" "${APP_URL%/}/api/autopilot/tick") || code=000
+              -H "Authorization: Bearer $runner_token" "${APP_URL%/}/api/autopilot/tick") || code=000
             action=$(jq -r '.action // "unknown"' response.json 2>/dev/null || echo unknown)
             message=$(jq -r '.message // empty' response.json 2>/dev/null || true)
             more=$(jq -r '.more // false' response.json 2>/dev/null || echo false)
@@ -54,7 +58,7 @@ jobs:
               failures=$((failures + 1))
               echo "::warning::Autopilot step returned HTTP $code: $(head -c 300 response.json 2>/dev/null)"
               if [[ "$code" == 401 ]]; then
-                echo "::error::The app rejected RENDER_WEBHOOK_SECRET. Copy the exact RENDER_WEBHOOK_SECRET value from Vercel (Production) into this repository's secret of the same name, then re-run."
+                echo "::error::The app rejected the GitHub OIDC token. Check the allowed repository, workflow and default-branch claims in runnerAuth.ts."
                 exit 1
               fi
               if (( failures >= 3 )); then
