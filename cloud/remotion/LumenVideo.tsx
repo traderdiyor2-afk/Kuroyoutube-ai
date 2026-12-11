@@ -11,6 +11,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { ThreeScene } from "./ThreeScene";
 import {
   FPS,
   INTRO_FRAMES,
