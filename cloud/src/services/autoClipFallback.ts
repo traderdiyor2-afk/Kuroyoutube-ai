@@ -62,6 +62,15 @@ export async function findMomentsWithAutoClip(input: {
   const base = process.env.AUTOCLIP_BASE_URL?.trim().replace(/\/+$/, "");
   if (!base) return null;
 
+  // Configure the local Ollama provider on every run so the container-to-container
+  // address is correct even when AutoClip was first installed with localhost defaults.
+  await request(base, "/api/settings", {
+    method: "PUT",
+    body: JSON.stringify({
+      active_provider: "ollama",
+      providers: { ollama: { model: process.env.AUTOCLIP_OLLAMA_MODEL?.trim() || "llama3.2:3b", base_url: process.env.AUTOCLIP_OLLAMA_BASE_URL?.trim() || "http://ollama:11434" } },
+    }),
+  });
   const url = `https://www.youtube.com/watch?v=${input.videoId}`;
   const source = record(await request(base, "/api/sources/youtube", {
     method: "POST",
