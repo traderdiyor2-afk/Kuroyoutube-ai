@@ -1,16 +1,19 @@
 import type { TimedSegment } from "./videoResearch";
 
 type TimedTranscript = { language: string; segments: TimedSegment[] };
+type JsonRecord = Record<string, unknown>;
+const record = (value: unknown): JsonRecord => typeof value === "object" && value !== null && !Array.isArray(value) ? value as JsonRecord : {};
 
 const videoUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function parseSegments(value: unknown, scale: number): TimedSegment[] {
   if (!Array.isArray(value)) return [];
-  return value.flatMap((item: any) => {
-    const start = Number(item?.start ?? item?.offset);
-    const duration = Number(item?.duration ?? item?.dur);
-    const text = typeof item?.text === "string" ? item.text.trim() : "";
+  return value.flatMap((item) => {
+    const row = record(item);
+    const start = Number(row.start ?? row.offset);
+    const duration = Number(row.duration ?? row.dur);
+    const text = typeof row.text === "string" ? row.text.trim() : "";
     if (!text || !Number.isFinite(start) || !Number.isFinite(duration) || duration <= 0) return [];
     return [{ start: start / scale, end: (start + duration) / scale, text }];
   });
@@ -25,7 +28,7 @@ async function supadata(videoId: string): Promise<TimedTranscript> {
   url.searchParams.set("mode", "native"); // captions only; never trigger paid AI transcription automatically
   // text=false is the default and preserves timestamped chunks.
   let response = await fetch(url, { headers: { "x-api-key": key }, signal: AbortSignal.timeout(20_000) });
-  let body: any = await response.json().catch(() => ({}));
+  let body = record(await response.json().catch(() => ({})));
   if (response.status === 202 && typeof body.jobId === "string") {
     const jobId = body.jobId;
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -33,11 +36,11 @@ async function supadata(videoId: string): Promise<TimedTranscript> {
       response = await fetch(`https://api.supadata.ai/v1/transcript/${encodeURIComponent(jobId)}`, {
         headers: { "x-api-key": key }, signal: AbortSignal.timeout(20_000),
       });
-      body = await response.json().catch(() => ({}));
+      body = record(await response.json().catch(() => ({})));
       if (response.status !== 202 && body.status !== "queued" && body.status !== "active") break;
     }
   }
-  if (!response.ok) throw new Error(`Supadata transcript failed (${response.status}): ${String(body?.error?.title ?? body?.message ?? "").slice(0, 180)}`);
+  if (!response.ok) throw new Error(`Supadata transcript failed (${response.status}): ${String(record(body.error).title ?? body.message ?? "").slice(0, 180)}`);
   const segments = parseSegments(body?.content, 1000); // Supadata offsets/durations are milliseconds.
   if (!segments.length) throw new Error("Supadata returned no timestamped caption chunks");
   return { language: String(body.lang ?? "en"), segments };
@@ -54,7 +57,7 @@ async function getYouTubeTranscript(videoId: string): Promise<TimedTranscript> {
     signal: AbortSignal.timeout(20_000),
   });
   let body: any = await response.json().catch(() => ({}));
-  const jobId = body?.job?.job_id;
+  const jobId = record(body.job).job_id;
   if (response.status === 202 && typeof jobId === "string") {
     for (let attempt = 0; attempt < 4; attempt++) {
       await sleep(5_000);
@@ -62,14 +65,14 @@ async function getYouTubeTranscript(videoId: string): Promise<TimedTranscript> {
       poll.searchParams.set("id", jobId);
       poll.searchParams.set("timestamps", "true");
       response = await fetch(poll, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20_000) });
-      body = await response.json().catch(() => ({}));
-      if (response.status !== 202 && body?.job?.status !== "running") break;
+      body = record(await response.json().catch(() => ({})));
+      if (response.status !== 202 && record(body.job).status !== "running") break;
     }
   }
-  if (!response.ok || body?.success === false) {
-    throw new Error(`GetYouTubeTranscript failed (${response.status}): ${String(body?.error?.message ?? body?.message ?? "").slice(0, 180)}`);
+  if (!response.ok || body.success === false) {
+    throw new Error(`GetYouTubeTranscript failed (${response.status}): ${String(record(body.error).message ?? body.message ?? "").slice(0, 180)}`);
   }
-  const data = body?.data ?? body;
+  const data = record(body.data ?? body);
   const segments = parseSegments(data?.segments, 1); // start/duration are already seconds.
   if (!segments.length) throw new Error("GetYouTubeTranscript returned no timestamped caption segments");
   return { language: String(data.language_code ?? data.language ?? "en"), segments };
