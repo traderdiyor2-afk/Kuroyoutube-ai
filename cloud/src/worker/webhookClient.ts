@@ -21,7 +21,7 @@ export class WebhookError extends Error {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Fetch a fresh, short-lived GitHub OIDC token for each webhook; fall back to a legacy secret locally. */
-async function runnerAuthorization(secret: string): Promise<string> {
+export async function runnerAuthorization(secret: string): Promise<string> {
   const requestUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
   const requestToken = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
   if (requestUrl && requestToken) {
