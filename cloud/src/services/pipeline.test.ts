@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   videoProject: { findUnique: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
-  scene: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
+  scene: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
 }));
 const dispatchRenderWorkflow = vi.hoisted(() => vi.fn());
 
@@ -12,7 +12,7 @@ const visuals = vi.hoisted(() => ({ generatePollinationsImage: vi.fn(), findStoc
 vi.mock("./visualFetcher", async (importOriginal) => ({ ...(await importOriginal<object>()), ...visuals }));
 
 import { PipelineError } from "@/lib/errors";
-import { assetStatusFor, dispatchCloudRender, generateProjectAssets, regenerateSceneAudio, regenerateSceneVisual, sceneNeedsFill } from "./pipeline";
+import { assetStatusFor, dispatchCloudRender, generateProjectAssets, regenerateSceneAudio, regenerateSceneVisual, sceneNeedsFill, shouldQueueKokoroVoice, KOKORO_FALLBACK_AFTER_MS } from "./pipeline";
 
 interface FakeScene {
   id: string;
@@ -32,6 +32,25 @@ const complete = (sceneIndex: number): FakeScene => ({
   imageUrl: "https://cdn/img.jpg",
   videoClipUrl: null,
   durationSeconds: 4.2,
+});
+
+describe("shouldQueueKokoroVoice", () => {
+  const now = new Date("2026-12-11T12:00:00.000Z");
+  it("queues a fresh English scene for the free Kokoro worker", () => {
+    expect(shouldQueueKokoroVoice({ voiceJobStatus: null, voiceJobUpdatedAt: null, voiceJobAttempts: 0 }, now)).toBe(true);
+  });
+  it("keeps a recent worker claim alive", () => {
+    expect(shouldQueueKokoroVoice({ voiceJobStatus: "RUNNING", voiceJobUpdatedAt: new Date(now.getTime() - 60_000), voiceJobAttempts: 1 }, now)).toBe(true);
+  });
+  it("falls back to Edge TTS when the worker is stale or exhausted", () => {
+    expect(shouldQueueKokoroVoice({ voiceJobStatus: "QUEUED", voiceJobUpdatedAt: new Date(now.getTime() - KOKORO_FALLBACK_AFTER_MS - 1), voiceJobAttempts: 0 }, now)).toBe(false);
+    expect(shouldQueueKokoroVoice({ voiceJobStatus: "RUNNING", voiceJobUpdatedAt: null, voiceJobAttempts: 1 }, now)).toBe(false);
+    expect(shouldQueueKokoroVoice({ voiceJobStatus: "FAILED", voiceJobUpdatedAt: now, voiceJobAttempts: 4 }, now)).toBe(false);
+    expect(shouldQueueKokoroVoice({ voiceJobStatus: "DONE", voiceJobUpdatedAt: now, voiceJobAttempts: 1 }, now)).toBe(false);
+  });
+  it("allows a failed job to retry while attempts remain", () => {
+    expect(shouldQueueKokoroVoice({ voiceJobStatus: "FAILED", voiceJobUpdatedAt: now, voiceJobAttempts: 2 }, now)).toBe(true);
+  });
 });
 
 beforeEach(() => {
