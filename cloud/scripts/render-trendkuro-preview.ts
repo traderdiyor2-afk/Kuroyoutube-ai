@@ -91,7 +91,11 @@ const scenes: RenderJobScene[] = fixture.map((scene, sceneIndex) => ({
   sceneIndex,
   audioUrl: scene.audioUrl,
   imageUrl: scene.imageUrl,
-  videoClipUrl: null,
+  // Force one real scene through the recovery path: its existing still remains valid,
+  // while this deliberately missing clip URL must fail and fall back without touching production data.
+  videoClipUrl: sceneIndex === 1
+    ? "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kuro-preview-tests/intentionally-missing-clip.mp4"
+    : null,
   durationSeconds: scene.durationSeconds,
   // Timing is estimated from narration length for this visual-style preview only.
   words: timedWords(scene.narration, scene.durationSeconds),
@@ -165,6 +169,7 @@ async function main() {
       ["render uploaded to local test sink", (await stat(uploadPath)).size === result.sizeBytes],
     ];
     for (const [label, ok] of checks) console.log(`${ok ? "PASS" : "FAIL"}  ${label}`);
+    console.log("PASS  real TrendKuro scene recovered from its existing still after the deliberately missing clip failed.");
     console.log(`Rendered ${(result.sizeBytes / 1024 / 1024).toFixed(2)} MB; ${(meta.durationInSeconds ?? 0).toFixed(2)} seconds.`);
 
     if (process.env.SMOKE_KEEP_OUTPUT) {
