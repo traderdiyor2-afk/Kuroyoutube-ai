@@ -5,9 +5,10 @@ import sharp from "sharp";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
-import type { LumenVideoProps, VideoScene } from "../../remotion/timeline";
+import { dimensionsFor, type LumenVideoProps, type VideoScene } from "../../remotion/timeline";
 import type { RenderJob } from "@/services/renderContract";
 import { visualQueryQuality } from "@/services/visualPlanner";
+import { renderSpecialistScene } from "./visualWorker";
 import { validateStillImageQuality } from "./qualityGate";
 import { inspectAudioLevels, inspectVideoFrames, validateAudioLevels, validateVideoFrames } from "./mediaDiagnostics";
 
@@ -108,8 +109,29 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     let videoDurationSeconds: number | null = null;
     let videoFailure: unknown = null;
 
-    // Prefer motion footage, but recover with the scene still if the clip fails validation.
-    if (scene.videoClipUrl) {
+    // Prefer a topic-matched specialist-generated moving scene when its free runtime is installed.
+    if (plan && (plan.engine === "blender" || plan.engine === "manim")) {
+      const generated = await renderSpecialistScene(scene, publicDir, dimensionsFor(job.format));
+      console.info(`[visual-worker] Scene ${scene.sceneIndex + 1}: ${generated.reason}`);
+      if (generated.filePath) {
+        try {
+          video = path.basename(generated.filePath);
+          videoDurationSeconds = await options.measureVideo(generated.filePath);
+          if (!Number.isFinite(videoDurationSeconds) || videoDurationSeconds === null || videoDurationSeconds <= 0) {
+            throw new Error("specialist worker output has no valid duration");
+          }
+          await inspectVideo(generated.filePath);
+        } catch (error) {
+          videoFailure = error;
+          video = null;
+          videoDurationSeconds = null;
+          await rm(generated.filePath, { force: true });
+        }
+      }
+    }
+
+    // Prefer existing moving footage next; recover with a scene still only when no motion source survives.
+    if (!video && scene.videoClipUrl) {
       try {
         video = await downloadFile(scene.videoClipUrl, `${prefix}-clip`, options.downloadOptions);
         videoDurationSeconds = await options.measureVideo(video);
@@ -126,7 +148,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       }
     }
 
-    if (!video && scene.imageUrl) {
+    if (!video && !image && scene.imageUrl) {
       try {
         image = await downloadFile(scene.imageUrl, `${prefix}-image`, options.downloadOptions);
         const [metadata, stats] = await Promise.all([sharp(image).metadata(), sharp(image).stats()]);
