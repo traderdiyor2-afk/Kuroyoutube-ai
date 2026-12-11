@@ -9,6 +9,8 @@ const MIN_SECRET_LENGTH = 32;
 const OIDC_ISSUER = "https://token.actions.githubusercontent.com";
 const OIDC_AUDIENCE = "kuroyoutube-ai";
 const OIDC_REPOSITORY = "traderdiyor2-afk/Kuroyoutube-ai";
+const OIDC_REPOSITORY_OWNER_ID = "365525442";
+const OIDC_REPOSITORY_ID = "1485666242";
 const OIDC_REF = "refs/heads/claude/epic-cannon-4u9o4s";
 const OIDC_WORKFLOW_EVENTS = new Map<string, ReadonlySet<string>>([
   [`${OIDC_REPOSITORY}/.github/workflows/render-video.yml@${OIDC_REF}`, new Set(["repository_dispatch", "workflow_dispatch"])],
@@ -38,7 +40,8 @@ export async function verifyGitHubActionsOidcToken(token: string): Promise<boole
     const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8")) as { alg?: string; kid?: string };
     const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as {
       iss?: string; aud?: string | string[]; exp?: number; nbf?: number;
-      repository?: string; repository_owner?: string; ref?: string; sub?: string;
+      repository?: string; repository_owner?: string; repository_id?: string | number;
+      repository_owner_id?: string | number; ref?: string; sub?: string;
       workflow_ref?: string; event_name?: string;
     };
     if (header.alg !== "RS256" || !header.kid) return false;
@@ -47,7 +50,9 @@ export async function verifyGitHubActionsOidcToken(token: string): Promise<boole
     if (claims.iss !== OIDC_ISSUER || !audiences.includes(OIDC_AUDIENCE)) return false;
     if (!claims.exp || claims.exp < now - 30 || (claims.nbf && claims.nbf > now + 30)) return false;
     if (claims.repository !== OIDC_REPOSITORY || claims.repository_owner !== "traderdiyor2-afk") return false;
-    if (claims.ref !== OIDC_REF || claims.sub !== `repo:${OIDC_REPOSITORY}:ref:${OIDC_REF}`) return false;
+    if (String(claims.repository_id) !== OIDC_REPOSITORY_ID || String(claims.repository_owner_id) !== OIDC_REPOSITORY_OWNER_ID) return false;
+    const immutableSubject = `repo:traderdiyor2-afk@${OIDC_REPOSITORY_OWNER_ID}/Kuroyoutube-ai@${OIDC_REPOSITORY_ID}:ref:${OIDC_REF}`;
+    if (claims.ref !== OIDC_REF || claims.sub !== immutableSubject) return false;
     const allowedEvents = claims.workflow_ref ? OIDC_WORKFLOW_EVENTS.get(claims.workflow_ref) : undefined;
     if (!allowedEvents || !claims.event_name || !allowedEvents.has(claims.event_name)) return false;
 
