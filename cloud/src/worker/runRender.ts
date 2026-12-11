@@ -10,6 +10,7 @@ import { planEncoding } from "./encoding";
 import { validateRenderedMedia } from "./qualityGate";
 import { inspectAndValidateFinalMedia } from "./mediaDiagnostics";
 import { RenderWebhookClient } from "./webhookClient";
+import { renderWithFfmpegFallback } from "./ffmpegFallback";
 import { uploadVideoToYouTube } from "./youtubeUpload";
 
 /**
@@ -126,6 +127,7 @@ export type RenderOutcome =
 export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
   const client = new RenderWebhookClient(config.appUrl, config.secret, { projectId: config.projectId, runId: config.runId });
   let stage: "render" | "publish" = "render";
+  let fallbackUsed = false;
 
   try {
     const started = await client.started({ runAttempt: config.runAttempt });
@@ -152,52 +154,58 @@ export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
     });
     log("Assets downloaded");
 
-    if (!config.browserExecutable) await ensureBrowser();
-    const bundleProgress = progressLogger("Bundling");
-    const serveUrl = await bundle({ entryPoint: config.entryPoint, publicDir, onProgress: (p) => bundleProgress(p / 100) });
+    let expectedMedia: { width: number; height: number; fps: number; durationSeconds: number } | null = null;
+    try {
+      if (!config.browserExecutable) await ensureBrowser();
+      const bundleProgress = progressLogger("Bundling");
+      const serveUrl = await bundle({ entryPoint: config.entryPoint, publicDir, onProgress: (p) => bundleProgress(p / 100) });
 
-    const composition = await selectComposition({
-      serveUrl,
-      id: COMPOSITION_ID,
-      inputProps,
-      browserExecutable: config.browserExecutable,
-      logLevel: "warn",
-    });
-    const durationSeconds = composition.durationInFrames / composition.fps;
-    const encoding = planEncoding(durationSeconds, job.maxBytes, job.format);
-    log(
-      `Rendering ${composition.width}x${composition.height}, ${durationSeconds.toFixed(1)}s, ` +
-        `CRF ${encoding.crf} capped at ${encoding.encodingMaxRate}`,
-    );
+      const composition = await selectComposition({
+        serveUrl,
+        id: COMPOSITION_ID,
+        inputProps,
+        browserExecutable: config.browserExecutable,
+        logLevel: "warn",
+      });
+      const durationSeconds = composition.durationInFrames / composition.fps;
+      const encoding = planEncoding(durationSeconds, job.maxBytes, job.format);
+      log(
+        `Rendering ${composition.width}x${composition.height}, ${durationSeconds.toFixed(1)}s, ` +
+          `CRF ${encoding.crf} capped at ${encoding.encodingMaxRate}`,
+      );
 
-    const renderProgress = progressLogger("Rendering");
-    await renderMedia({
-      composition,
-      serveUrl,
-      inputProps,
-      codec: "h264",
-      audioCodec: "aac",
-      outputLocation: output,
-      crf: encoding.crf,
-      encodingMaxRate: encoding.encodingMaxRate,
-      encodingBufferSize: encoding.encodingBufferSize,
-      audioBitrate: encoding.audioBitrate,
-      x264Preset: "medium",
-      browserExecutable: config.browserExecutable,
-      concurrency: config.concurrency,
-      licenseKey: config.licenseKey,
-      timeoutInMilliseconds: 120_000,
-      logLevel: "warn",
-      onProgress: ({ progress }) => renderProgress(progress),
-    });
+      const renderProgress = progressLogger("Rendering");
+      await renderMedia({
+        composition,
+        serveUrl,
+        inputProps,
+        codec: "h264",
+        audioCodec: "aac",
+        outputLocation: output,
+        crf: encoding.crf,
+        encodingMaxRate: encoding.encodingMaxRate,
+        encodingBufferSize: encoding.encodingBufferSize,
+        audioBitrate: encoding.audioBitrate,
+        x264Preset: "medium",
+        browserExecutable: config.browserExecutable,
+        concurrency: config.concurrency,
+        licenseKey: config.licenseKey,
+        timeoutInMilliseconds: 120_000,
+        logLevel: "warn",
+        onProgress: ({ progress }) => renderProgress(progress),
+      });
+      expectedMedia = { width: composition.width, height: composition.height, fps: composition.fps, durationSeconds };
+    } catch (remotionError) {
+      log(`Remotion renderer failed; trying the free FFmpeg emergency renderer: ${remotionError instanceof Error ? remotionError.message : String(remotionError)}`);
+      const fallback = await renderWithFfmpegFallback(inputProps, publicDir, output, job.maxBytes);
+      fallbackUsed = true;
+      expectedMedia = fallback;
+      fallback.notes.forEach((note) => log(`[fallback] ${note}`));
+    }
 
+    if (!expectedMedia) throw new Error("No renderer produced an output.");
     const media = await getVideoMetadata(output, { logLevel: "error" });
-    validateRenderedMedia(media, {
-      width: composition.width,
-      height: composition.height,
-      fps: composition.fps,
-      durationSeconds,
-    });
+    validateRenderedMedia(media, expectedMedia);
     log("Rendered MP4 passed metadata, codec, frame-rate, duration and audio checks");
     const finalMediaWarnings = await (config.inspectFinalMedia ?? inspectAndValidateFinalMedia)(output);
     finalMediaWarnings.forEach((warning) => log(`[media-quality] ${warning}`));
@@ -210,7 +218,10 @@ export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
 
     const rendered = await client.rendered({ sizeBytes: size, durationSeconds });
     log(`Stored at ${rendered.videoUrl}`);
-    if (!rendered.publish) return { outcome: "rendered", videoUrl: rendered.videoUrl, sizeBytes: size };
+    if (!rendered.publish || fallbackUsed) {
+      if (fallbackUsed && rendered.publish) log("Auto-publish paused: the emergency FFmpeg output needs manual review first.");
+      return { outcome: "rendered", videoUrl: rendered.videoUrl, sizeBytes: size };
+    }
 
     stage = "publish";
     // Redact the token from the Actions log if anything ever prints it.
