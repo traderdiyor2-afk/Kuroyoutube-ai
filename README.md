@@ -7,6 +7,8 @@ installed locally.
 
 **Start here: [the complete setup and user guide](cloud/docs/GUIDE.md).**
 
+**Free-only video stack:** [vetted open-source video models and automation repositories](cloud/docs/free-only-video-stack.md).
+
 ## What it does
 
 - **Writes** scripts, titles, descriptions and tags with Gemini, in your channel's niche, tone and

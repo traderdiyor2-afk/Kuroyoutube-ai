@@ -8,11 +8,11 @@ import { prisma } from "@/lib/prisma";
 import { EDITABLE_STATUSES, RENDERABLE_STATUSES } from "@/lib/statuses";
 import { uploadObject } from "@/lib/storage";
 import { dispatchRenderWorkflow } from "./renderDispatcher";
-import { estimateSpeechSeconds, generateManusScript, generateScript, type ScriptRequest } from "./scriptGenerator";
+import { estimateSpeechSeconds, generateScript, type ScriptRequest } from "./scriptGenerator";
 import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
 import { voiceForLanguage } from "@/lib/voices";
 import { queueKokoroVoice } from "./kokoroVoice";
-import { canvasFor, findStockVisual, generateAgnesImage, generatePollinationsImage } from "./visualFetcher";
+import { canvasFor, findStockVisual, generatePollinationsImage } from "./visualFetcher";
 
 /**
  * Database-aware orchestration used by the studio's API routes (and later by the runner).
@@ -128,21 +128,8 @@ export async function generateProjectScript(projectId: string) {
     maxSections: project.channel.flowOnly && project.format === "SHORT" ? FLOW_ONLY_SECTIONS : undefined,
     researchSources,
   };
-  let result: Awaited<ReturnType<typeof generateScript>>;
-  try {
-    result = await generateScript(scriptRequest);
-  } catch (primaryError) {
-    if (!optionalEnv("MANUS_API_KEY")) throw primaryError;
-    try {
-      result = await generateManusScript(scriptRequest);
-    } catch (fallbackError) {
-      throw new PipelineError(
-        "PROVIDER",
-        `Primary script provider failed (${errorMessage(primaryError).slice(0, 220)}); Manus fallback failed (${errorMessage(fallbackError).slice(0, 220)}).`,
-        { cause: fallbackError },
-      );
-    }
-  }
+  // Free-only mode: Gemini is the configured text provider. Never fall back to a paid API.
+  const result = await generateScript(scriptRequest);
 
   return prisma.$transaction(async (tx) => {
     // Re-check under the transaction: a render may have been dispatched while Gemini was writing.
@@ -295,41 +282,19 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
     };
   };
 
-  // Automatic fills use a provider ladder: Pollinations -> Agnes Image 2.5 Flash -> Pexels.
-  // Never switch providers when an operator explicitly supplied a new prompt.
+  // Free-only visual ladder: Pollinations first, then free Pexels stock if configured.
+  // Never call a paid image-generation API, even if an old paid-provider key remains configured.
   const pollinations = async (): Promise<Prisma.SceneUpdateInput> => {
     try {
       return await generateImage();
     } catch (pollinationsError) {
       if (request.visualPrompt?.trim() || !(pollinationsError instanceof PipelineError) || pollinationsError.code !== "PROVIDER") throw pollinationsError;
-      let agnesError: unknown;
-      if (optionalEnv("AGNES_API_KEY")) {
-        try {
-          const prompt = request.visualPrompt?.trim() || scene.visualPrompt?.trim();
-          if (!prompt) throw new PipelineError("CONFLICT", "The scene has no visual prompt.");
-          const style = project.channel.defaultVisualPrompt?.trim();
-          const image = await generateAgnesImage(style ? `${prompt}. Style: ${style}` : prompt, canvas);
-          const ext = IMAGE_EXTENSIONS[image.contentType.split(";")[0]] ?? "png";
-          const path = `projects/${project.id}/scenes/${scene.id}/agnes-visual-${shortHash(prompt, image.seed)}.${ext}`;
-          return {
-            visualPrompt: prompt,
-            visualSource: VisualSource.POLLINATIONS,
-            imageUrl: await uploadObject(path, image.bytes, image.contentType),
-            videoClipUrl: null,
-          };
-        } catch (error) {
-          agnesError = error;
-        }
-      }
       if (optionalEnv("PEXELS_API_KEY")) {
         try {
           return await pexels();
         } catch {
-          // Keep the AI-provider failure as the primary diagnostic.
+          // Preserve the original Pollinations error for useful diagnostics.
         }
-      }
-      if (agnesError) {
-        throw new PipelineError("PROVIDER", `Pollinations failed (${errorMessage(pollinationsError)}); Agnes Image fallback failed (${errorMessage(agnesError)}).`);
       }
       throw pollinationsError;
     }
