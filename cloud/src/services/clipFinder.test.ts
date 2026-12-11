@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("./youtube", () => ({ getChannelAccessToken: vi.fn() }));
 const research = vi.hoisted(() => ({ getTimedTranscript: vi.fn() }));
+const localAutoClip = vi.hoisted(() => ({ findMomentsWithAutoClip: vi.fn() }));
 vi.mock("./videoResearch", async (orig) => ({ ...(await orig<typeof import("./videoResearch")>()), getTimedTranscript: research.getTimedTranscript }));
+vi.mock("./autoClipFallback", () => ({ findMomentsWithAutoClip: localAutoClip.findMomentsWithAutoClip }));
 
 const { captionsBetween, findMoments, normalizeMoments, transcriptForPrompt } = await import("./clipFinder");
 const { TranscriptError, timedTextToSegments } = await import("./videoResearch");
@@ -62,4 +64,17 @@ describe("findMoments", () => {
     await expect(findMoments({ videoId: "dQw4w9WgXcQ", title: "Talk", durationSeconds: 300, count: 3, client: { models: { generateContent } } as never })).rejects.toThrow(/blocked timed captions/i);
     expect(generateContent).not.toHaveBeenCalled();
   });
+});
+
+it("uses the API-key-free local AutoClip engine when timed captions are blocked", async () => {
+  research.getTimedTranscript.mockRejectedValueOnce(new TranscriptError("BLOCKED", "bot"));
+  localAutoClip.findMomentsWithAutoClip.mockResolvedValueOnce([{
+    id: "local-1", start: 20, end: 50, title: "Local pick", hook: "hook", reason: "local",
+    score: 85, focusX: 0.5, selected: true, status: "pending", captions: [],
+    videoUrl: null, projectId: null, error: null,
+  }]);
+  const out = await findMoments({ videoId: "dQw4w9WgXcQ", title: "Talk", durationSeconds: 300, count: 1 });
+  expect(out.source).toBe("autoclip");
+  expect(out.moments[0].title).toBe("Local pick");
+  expect(localAutoClip.findMomentsWithAutoClip).toHaveBeenCalledOnce();
 });
