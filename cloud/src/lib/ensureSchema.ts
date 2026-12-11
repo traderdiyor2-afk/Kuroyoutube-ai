@@ -43,6 +43,11 @@ type Db = Pick<typeof prisma, "$queryRawUnsafe" | "$executeRawUnsafe">;
 export async function applyClipJobsMigration(db: Db = prisma): Promise<boolean> {
   const [{ exists }] = await db.$queryRawUnsafe<Array<{ exists: boolean }>>(`SELECT to_regclass('public."ClipJob"') IS NOT NULL AS "exists"`);
   if (!exists) await createClipJobTable(db);
+  // Additive enum upgrade for asynchronous AutoClip analysis; safe on existing databases.
+  const [{ hasAnalyzing }] = await db.$queryRawUnsafe<Array<{ hasAnalyzing: boolean }>>(
+    `SELECT EXISTS (SELECT 1 FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'ClipJobStatus' AND e.enumlabel = 'ANALYZING') AS "hasAnalyzing"`,
+  );
+  if (!hasAnalyzing) await db.$executeRawUnsafe(`ALTER TYPE "ClipJobStatus" ADD VALUE 'ANALYZING'`);
   await recordMigration(db);
   return !exists;
 }
