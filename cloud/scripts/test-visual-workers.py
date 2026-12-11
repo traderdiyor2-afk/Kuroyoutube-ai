@@ -11,7 +11,8 @@ with tempfile.TemporaryDirectory(prefix="kuro-worker-ci-") as tmp:
     blender_spec = temp / "blender.json"
     blender_out = temp / "blender.mp4"
     blender_spec.write_text(json.dumps({
-        "width": 360, "height": 640, "fps": 24, "frames": 48,
+        "width": 360, "height": 640, "renderPercentage": 20,
+        "renderSamples": 2, "fps": 12, "frames": 48,
         "environmentColor": "#101827",
         "objects": [{
             "name": "Animated orbit planet", "shape": "sphere",
@@ -24,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix="kuro-worker-ci-") as tmp:
     subprocess.run([
         "blender", "-b", "--python", str(ROOT / "visual-workers" / "blender_scene.py"),
         "--", str(blender_spec), str(blender_out)
-    ], check=True, timeout=600, stdout=subprocess.DEVNULL)
+    ], check=True, timeout=240, stdout=subprocess.DEVNULL)
     assert blender_out.is_file() and blender_out.stat().st_size > 1000, "Blender did not produce an MP4"
 
     manim_spec = {
@@ -39,7 +40,7 @@ with tempfile.TemporaryDirectory(prefix="kuro-worker-ci-") as tmp:
         "manim", "-ql", "--format", "mp4", "-r", "640,360",
         "--media_dir", str(media_dir), str(ROOT / "visual-workers" / "manim_scene.py"),
         "ExplainerScene"
-    ], check=True, timeout=600, env=manim_env, stdout=subprocess.DEVNULL)
+    ], check=True, timeout=240, env=manim_env, stdout=subprocess.DEVNULL)
     manim_files = list(media_dir.rglob("ExplainerScene.mp4"))
     assert manim_files and manim_files[0].stat().st_size > 1000, "Manim did not produce an MP4"
     for path in (blender_out, manim_files[0]):
