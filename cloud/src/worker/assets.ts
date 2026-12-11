@@ -1,4 +1,5 @@
 import { createWriteStream } from "node:fs";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
@@ -90,6 +91,16 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     warnings.forEach((warning) => console.warn("[media-quality] " + warning + " (" + path.basename(filePath) + ")"));
   });
 
+  const seenVisualHashes = new Map<string, number>();
+  const assertVisualNotRepeated = async (filePath: string, sceneIndex: number) => {
+    const digest = createHash("sha256").update(await readFile(filePath)).digest("hex");
+    const previous = seenVisualHashes.get(digest);
+    if (previous !== undefined) {
+      throw new Error(`Scene ${sceneIndex + 1} repeats the exact same visual asset as scene ${previous + 1}; refusing a repetitive render.`);
+    }
+    seenVisualHashes.set(digest, sceneIndex);
+  };
+
   const scenes = await mapLimit(job.scenes, options.concurrency ?? 4, async (scene): Promise<VideoScene> => {
     const plan = scene.visualPlan;
     if (plan) {
@@ -121,6 +132,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
             throw new Error("specialist worker output has no valid duration");
           }
           await inspectVideo(generated.filePath);
+          await assertVisualNotRepeated(generated.filePath, scene.sceneIndex);
         } catch (error) {
           videoFailure = error;
           video = null;
@@ -139,6 +151,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
           throw new Error("video clip has no valid duration metadata");
         }
         await inspectVideo(video);
+        await assertVisualNotRepeated(video, scene.sceneIndex);
       } catch (error) {
         videoFailure = error;
         video = null;
@@ -160,6 +173,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
           ? 0.2126 * channels[0].stdev + 0.7152 * channels[1].stdev + 0.0722 * channels[2].stdev
           : channels[0]?.stdev ?? Number.NaN;
         validateStillImageQuality({ width: metadata.width ?? 0, height: metadata.height ?? 0, meanLuma, luminanceDeviation });
+        await assertVisualNotRepeated(image, scene.sceneIndex);
         if (videoFailure) console.warn(`[media-repair] Scene ${scene.sceneIndex + 1} recovered with its still-image fallback.`);
       } catch (imageError) {
         throw new Error(`Scene ${scene.sceneIndex + 1} failed both its preferred clip and still-image fallback. Clip: ${String(videoFailure ?? "not configured")}; image: ${String(imageError)}`);
