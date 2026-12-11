@@ -4,6 +4,7 @@ import { PipelineError } from "@/lib/errors";
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionLine, type Moment } from "./clipContract";
 import { generateGeminiJson, parseJsonText, type GeminiClient } from "./gemini";
 import { TranscriptError, getTimedTranscript, type TimedSegment } from "./videoResearch";
+import { findMomentsWithAutoClip } from "./autoClipFallback";
 
 /**
  * Picks the moments of a long video that work as standalone Shorts.
@@ -26,7 +27,7 @@ export interface FindMomentsInput {
 
 export interface FoundMoments {
   moments: Moment[];
-  source: "transcript" | "video";
+  source: "transcript" | "video" | "autoclip";
 }
 
 const RawMomentSchema = z.object({
@@ -185,8 +186,9 @@ export async function findMoments(input: FindMomentsInput): Promise<FoundMoments
   try {
     segments = (await getTimedTranscript(input.videoId)).segments;
   } catch (error) {
-    // Blocked or captionless: fall back to Gemini watching the video. Anything else is final.
-    if (!(error instanceof TranscriptError) || error.reason === "UNAVAILABLE") throw error;
+    // A local AutoClip + Whisper + Ollama engine is the no-transcript-API fallback.
+    // Preserve non-transcript programming/provider failures rather than hiding them.
+    if (!(error instanceof TranscriptError)) throw error;
   }
 
   if (segments) {
@@ -203,11 +205,22 @@ export async function findMoments(input: FindMomentsInput): Promise<FoundMoments
     return { moments, source: "transcript" };
   }
 
-  // Groq is a text-only provider. Never send video/file parts to it or silently
-  // invoke a billable multimodal provider. If YouTube blocks captions, stop this
-  // source cleanly so the queue can continue and the user can retry with captions.
+  // API-key-free last resort: self-hosted AutoClip runs Whisper + Ollama locally.
+  // Its service must be private or protected by Cloudflare Access.
+  const localMoments = await findMomentsWithAutoClip({
+    videoId: input.videoId,
+    title: input.title,
+    count,
+    minSeconds,
+    maxSeconds,
+    durationSeconds: input.durationSeconds,
+  });
+  if (localMoments?.length) return { moments: localMoments, source: "autoclip" };
+
+  // Groq is text-only. Never send video/file parts to it or silently invoke a
+  // billable multimodal provider when caption access fails.
   throw new PipelineError(
     "PROVIDER",
-    "YouTube blocked timed captions or no timed-caption source returned usable captions. Clip Finder tries YouTube-native captions, then configured Supadata and GetYouTubeTranscript fallbacks. Add SUPADATA_API_KEY and/or GETYOUTUBETRANSCRIPT_API_KEY to enable hosted fallbacks. Video-only AI analysis stays disabled to prevent unexpected paid usage.",
+    "No timed captions were available. KURO tried YouTube-native captions, configured transcript fallbacks, and the API-key-free local AutoClip engine. Configure AUTOCLIP_BASE_URL with a private AutoClip + Ollama worker, or enable one of the optional hosted transcript providers.",
   );
 }
