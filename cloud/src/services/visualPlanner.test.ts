@@ -14,8 +14,8 @@ describe("visual engine planning", () => {
   it("routes spatial maps and mechanisms to Three.js", () => {
     expect(planVisualEngine({
       narrationText: "The camera moves around the mechanism.",
-      visualPrompt: "A detailed exploded view of a 3D mechanism.",
-      stockQuery: "mechanism exploded view",
+      visualPrompt: "A cinematic 3D mechanism with interlocking gears and rotating parts.",
+      stockQuery: "mechanism rotating gears",
       hasMovingClip: false,
     }).engine).toBe("threejs");
   });
