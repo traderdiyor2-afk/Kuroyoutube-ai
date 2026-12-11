@@ -24,7 +24,7 @@ vi.mock("./overdue", () => ({ rescheduleOverdue: vi.fn(async () => 0) }));
 vi.mock("./officer", () => ({ runOfficer: vi.fn(async () => ({ resolved: [], open: [] })) }));
 const flowWorker = vi.hoisted(() => ({ FLOW_ENGINE: "FLOW", flowWorkerStatus: vi.fn(), dropQueuedFlowClips: vi.fn() }));
 const flowPlan = vi.hoisted(() => ({ planFlowHook: vi.fn(), planFlowScenes: vi.fn(async () => ({ queued: 2 })) }));
-const wan2gp = vi.hoisted(() => ({ queueSceneClip: vi.fn(), wan2gpWorkerStatus: vi.fn(), dropQueuedWan2gpClips: vi.fn() }));
+const wan2gp = vi.hoisted(() => ({ CLAIM_TTL_MS: 45 * 60 * 1000, queueSceneClip: vi.fn(), wan2gpWorkerStatus: vi.fn(), dropQueuedWan2gpClips: vi.fn() }));
 vi.mock("./wan2gp", () => wan2gp);
 vi.mock("./flowWorker", () => flowWorker);
 vi.mock("./flowPlan", async (importActual) => ({ ...(await importActual<typeof import("./flowPlan")>()), ...flowPlan }));
