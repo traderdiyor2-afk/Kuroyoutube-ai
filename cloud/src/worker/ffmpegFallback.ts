@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { LumenVideoProps } from "../../remotion/timeline";
@@ -77,7 +77,7 @@ export async function renderWithFfmpegFallback(
   const { width, height } = dimensionsFor(props.format);
   const durationSeconds = props.scenes.reduce((sum, scene) => sum + scene.durationSeconds + SCENE_TAIL_SECONDS, 0);
   const encoding = planEncoding(durationSeconds, maxBytes, props.format);
-  const workDir = await import("node:fs/promises").then(({ mkdtemp }) => mkdtemp(path.join(os.tmpdir(), "kuro-ffmpeg-")));
+  const workDir = await mkdtemp(path.join(os.tmpdir(), "kuro-ffmpeg-"));
   await mkdir(path.dirname(outputPath), { recursive: true });
 
   try {
@@ -133,6 +133,6 @@ export async function renderWithFfmpegFallback(
       notes: ["FFmpeg emergency renderer used", "Remotion transitions and branded intro/outro were omitted", "Manual review required before YouTube publishing"],
     };
   } finally {
-    await import("node:fs/promises").then(({ rm }) => rm(workDir, { recursive: true, force: true }));
+    await rm(workDir, { recursive: true, force: true });
   }
 }
