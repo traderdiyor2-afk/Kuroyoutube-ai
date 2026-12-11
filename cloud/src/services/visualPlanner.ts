@@ -60,7 +60,7 @@ export function buildTopicLockedImagePrompt(narrationText: string, visualPrompt:
 
 
 const STOP_WORDS = new Set(["about","after","again","also","been","before","being","between","could","from","have","into","just","more","most","other","over","said","same","some","than","that","their","there","these","they","this","through","today","very","were","what","when","where","which","while","with","would","your","scene","shot","cinematic","documentary","closeup","close","wide","frame","footage","visual"]);
-const GENERIC_VISUAL = /\\b(analytics dashboard|generic dashboard|random streamer|unrelated people|abstract technology|anime character|stock footage|office laptop)\\b/i;
+const GENERIC_VISUAL = /\b(analytics dashboard|generic dashboard|random streamer|unrelated people|abstract technology|anime character|stock footage|office laptop)\b/i;
 
 function meaningfulTokens(value: string): Set<string> {
   return new Set(normalise(value).split(" ").filter((word) => word.length >= 4 && !STOP_WORDS.has(word)));
