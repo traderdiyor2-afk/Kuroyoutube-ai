@@ -11,6 +11,7 @@ import { growthBrief } from "./growthGoal";
 import { findChannelForMastermind, runMastermind } from "./mastermind";
 import { muapiEnabled, pollMuapiClips, queueMuapiClip } from "./muapi";
 import { agnesEnabled, pollAgnesClips, queueAgnesClip } from "./agnes";
+import { AGNES_PROVIDER_ID, agnesQueueCooldownUntil, isAgnesQueueFullError } from "./agnesResilience";
 import { runOfficer } from "./officer";
 import { rescheduleOverdue } from "./overdue";
 import { findVideoToAutoPublish, publishRenderedProject } from "./publish";
@@ -419,7 +420,13 @@ async function tick(now: Date): Promise<TickResult> {
 
   // Animate one scene per scheduled workflow run. A single global in-flight job keeps the
   // free provider below its published request rate; the next scheduled run polls and queues the next scene.
-  if (agnesEnabled()) {
+  const agnesCoolingDown = agnesEnabled()
+    ? await prisma.providerCooldown
+        .findUnique({ where: { providerId: AGNES_PROVIDER_ID }, select: { cooldownUntil: true } })
+        .then((row) => Boolean(row && row.cooldownUntil > now))
+        .catch(() => true)
+    : false;
+  if (agnesEnabled() && !agnesCoolingDown) {
     const activeAgnes = await prisma.scene.findFirst({
       where: { aiClipEngine: "AGNES", aiClipStatus: AiClipStatus.RUNNING },
       select: { id: true },
@@ -457,12 +464,22 @@ async function tick(now: Date): Promise<TickResult> {
       if (scene) {
         try {
           await queueAgnesClip(scene.id);
+          await prisma.providerCooldown.deleteMany({ where: { providerId: AGNES_PROVIDER_ID } });
           const mode = scene.imageUrl ? "animating the scene image" : "generating a video directly from the scene prompt";
           const message = `"${scene.project.title ?? scene.project.topic}": Agnes is ${mode} for scene ${scene.sceneIndex + 1}; the next scene is queued on a later autopilot run.`;
           await log("info", "agnes", message, { projectId: scene.project.id, channelId: scene.project.channelId });
           return { action: "filled", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
         } catch (agnesError) {
           const agnesMessage = errorMessage(agnesError);
+          const queueFull = isAgnesQueueFullError(agnesMessage);
+          if (queueFull) {
+            const cooldownUntil = agnesQueueCooldownUntil(now);
+            await prisma.providerCooldown.upsert({
+              where: { providerId: AGNES_PROVIDER_ID },
+              create: { providerId: AGNES_PROVIDER_ID, failureCount: 1, cooldownUntil, lastStatus: 503, updatedAt: now },
+              update: { failureCount: { increment: 1 }, cooldownUntil, lastStatus: 503, updatedAt: now },
+            });
+          }
           // Paid video generation is opt-in at deployment level; never spend Muapi credits silently.
           if (muapiEnabled() && process.env.AUTOPILOT_ALLOW_PAID_VIDEO_FALLBACK === "true") {
             try {
@@ -493,13 +510,17 @@ async function tick(now: Date): Promise<TickResult> {
               return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
             }
           }
-          const message = `Agnes animation for scene ${scene.sceneIndex + 1} could not start: ${agnesMessage}. The scene keeps its existing still image; paid Muapi fallback is disabled.`;
+          const message = queueFull
+            ? `Agnes video queue is full. Paused Agnes for 6 hours; scene ${scene.sceneIndex + 1} keeps its still image and KURO will render without paid fallback. ${agnesMessage.slice(0, 180)}`
+            : `Agnes animation for scene ${scene.sceneIndex + 1} could not start: ${agnesMessage}. The scene keeps its existing still image; paid Muapi fallback is disabled.`;
           await prisma.scene.update({
             where: { id: scene.id },
             data: { aiClipEngine: "AGNES", aiClipStatus: AiClipStatus.FAILED, aiClipError: message.slice(0, 2000), aiClipUpdatedAt: now },
           }).catch(() => {});
-          await log("error", "agnes", message, { projectId: scene.project.id, channelId: scene.project.channelId });
-          return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+          await log(queueFull ? "info" : "error", queueFull ? "video-fallback" : "agnes", message, { projectId: scene.project.id, channelId: scene.project.channelId });
+          if (!queueFull) return { action: "waiting", message, more: false, swept, projectId: scene.project.id, channelId: scene.project.channelId };
+          // Do not stop the autopilot on a full free-provider queue: continue below so an ASSETS_READY
+          // project can render with its existing still images in this same tick.
         }
       }
     }
