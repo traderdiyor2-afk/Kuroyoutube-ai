@@ -316,16 +316,24 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
   // 2) Fall back to the scene-specific Pollinations image when stock footage is unavailable.
   // Never call a paid image/video API, even if an old paid-provider key remains configured.
   const pollinations = async (): Promise<Prisma.SceneUpdateInput> => {
+    let stockPhotoFallback: Prisma.SceneUpdateInput | null = null;
     if (optionalEnv("PEXELS_API_KEY")) {
       try {
         const stock = await pexels();
-        // A stock photo is not a moving shot: prefer the generated scene frame instead.
+        // Real moving footage wins over a still image whenever the free stock search finds a clip.
         if (stock.videoClipUrl) return stock;
+        stockPhotoFallback = stock;
       } catch {
         // Keep the free image lane available if stock search is empty, throttled or misconfigured.
       }
     }
-    return generateImage();
+    try {
+      return await generateImage();
+    } catch (imageError) {
+      // A relevant free stock photo is preferable to a failed scene; never silently insert an unrelated asset.
+      if (stockPhotoFallback) return stockPhotoFallback;
+      throw imageError;
+    }
   };
 
   let data: Prisma.SceneUpdateInput;
