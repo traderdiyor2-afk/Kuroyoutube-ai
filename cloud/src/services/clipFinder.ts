@@ -208,6 +208,6 @@ export async function findMoments(input: FindMomentsInput): Promise<FoundMoments
   // source cleanly so the queue can continue and the user can retry with captions.
   throw new PipelineError(
     "PROVIDER",
-    "No timed caption source returned usable captions. Clip Finder tries YouTube-native captions, then configured Supadata and GetYouTubeTranscript fallbacks. Add SUPADATA_API_KEY and/or GETYOUTUBETRANSCRIPT_API_KEY to enable hosted fallbacks. Video-only AI analysis stays disabled to prevent unexpected paid usage.",
+    "YouTube blocked timed captions or no timed-caption source returned usable captions. Clip Finder tries YouTube-native captions, then configured Supadata and GetYouTubeTranscript fallbacks. Add SUPADATA_API_KEY and/or GETYOUTUBETRANSCRIPT_API_KEY to enable hosted fallbacks. Video-only AI analysis stays disabled to prevent unexpected paid usage.",
   );
 }
