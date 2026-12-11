@@ -20,6 +20,25 @@ describe("visual engine planning", () => {
     }).engine).toBe("threejs");
   });
 
+
+  it("routes an explicitly supported planet scene to Three.js", () => {
+    expect(planVisualEngine({
+      narrationText: "The satellite enters Earth's orbit.",
+      visualPrompt: "A cinematic 3D satellite orbiting Earth.",
+      stockQuery: "satellite orbit Earth",
+      hasMovingClip: false,
+    }).engine).toBe("threejs");
+  });
+
+  it("does not send unsupported generic 3D prompts to Three.js", () => {
+    expect(planVisualEngine({
+      narrationText: "This abstract concept changed the discussion.",
+      visualPrompt: "A dramatic abstract 3D scene with cinematic lighting.",
+      stockQuery: "abstract cinematic concept",
+      hasMovingClip: false,
+    }).engine).toBe("remotion");
+  });
+
   it("routes physical devices to Blender", () => {
     expect(planVisualEngine({
       narrationText: "The prototype uses a compact engine.",

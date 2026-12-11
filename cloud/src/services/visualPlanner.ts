@@ -23,8 +23,8 @@ export interface VisualPlan {
 
 const GENERIC_QUERY = /^(laptop|computer|technology|business|people|gaming|screen|office|internet|abstract|background|dashboard|stock footage)$/i;
 const DATA_TERMS = /\b(statistic|statistics|percentage|percent|chart|graph|timeline|ranking|ranked|comparison|versus|growth|decline|increase|decrease|data|numbers|trend line|steps|process|equation|formula)\b/i;
-const SPATIAL_TERMS = /\b(orbit|planet|solar system|mechanism|architecture|building layout)\b/i;
-const OBJECT_TERMS = /\b(machine|engine|vehicle|car|truck|bus|motor|gear|mechanism)\b/i;
+const SPATIAL_TERMS = /\b(orbit|planet|earth|moon|solar system|satellite|mechanism|interlocking gears|architecture|building layout|skyscraper|geographic map|world map|country map)\b/i;
+const OBJECT_TERMS = /\b(machine|engine|vehicle|car|truck|bus|motor|gear|mechanism|prototype)\b/i;
 const LIVE_TERMS = /\b(interview|crowd|stadium|street|concert|reaction|person|people|creator|streamer|event|gameplay|match|tournament|competition|audience)\b/i;
 
 function normalise(value: string): string {
