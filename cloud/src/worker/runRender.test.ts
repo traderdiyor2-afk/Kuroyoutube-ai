@@ -11,8 +11,11 @@ vi.mock("@remotion/renderer", () => ({
   renderMedia: vi.fn(async ({ outputLocation }: { outputLocation: string }) => writeFile(outputLocation, Buffer.alloc(2048))),
   selectComposition: vi.fn(async () => ({ durationInFrames: 300, fps: 30, width: 1080, height: 1920 })),
 }));
+vi.mock("./ffmpegFallback", () => ({ renderWithFfmpegFallback: vi.fn() }));
 vi.mock("./assets", () => ({ prepareRenderProps: vi.fn(async () => ({ format: "SHORT", captions: true, scenes: [] })) }));
 
+import { renderMedia } from "@remotion/renderer";
+import { renderWithFfmpegFallback } from "./ffmpegFallback";
 import { readWorkerConfig, runRender } from "./runRender";
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
@@ -84,6 +87,56 @@ describe("runRender", () => {
     expect(events.at(-1)).toMatchObject({ event: "published", youtubeVideoId: "dQw4w9WgXcQ", visibility: { privacyStatus: "private", publishAt: null } });
     expect(logs.mock.calls.flat().join("\n")).toMatch(/kept this video private although public was requested/);
     logs.mockRestore();
+  });
+
+  it("uses FFmpeg after a Remotion failure and never auto-publishes the recovery render", async () => {
+    const events: Array<Record<string, unknown>> = [];
+    const fetchMock = vi.fn<FetchFn>(async (url, init) => {
+      if (url.startsWith(ENV.APP_URL)) {
+        const body = JSON.parse(String(init?.body));
+        events.push(body);
+        if (body.event === "started") {
+          return Response.json({
+            job: { projectId: ENV.PROJECT_ID, format: "SHORT", captions: true, scenes: [], maxBytes: 50e6, upload: { url: "https://storage.example/put", method: "PUT", headers: {} } },
+          });
+        }
+        if (body.event === "rendered") {
+          return Response.json({
+            videoUrl: "https://cdn.example/recovery.mp4",
+            publish: {
+              accessToken: "ya29.must-not-be-used",
+              metadata: { snippet: { title: "T", description: "", tags: [], categoryId: "22" }, status: { privacyStatus: "public", selfDeclaredMadeForKids: false, containsSyntheticMedia: true } },
+            },
+          });
+        }
+        return Response.json({ ok: true });
+      }
+      if (url === "https://storage.example/put") return new Response(null, { status: 200 });
+      if (url.includes("youtube.googleapis.com") || url.includes("uploadType=resumable")) {
+        throw new Error("Fallback render must not call YouTube publishing.");
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.mocked(renderMedia).mockRejectedValueOnce(new Error("Remotion render crashed"));
+    vi.mocked(renderWithFfmpegFallback).mockImplementationOnce(async (_props, _publicDir, outputPath) => {
+      await writeFile(outputPath, Buffer.alloc(2048));
+      return {
+        width: 1080,
+        height: 1920,
+        fps: 30,
+        durationSeconds: 10,
+        notes: ["FFmpeg emergency renderer used", "Manual review required before YouTube publishing"],
+      };
+    });
+
+    const outDir = await mkdtemp(path.join(os.tmpdir(), "render-fallback-"));
+    const result = await runRender({ ...readWorkerConfig(ENV), outDir, browserExecutable: "/bin/chromium", inspectFinalMedia: async () => [] });
+
+    expect(result).toMatchObject({ outcome: "rendered", videoUrl: "https://cdn.example/recovery.mp4" });
+    expect(renderWithFfmpegFallback).toHaveBeenCalledTimes(1);
+    expect(events.map((event) => event.event)).toContain("rendered");
+    expect(events.map((event) => event.event)).not.toContain("published");
   });
 
   it("exits cleanly when the app marks a duplicate dispatch as ignored", async () => {
