@@ -9,7 +9,7 @@ import { claimNextClip, recordWan2gpHeartbeat } from "@/services/wan2gp";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<Response> {
-  const denied = rejectUnlessBearer(request, "WAN2GP_WORKER_SECRET");
+  const denied = rejectUnlessBearer(request, "WAN2GP_COLAB_SECRET");
   if (denied) return denied;
 
   try {
