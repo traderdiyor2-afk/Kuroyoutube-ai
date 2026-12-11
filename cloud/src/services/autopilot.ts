@@ -1,10 +1,10 @@
 import type { Channel, Scene, VideoProject } from "@/generated/prisma/client";
-import { AiClipStatus, ProjectStatus, VisualSource } from "@/generated/prisma/enums";
+import { ProjectStatus, VisualSource } from "@/generated/prisma/enums";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { analyzeChannel, findChannelToAnalyze } from "./analytics";
 import { findChannelForGrowthReview, packageProject, runGrowthReview } from "./labsAutomation";
-import { dispatchCloudRender, fillSceneAssets, generateProjectScript, regenerateSceneVisual, sceneHasAssets, sceneNeedsFill } from "./pipeline";
+import { dispatchCloudRender, fillSceneAssets, generateProjectScript, sceneHasAssets, sceneNeedsFill } from "./pipeline";
 import { fallbackFlowShot, isFlowClip, needsFlowPlan, needsFlowShot, planFlowHook, planFlowScenes } from "./flowPlan";
 import { dropQueuedFlowClips, flowWorkerStatus } from "./flowWorker";
 import { growthBrief } from "./growthGoal";
