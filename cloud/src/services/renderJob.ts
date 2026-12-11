@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isFlowClip } from "./flowPlan";
+import { planVisualEngine } from "./visualPlanner";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -107,6 +108,15 @@ async function onStarted(e: Extract<RenderEvent, { event: "started" }>): Promise
         videoClipUrl: s.videoClipUrl,
         durationSeconds: s.durationSeconds,
         words: words.success ? words.data : [],
+        narrationText: s.narrationText,
+        visualPrompt: s.visualPrompt ?? "",
+        stockQuery: s.stockQuery ?? "",
+        visualPlan: planVisualEngine({
+          narrationText: s.narrationText,
+          visualPrompt: s.visualPrompt ?? "",
+          stockQuery: s.stockQuery ?? "",
+          hasMovingClip: Boolean(s.videoClipUrl),
+        }),
       };
     }),
     brand: project.channel.brandFrame || project.channel.name === "TrendKuro"
