@@ -121,7 +121,7 @@ async function main() {
           maxBytes: 50 * 1024 * 1024,
           upload: { url: `${base}/upload/video.mp4`, method: "PUT", headers: { "Content-Type": "video/mp4" } },
           scenes: [
-            { sceneIndex: 0, audioUrl: `${base}/assets/voice-0.mp3`, imageUrl: `${base}/assets/image-0.png`, videoClipUrl: null, durationSeconds: 2.2, words: words(0), visualPrompt: "Earth satellite orbit around the planet", visualPlan: { engine: "threejs", intent: "spatial-3d", reason: "strict WebGL smoke fixture", fallbackOrder: ["threejs", "remotion"], requiresTopicMatch: true } },
+            { sceneIndex: 0, audioUrl: `${base}/assets/voice-0.mp3`, imageUrl: `${base}/assets/image-0.png`, videoClipUrl: null, durationSeconds: 2.2, words: words(0), visualEngine: "threejs", visualPrompt: "Earth satellite orbit around the planet", visualPlan: { engine: "threejs", intent: "spatial-3d", reason: "strict WebGL smoke fixture", fallbackOrder: ["threejs", "remotion"], requiresTopicMatch: true } },
             { sceneIndex: 1, audioUrl: `${base}/assets/voice-1.mp3`, imageUrl: null, videoClipUrl: `${base}/assets/clip-1.mp4`, durationSeconds: 2.0, words: words(100) },
           ],
         };
