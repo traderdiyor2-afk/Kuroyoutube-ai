@@ -29,8 +29,9 @@ export const MUAPI_VIDEO_MODELS = [
   { endpoint: "veo3-fast-image-to-video", label: "Veo 3 Fast (premium)" },
 ] as const;
 
+/** Muapi is a paid hosted API; it is disabled in KURO free-only mode, even if a key exists. */
 export function muapiEnabled(): boolean {
-  return Boolean(optionalEnv("MUAPI_API_KEY"));
+  return false;
 }
 
 async function muapiFetch(path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
@@ -86,7 +87,7 @@ const EDITABLE = [...EDITABLE_STATUSES];
 
 /** Animate a scene's current image with a Muapi image-to-video model. */
 export async function queueMuapiClip(sceneId: string, prompt?: string, model?: string) {
-  if (!muapiEnabled()) throw new PipelineError("CONFIG", "Add MUAPI_API_KEY in Vercel to use Muapi (muapi.ai → API keys).");
+  if (!muapiEnabled()) throw new PipelineError("CONFIG", "Muapi paid video generation is disabled in KURO free-only mode.");
   const scene = await prisma.scene.findUnique({ where: { id: sceneId }, include: { project: { include: { channel: true } } } });
   if (!scene) throw new PipelineError("NOT_FOUND", "Scene not found.");
   if (!EDITABLE.includes(scene.project.status)) throw new PipelineError("CONFLICT", `The project is ${scene.project.status}; scenes can't change now.`);
