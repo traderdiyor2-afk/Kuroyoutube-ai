@@ -4,22 +4,18 @@ import { PipelineError } from "@/lib/errors";
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionLine, type Moment } from "./clipContract";
 import { generateGeminiJson, parseJsonText, type GeminiClient } from "./gemini";
 import { TranscriptError, getTimedTranscript, type TimedSegment } from "./videoResearch";
-import { findMomentsWithAutoClip } from "./autoClipFallback";
 
 /**
  * Picks the moments of a long video that work as standalone Shorts.
- *
- * Preferred path: the timed transcript goes to Gemini, which answers with start/end times that
- * are then snapped to caption boundaries (so clips never cut mid-sentence) and carry those
- * captions for burning in. When YouTube blocks caption access from the server, Gemini watches
- * the public video itself and returns times, captions and where the speaker sits in frame.
+ * Timed captions are preferred; if all caption providers fail, the caller queues
+ * the dedicated background AutoClip worker instead of doing long AI work in Vercel.
  */
 
 export interface FindMomentsInput {
   videoId: string;
   title: string;
   durationSeconds: number | null;
-  count: number; // how many clips to aim for
+  count: number;
   minSeconds?: number;
   maxSeconds?: number;
   client?: GeminiClient;
@@ -27,7 +23,7 @@ export interface FindMomentsInput {
 
 export interface FoundMoments {
   moments: Moment[];
-  source: "transcript" | "video" | "autoclip";
+  source: "transcript" | "video";
 }
 
 const RawMomentSchema = z.object({
@@ -83,7 +79,6 @@ const SYSTEM = [
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-/** Transcript as "[seconds] text" lines, merged into ~10 s chunks to save tokens. */
 export function transcriptForPrompt(segments: TimedSegment[]): string {
   const lines: string[] = [];
   let chunk: TimedSegment | null = null;
@@ -100,7 +95,6 @@ export function transcriptForPrompt(segments: TimedSegment[]): string {
   return lines.join("\n");
 }
 
-/** Caption lines inside [start, end], split into ≤6-word pieces with time shared by word count. */
 export function captionsBetween(segments: TimedSegment[], start: number, end: number): CaptionLine[] {
   const out: CaptionLine[] = [];
   for (const seg of segments) {
@@ -117,10 +111,6 @@ export function captionsBetween(segments: TimedSegment[], start: number, end: nu
   return out;
 }
 
-/**
- * Clean up the model's picks: valid ranges inside the video, snapped to caption boundaries,
- * stretched or trimmed to the allowed length, no overlaps, best first.
- */
 export function normalizeMoments(
   raw: RawMoment[],
   opts: { segments?: TimedSegment[]; duration: number | null; count: number; minSeconds: number; maxSeconds: number },
@@ -146,7 +136,7 @@ export function normalizeMoments(
     if (end - start < minSeconds) end = Math.min(limit, start + minSeconds);
     if (end - start < minSeconds) start = Math.max(0, end - minSeconds);
     if (end - start < MIN_CLIP_SECONDS / 2) continue;
-    if (picked.some((p) => start < p.end && end > p.start)) continue; // overlaps a better moment
+    if (picked.some((p) => start < p.end && end > p.start)) continue;
     const round = (n: number) => Math.round(n * 10) / 10;
     picked.push({
       id: randomUUID(),
@@ -186,8 +176,6 @@ export async function findMoments(input: FindMomentsInput): Promise<FoundMoments
   try {
     segments = (await getTimedTranscript(input.videoId)).segments;
   } catch (error) {
-    // A local AutoClip + Whisper + Ollama engine is the no-transcript-API fallback.
-    // Preserve non-transcript programming/provider failures rather than hiding them.
     if (!(error instanceof TranscriptError)) throw error;
   }
 
@@ -205,22 +193,10 @@ export async function findMoments(input: FindMomentsInput): Promise<FoundMoments
     return { moments, source: "transcript" };
   }
 
-  // API-key-free last resort: self-hosted AutoClip runs Whisper + Ollama locally.
-  // Its service must be private or protected by Cloudflare Access.
-  const localMoments = await findMomentsWithAutoClip({
-    videoId: input.videoId,
-    title: input.title,
-    count,
-    minSeconds,
-    maxSeconds,
-    durationSeconds: input.durationSeconds,
-  });
-  if (localMoments?.length) return { moments: localMoments, source: "autoclip" };
-
-  // Groq is text-only. Never send video/file parts to it or silently invoke a
-  // billable multimodal provider when caption access fails.
+  // Never run Whisper/Ollama inside a Vercel request. The caller creates an ANALYZING
+  // ClipJob and dispatches the dedicated GitHub Actions worker on this exact failure.
   throw new PipelineError(
     "PROVIDER",
-    "YouTube blocked timed captions or none were available. KURO tried YouTube-native captions, configured transcript fallbacks, and the API-key-free local AutoClip engine. Configure AUTOCLIP_BASE_URL with a private AutoClip + Ollama worker, or enable one of the optional hosted transcript providers.",
+    "YouTube blocked timed captions or none were available. Native captions and configured transcript providers were unavailable; queue the asynchronous AutoClip worker.",
   );
 }
