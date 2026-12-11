@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planVisualEngine, visualQueryQuality } from "./visualPlanner";
+import { buildTopicLockedImagePrompt, planVisualEngine, visualQueryQuality } from "./visualPlanner";
 
 describe("visual engine planning", () => {
   it("routes timeline and statistics explanations to Manim", () => {
@@ -78,5 +78,23 @@ describe("visual query quality gate", () => {
 
   it("accepts topic-specific overlapping queries", () => {
     expect(visualQueryQuality("minecraft speedrun", "Cinematic Minecraft speedrun world with blocky terrain")).toMatchObject({ ok: true });
+  });
+});
+
+describe("topic-locked image prompts", () => {
+  it("anchors the image to the exact narration and bans unrelated generic filler", () => {
+    const prompt = buildTopicLockedImagePrompt(
+      "Dream's speedrun record was challenged after the latest analysis.",
+      "A documentary close-up of the Minecraft speedrun timer and game footage.",
+    );
+    expect(prompt).toContain("Dream's speedrun record was challenged");
+    expect(prompt).toContain("Minecraft speedrun timer");
+    expect(prompt).toContain("Do not substitute generic analytics dashboards");
+    expect(prompt).toContain("anime characters");
+  });
+
+  it("rejects empty narration or visual briefs", () => {
+    expect(() => buildTopicLockedImagePrompt("", "Cinematic scene")).toThrow();
+    expect(() => buildTopicLockedImagePrompt("Exact beat", " ")).toThrow();
   });
 });
