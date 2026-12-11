@@ -53,7 +53,7 @@ export async function createClipJob(raw: z.input<typeof NewClipJobSchema>) {
   } catch (error) {
     // When captions and hosted transcript fallbacks are unavailable, move the heavy
     // Whisper/Ollama analysis to the existing GitHub Actions worker instead of timing out Vercel.
-    if (!(error instanceof PipelineError) || error.code !== "PROVIDER") throw error;
+    if (!(error instanceof PipelineError) || error.code !== "PROVIDER" || !error.message.includes("queue the asynchronous AutoClip worker")) throw error;
     analysisPending = true;
   }
   const job = await prisma.clipJob.create({
@@ -62,6 +62,8 @@ export async function createClipJob(raw: z.input<typeof NewClipJobSchema>) {
       videoId: video.id,
       sourceTitle: video.title,
       durationSeconds: video.durationSeconds,
+      clipCount: input.count,
+      maxClipSeconds: input.maxSeconds,
       status: analysisPending ? ClipJobStatus.ANALYZING : ClipJobStatus.REVIEW,
       moments: found?.moments ?? [],
       momentSource: found?.source ?? "autoclip",
@@ -166,7 +168,7 @@ export async function handleClipEvent(event: ClipEvent): Promise<ClipEventRespon
     case "analysis-started": {
       const job = await getClipJob(event.jobId);
       if (job.status !== ClipJobStatus.ANALYZING) throw new PipelineError("CONFLICT", `Clip job is ${job.status}, not ANALYZING.`);
-      return { jobId: job.id, videoId: job.videoId, title: job.sourceTitle, durationSeconds: job.durationSeconds, count: 5, minSeconds: MIN_CLIP_SECONDS, maxSeconds: Math.min(MAX_CLIP_SECONDS, 60) };
+      return { jobId: job.id, videoId: job.videoId, title: job.sourceTitle, durationSeconds: job.durationSeconds, count: job.clipCount, minSeconds: MIN_CLIP_SECONDS, maxSeconds: Math.min(MAX_CLIP_SECONDS, job.maxClipSeconds) };
     }
     case "analysis-done": {
       const job = await getClipJob(event.jobId);
