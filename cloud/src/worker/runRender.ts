@@ -196,6 +196,11 @@ export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
       });
       expectedMedia = { width: composition.width, height: composition.height, fps: composition.fps, durationSeconds };
     } catch (remotionError) {
+      // A Three.js smoke fixture is specifically testing WebGL. Do not let the generic
+      // FFmpeg emergency renderer turn a failed WebGL scene into a false-positive pass.
+      if (job.scenes.some((scene) => scene.visualPlan?.engine === "threejs")) {
+        throw new Error(`Strict Three.js/WebGL render failed; fallback is intentionally disabled for this acceptance test: ${remotionError instanceof Error ? remotionError.message : String(remotionError)}`);
+      }
       log(`Remotion renderer failed; trying the free FFmpeg emergency renderer: ${remotionError instanceof Error ? remotionError.message : String(remotionError)}`);
       const fallback = await renderWithFfmpegFallback(inputProps, publicDir, output, job.maxBytes);
       fallbackUsed = true;
