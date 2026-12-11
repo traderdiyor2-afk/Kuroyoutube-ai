@@ -41,7 +41,9 @@ describe("topic planner", () => {
       .mockResolvedValueOnce({ text: JSON.stringify({ topic: "Why salaries vanish by the 10th", angle: "a" }) })
       .mockResolvedValueOnce({ text: JSON.stringify({ topic: "The 50-30-20 budget in 30 seconds", angle: "a" }) });
     const client = { models: { generateContent } } as unknown as GeminiClient;
-    await expect(proposeTopic(REQUEST, { client, models: ["m"], retryDelayMs: 0 })).resolves.toEqual({ topic: "The 50-30-20 budget in 30 seconds", model: "m" });
+    const trendFetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("<rss><channel></channel></rss>", { status: 200 }));
+    await expect(proposeTopic(REQUEST, { client, models: ["m"], retryDelayMs: 0, trendFetcher })).resolves.toEqual({ topic: "The 50-30-20 budget in 30 seconds", model: "m" });
+    expect(trendFetcher).toHaveBeenCalledTimes(1);
     expect(generateContent).toHaveBeenCalledTimes(2);
   });
 });
