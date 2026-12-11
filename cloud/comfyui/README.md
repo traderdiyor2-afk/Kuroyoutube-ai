@@ -1,3 +1,9 @@
+# KURO GPU workers
+
+**Free Colab Wan2GP worker:** [Open the Wan2GP GPU notebook](https://colab.research.google.com/github/traderdiyor2-afk/Kuroyoutube-ai/blob/claude/epic-cannon-4u9o4s/cloud/colab/wan2gp_worker.ipynb). The autopilot queues scene clips automatically when the channel visual source is set to Wan2GP and the worker has checked in. Free Colab GPU availability/session duration is controlled by Google; if the worker is offline or a clip exceeds its 45-minute claim window, KURO renders with the existing still image instead.
+
+---
+
 # KURO ComfyUI GPU worker
 
 ComfyUI runs on a separate GPU machine. Vercel only queues jobs and receives uploaded MP4s. The worker polls KURO, so the GPU machine needs no public IP or inbound firewall rule.

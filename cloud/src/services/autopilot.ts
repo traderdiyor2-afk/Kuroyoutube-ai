@@ -1,10 +1,10 @@
 import type { Channel, Scene, VideoProject } from "@/generated/prisma/client";
-import { AiClipStatus, ProjectStatus, VisualSource } from "@/generated/prisma/enums";
+import { ProjectStatus, VisualSource } from "@/generated/prisma/enums";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { analyzeChannel, findChannelToAnalyze } from "./analytics";
 import { findChannelForGrowthReview, packageProject, runGrowthReview } from "./labsAutomation";
-import { dispatchCloudRender, fillSceneAssets, generateProjectScript, regenerateSceneVisual, sceneHasAssets, sceneNeedsFill } from "./pipeline";
+import { dispatchCloudRender, fillSceneAssets, generateProjectScript, sceneHasAssets, sceneNeedsFill } from "./pipeline";
 import { fallbackFlowShot, isFlowClip, needsFlowPlan, needsFlowShot, planFlowHook, planFlowScenes } from "./flowPlan";
 import { dropQueuedFlowClips, flowWorkerStatus } from "./flowWorker";
 import { growthBrief } from "./growthGoal";
@@ -16,7 +16,7 @@ import { firstFreeSlot, formatSlot, isValidCron } from "./schedule";
 import { proposeTopic } from "./topicPlanner";
 import { checkYouTubeVisibility } from "./youtube";
 import { SCHEDULE_GRACE_MS } from "./youtubeVisibility";
-import { queueSceneClip } from "./wan2gp";
+import { CLAIM_TTL_MS, dropQueuedWan2gpClips, queueSceneClip, wan2gpWorkerStatus } from "./wan2gp";
 
 /**
  * The autopilot. A GitHub Actions workflow calls `autopilotTick` repeatedly; each call does at
@@ -126,6 +126,10 @@ function awaitingPinterest(p: WorkProject, now: Date, flowReady: boolean, flowOn
       if (s.aiClipStatus === "RUNNING") return since < FLOW_RUNNING_WAIT_MS;
       if (s.aiClipStatus === "QUEUED") return flowReady && since < FLOW_WAIT_MS;
     }
+    // A Wan2GP clip is waited for up to its claim TTL; after that the still-image fallback wins.
+    if (s.aiClipEngine === "WAN2GP" && (s.aiClipStatus === "QUEUED" || s.aiClipStatus === "RUNNING")) {
+      return since < CLAIM_TTL_MS;
+    }
     return false;
   });
 }
@@ -195,13 +199,19 @@ async function recordFailure(project: WorkProject, step: string, error: unknown)
 
 const label = (p: WorkProject) => `"${p.title ?? p.topic}"`;
 
-function findWork(projects: WorkProject[], channels: Map<string, AutopilotChannel>, now: Date, flowReady = false) {
+function findWork(projects: WorkProject[], channels: Map<string, AutopilotChannel>, now: Date, flowReady = false, wan2gpReady = false) {
   const complete = (p: WorkProject) => p.scenes.length > 0 && p.scenes.every(sceneHasAssets);
   projects = projects.filter((p) => !p.autopilotRetryAt || p.autopilotRetryAt.getTime() <= now.getTime());
   for (const p of projects) {
     const channel = channels.get(p.channelId)!;
     // Flow-only videos go to Flow as soon as every scene is voiced: Flow makes all the visuals.
     const voiced = p.scenes.length > 0 && p.scenes.every((s) => s.voiceAudioUrl);
+    // When the channel opts into Wan2GP and its free Colab worker is online, queue AI video clips.
+    // The existing Pollinations/Pexels still remains the fallback if the worker is absent or times out.
+    if (channel.autopilotVisualSource === VisualSource.WAN2GP && wan2gpReady && p.status === ProjectStatus.ASSETS_READY) {
+      const scene = p.scenes.find((s) => !s.locked && Boolean(s.imageUrl) && !s.videoClipUrl && !s.aiClipStatus && (!s.aiClipEngine || s.aiClipEngine === "WAN2GP"));
+      if (scene) return { kind: "wan2gp" as const, project: p, channel, sceneId: scene.id };
+    }
     if (channel.flowOnly && (p.status === ProjectStatus.ASSETS_READY || (p.status === ProjectStatus.SCRIPTED && voiced))) {
       // Every scene a Flow clip: plan the shots (even while some are in flight), retry any that failed, and render only when all exist.
       if (p.scenes.some((s) => needsFlowShot(s))) return { kind: "flowscenes" as const, project: p, channel };
@@ -480,7 +490,8 @@ async function tick(now: Date): Promise<TickResult> {
 
   // Only ask about the Flow worker when a channel uses Flow; without a ready worker, Flow is skipped entirely.
   const flowReady = channels.some((c) => c.flowHookClips || c.flowOnly) ? (await flowWorkerStatus(now)).ready : false;
-  const work = findWork(projects, byId, now, flowReady);
+  const wan2gpReady = channels.some((c) => c.autopilotVisualSource === VisualSource.WAN2GP) ? (await wan2gpWorkerStatus(now)).ready : false;
+  const work = findWork(projects, byId, now, flowReady, wan2gpReady);
   if (work) {
     const { project, channel } = work;
     const ids = { projectId: project.id, channelId: channel.id };
@@ -529,6 +540,13 @@ async function tick(now: Date): Promise<TickResult> {
         await log("info", "flowplan", message, ids);
         return { action: "planned", message, more: true, swept, ...ids };
       }
+      if (work.kind === "wan2gp") {
+        await queueSceneClip(work.sceneId, undefined, "WAN2GP");
+        const sceneNumber = (project.scenes.find((s) => s.id === work.sceneId)?.sceneIndex ?? 0) + 1;
+        const message = `${label(project)}: scene ${sceneNumber} queued for the Wan2GP GPU worker.`;
+        await log("info", "wan2gp", message, ids);
+        return { action: "planned", message, more: true, swept, ...ids };
+      }
       if (work.kind === "flowplan") {
         const plan = await planFlowHook(project.id);
         const message = plan.animate
@@ -541,6 +559,7 @@ async function tick(now: Date): Promise<TickResult> {
         const retry = project.status === ProjectStatus.FAILED;
         // Rendering with the still now: a Flow clip still in the queue would only spend credits on a finished video.
         if (!channel.flowOnly) await dropQueuedFlowClips(project.id, "Rendered with the still image before a Flow worker picked this clip up.");
+        await dropQueuedWan2gpClips(project.id, "Wan2GP worker did not finish before the still-image fallback render.");
         await dispatchCloudRender(project.id);
         // Each re-render of a failed video uses one attempt, so a render that always fails stops.
         if (retry) await prisma.videoProject.update({ where: { id: project.id }, data: { autopilotFailures: { increment: 1 } } });

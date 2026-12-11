@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   scene: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), count: vi.fn() },
   videoProject: { updateMany: vi.fn() },
+  workerHeartbeat: { upsert: vi.fn(), findUnique: vi.fn() },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/storage", () => ({
@@ -11,7 +12,7 @@ vi.mock("@/lib/storage", () => ({
   uploadObject: vi.fn(),
 }));
 
-import { CLAIM_TTL_MS, claimNextClip, countClaimableClips, clipPromptFor, completeClip, queueSceneClip } from "./wan2gp";
+import { CLAIM_TTL_MS, WAN2GP_ONLINE_MS, claimNextClip, countClaimableClips, clipPromptFor, completeClip, dropQueuedWan2gpClips, recordWan2gpHeartbeat, wan2gpWorkerStatus, queueSceneClip } from "./wan2gp";
 
 const NOW = new Date("2026-10-01T10:00:00.000Z");
 const SCENE = {
@@ -33,6 +34,8 @@ beforeEach(() => {
   db.scene.update.mockImplementation(async ({ data }) => ({ ...SCENE, ...data }));
   db.scene.findMany.mockResolvedValue([]);
   db.videoProject.updateMany.mockResolvedValue({ count: 1 });
+  db.workerHeartbeat.upsert.mockResolvedValue({});
+  db.workerHeartbeat.findUnique.mockResolvedValue(null);
 });
 
 describe("queueSceneClip", () => {
@@ -142,5 +145,32 @@ describe("flowPrompt", () => {
     expect(p).not.toContain("glossy surfaces");
     expect(p.length).toBeLessThanOrEqual(MAX_FLOW_PROMPT_CHARS + 1);
     expect(p.startsWith("Kittu waves at a Pongal pot.")).toBe(true);
+  });
+});
+
+describe("Wan2GP worker heartbeat", () => {
+  it("records the GPU worker on every authenticated poll", async () => {
+    await recordWan2gpHeartbeat(NOW);
+    expect(db.workerHeartbeat.upsert).toHaveBeenCalledWith({
+      where: { engine: "WAN2GP" },
+      create: { engine: "WAN2GP", seenAt: NOW, creditsLeft: null },
+      update: { seenAt: NOW, creditsLeft: null },
+    });
+  });
+
+  it("treats a recent worker as ready and an expired heartbeat as offline", async () => {
+    db.workerHeartbeat.findUnique.mockResolvedValue({ seenAt: new Date(NOW.getTime() - WAN2GP_ONLINE_MS + 1) });
+    await expect(wan2gpWorkerStatus(NOW)).resolves.toMatchObject({ ready: true });
+    db.workerHeartbeat.findUnique.mockResolvedValue({ seenAt: new Date(NOW.getTime() - WAN2GP_ONLINE_MS - 1) });
+    await expect(wan2gpWorkerStatus(NOW)).resolves.toMatchObject({ ready: false });
+  });
+
+  it("withdraws unfinished clips when the still-image fallback is dispatched", async () => {
+    db.scene.updateMany.mockResolvedValue({ count: 2 });
+    await expect(dropQueuedWan2gpClips("p1", "GPU offline")).resolves.toBe(2);
+    expect(db.scene.updateMany.mock.calls[0][0]).toMatchObject({
+      where: { projectId: "p1", aiClipEngine: "WAN2GP", videoClipUrl: null },
+      data: { aiClipStatus: null, aiClipEngine: null, aiClipPrompt: null, aiClipError: "GPU offline" },
+    });
   });
 });
