@@ -1,9 +1,10 @@
 import { createWriteStream } from "node:fs";
 import { createHash } from "node:crypto";
-import { readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { Readable } from "node:stream";
+import { createWriteStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { dimensionsFor, type LumenVideoProps, type VideoScene } from "../../remotion/timeline";
