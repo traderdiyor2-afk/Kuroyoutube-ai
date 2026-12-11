@@ -7,10 +7,10 @@ import * as THREE from "three";
 export function ThreeScene({ prompt, intent }: { prompt: string; intent: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [webglFailed, setWebglFailed] = useState(false);
-  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const groupRef = useRef<THREE.Group | null>(null);
+  const rendererRef = useRef<any>(null);
+  const sceneRef = useRef<any>(null);
+  const cameraRef = useRef<any>(null);
+  const groupRef = useRef<any>(null);
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
 
@@ -45,7 +45,7 @@ export function ThreeScene({ prompt, intent }: { prompt: string; intent: string 
         const blue = new THREE.MeshStandardMaterial({ color: "#2679cf", metalness: 0.52, roughness: 0.27 });
         const amber = new THREE.MeshStandardMaterial({ color: "#f0b44d", metalness: 0.55, roughness: 0.24 });
         const dark = new THREE.MeshStandardMaterial({ color: "#172b43", metalness: 0.32, roughness: 0.42 });
-        const addMesh = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => {
+        const addMesh = (geometry: any, material: any, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => {
           const mesh = new THREE.Mesh(geometry, material);
           mesh.position.set(x, y, z);
           mesh.scale.set(sx, sy, sz);
