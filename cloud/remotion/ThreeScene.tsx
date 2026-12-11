@@ -101,7 +101,8 @@ export function ThreeScene({ prompt, intent }: { prompt: string; intent: string 
       camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
     } catch (error) {
-      console.warn("[threejs-worker] WebGL unavailable; Remotion fallback will be used.", error);
+      console.warn("[threejs-worker] WebGL unavailable; using animated CSS fallback.", error);
+      setWebglFailed(true);
     }
   }, [frame, fps, height, prompt, width]);
 
