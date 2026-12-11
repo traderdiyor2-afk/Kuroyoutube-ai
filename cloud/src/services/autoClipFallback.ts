@@ -99,7 +99,8 @@ export async function findMomentsWithAutoClip(input: {
 
   // Vercel request handlers are time-limited. Keep this fallback bounded; a slow local
   // worker reports a clear timeout rather than holding a serverless invocation indefinitely.
-  const timeoutMs = Math.min(55_000, Math.max(10_000, number(process.env.AUTOCLIP_WAIT_MS, 50_000)));
+  // Async GitHub worker can wait for full Whisper/Ollama analysis; Vercel callers remain bounded by env.
+  const timeoutMs = Math.min(4_200_000, Math.max(10_000, number(process.env.AUTOCLIP_WAIT_MS, 50_000)));
   const deadline = Date.now() + timeoutMs;
   let status = text(job.status, "queued");
   while (Date.now() < deadline && !["done", "failed", "cancelled"].includes(status)) {
