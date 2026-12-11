@@ -58,6 +58,35 @@ export function buildTopicLockedImagePrompt(narrationText: string, visualPrompt:
   ].join(" ");
 }
 
+
+const STOP_WORDS = new Set(["about","after","again","also","been","before","being","between","could","from","have","into","just","more","most","other","over","said","same","some","than","that","their","there","these","they","this","through","today","very","were","what","when","where","which","while","with","would","your","scene","shot","cinematic","documentary","closeup","close","wide","frame","footage","visual"]);
+const GENERIC_VISUAL = /\\b(analytics dashboard|generic dashboard|random streamer|unrelated people|abstract technology|anime character|stock footage|office laptop)\\b/i;
+
+function meaningfulTokens(value: string): Set<string> {
+  return new Set(normalise(value).split(" ").filter((word) => word.length >= 4 && !STOP_WORDS.has(word)));
+}
+
+/**
+ * Text-only fail-closed relevance guard. It does NOT inspect image pixels or understand
+ * image semantics; it prevents empty/generic briefs and obvious narration/brief mismatches.
+ */
+export function visualBriefQuality(narrationText: string, visualPrompt: string): { ok: boolean; reason: string; overlap: number } {
+  const narration = meaningfulTokens(narrationText);
+  const visual = meaningfulTokens(visualPrompt);
+  if (!narrationText.trim() || !visualPrompt.trim() || visual.size === 0) {
+    return { ok: false, reason: "narration or visual brief is empty/generic", overlap: 0 };
+  }
+  if (GENERIC_VISUAL.test(visualPrompt) && !GENERIC_VISUAL.test(narrationText)) {
+    return { ok: false, reason: "visual brief contains unrelated generic filler", overlap: 0 };
+  }
+  const shared = [...visual].filter((token) => narration.has(token));
+  const overlap = shared.length / Math.max(1, Math.min(narration.size, 6));
+  if (shared.length === 0) {
+    return { ok: false, reason: "visual brief shares no meaningful subject terms with narration", overlap };
+  }
+  return { ok: true, reason: "visual brief shares meaningful topic terms with narration", overlap };
+}
+
 export function planVisualEngine(scene: SceneBrief): VisualPlan {
   const combined = scene.narrationText + " " + scene.visualPrompt;
   if (DATA_TERMS.test(combined)) {
