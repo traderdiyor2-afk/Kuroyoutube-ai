@@ -7,6 +7,7 @@ import { createSignedUpload, publicObjectUrl, type SignedUpload } from "@/lib/st
 import {
   CLIP_EVENT_TYPE,
   CLIP_WORKFLOW_FILE,
+  CLIP_ANALYZE_EVENT_TYPE,
   ClipLayoutSchema,
   MAX_CLIP_SECONDS,
   MIN_CLIP_SECONDS,
@@ -39,25 +40,46 @@ export async function createClipJob(raw: z.input<typeof NewClipJobSchema>) {
   if (video.durationSeconds !== null && video.durationSeconds < 60) {
     throw new PipelineError("CONFLICT", "This video is already short; clipping works on videos longer than a minute.");
   }
-  const found = await findMoments({
-    videoId: video.id,
-    title: video.title,
-    durationSeconds: video.durationSeconds,
-    count: input.count,
-    maxSeconds: input.maxSeconds,
-  });
-  return prisma.clipJob.create({
+  let found: Awaited<ReturnType<typeof findMoments>> | null = null;
+  let analysisPending = false;
+  try {
+    found = await findMoments({
+      videoId: video.id,
+      title: video.title,
+      durationSeconds: video.durationSeconds,
+      count: input.count,
+      maxSeconds: input.maxSeconds,
+    });
+  } catch (error) {
+    // When captions and hosted transcript fallbacks are unavailable, move the heavy
+    // Whisper/Ollama analysis to the existing GitHub Actions worker instead of timing out Vercel.
+    if (!(error instanceof PipelineError) || error.code !== "PROVIDER" || !error.message.includes("queue the asynchronous AutoClip worker")) throw error;
+    analysisPending = true;
+  }
+  const job = await prisma.clipJob.create({
     data: {
       channelId: channel.id,
       videoId: video.id,
       sourceTitle: video.title,
       durationSeconds: video.durationSeconds,
-      moments: found.moments,
-      momentSource: found.source,
+      clipCount: input.count,
+      maxClipSeconds: input.maxSeconds,
+      status: analysisPending ? ClipJobStatus.ANALYZING : ClipJobStatus.REVIEW,
+      moments: found?.moments ?? [],
+      momentSource: found?.source ?? "autoclip",
       layout: input.layout,
       burnCaptions: input.burnCaptions,
     },
   });
+  if (analysisPending) {
+    try {
+      await dispatchRepositoryEvent(CLIP_ANALYZE_EVENT_TYPE, { job_id: job.id });
+    } catch (error) {
+      await prisma.clipJob.update({ where: { id: job.id }, data: { status: ClipJobStatus.FAILED, lastError: (error as Error).message } });
+      throw error;
+    }
+  }
+  return job;
 }
 
 export async function listClipJobs() {
@@ -138,10 +160,28 @@ async function setMoment(jobId: string, momentId: string, patch: Partial<Moment>
   });
 }
 
-type ClipEventResponse = { ok: true } | ClipWorkOrder | SignedUpload;
+type ClipAnalysisOrder = { jobId: string; videoId: string; title: string; durationSeconds: number | null; count: number; minSeconds: number; maxSeconds: number };
+type ClipEventResponse = { ok: true } | ClipWorkOrder | ClipAnalysisOrder | SignedUpload;
 
 export async function handleClipEvent(event: ClipEvent): Promise<ClipEventResponse> {
   switch (event.event) {
+    case "analysis-started": {
+      const job = await getClipJob(event.jobId);
+      if (job.status !== ClipJobStatus.ANALYZING) throw new PipelineError("CONFLICT", `Clip job is ${job.status}, not ANALYZING.`);
+      return { jobId: job.id, videoId: job.videoId, title: job.sourceTitle, durationSeconds: job.durationSeconds, count: job.clipCount, minSeconds: MIN_CLIP_SECONDS, maxSeconds: Math.min(MAX_CLIP_SECONDS, job.maxClipSeconds) };
+    }
+    case "analysis-done": {
+      const job = await getClipJob(event.jobId);
+      if (job.status !== ClipJobStatus.ANALYZING) return { ok: true };
+      if (!event.moments.length) throw new PipelineError("PROVIDER", "AutoClip returned no usable moments.");
+      await prisma.clipJob.update({ where: { id: job.id }, data: { status: ClipJobStatus.REVIEW, moments: event.moments, momentSource: event.source, lastError: null } });
+      return { ok: true };
+    }
+    case "analysis-failed": {
+      const job = await getClipJob(event.jobId);
+      if (job.status === ClipJobStatus.ANALYZING) await prisma.clipJob.update({ where: { id: job.id }, data: { status: ClipJobStatus.FAILED, lastError: event.error } });
+      return { ok: true };
+    }
     case "started": {
       const job = await getClipJob(event.jobId);
       if (job.status !== ClipJobStatus.RENDERING) throw new PipelineError("CONFLICT", `Clip job is ${job.status}, not RENDERING.`);

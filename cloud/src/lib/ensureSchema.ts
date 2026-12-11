@@ -43,6 +43,15 @@ type Db = Pick<typeof prisma, "$queryRawUnsafe" | "$executeRawUnsafe">;
 export async function applyClipJobsMigration(db: Db = prisma): Promise<boolean> {
   const [{ exists }] = await db.$queryRawUnsafe<Array<{ exists: boolean }>>(`SELECT to_regclass('public."ClipJob"') IS NOT NULL AS "exists"`);
   if (!exists) await createClipJobTable(db);
+  // Additive enum upgrade for asynchronous AutoClip analysis; safe on existing databases.
+  const [{ hasAnalyzing }] = await db.$queryRawUnsafe<Array<{ hasAnalyzing: boolean }>>(
+    `SELECT EXISTS (SELECT 1 FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'ClipJobStatus' AND e.enumlabel = 'ANALYZING') AS "hasAnalyzing"`,
+  );
+  if (!hasAnalyzing) await db.$executeRawUnsafe(`ALTER TYPE "ClipJobStatus" ADD VALUE 'ANALYZING'`);
+  const [{ hasClipCount }] = await db.$queryRawUnsafe<Array<{ hasClipCount: boolean }>>(`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'ClipJob' AND column_name = 'clipCount') AS "hasClipCount"`);
+  if (!hasClipCount) await db.$executeRawUnsafe(`ALTER TABLE "ClipJob" ADD COLUMN "clipCount" INTEGER NOT NULL DEFAULT 5`);
+  const [{ hasMaxClipSeconds }] = await db.$queryRawUnsafe<Array<{ hasMaxClipSeconds: boolean }>>(`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'ClipJob' AND column_name = 'maxClipSeconds') AS "hasMaxClipSeconds"`);
+  if (!hasMaxClipSeconds) await db.$executeRawUnsafe(`ALTER TABLE "ClipJob" ADD COLUMN "maxClipSeconds" INTEGER NOT NULL DEFAULT 60`);
   await recordMigration(db);
   return !exists;
 }

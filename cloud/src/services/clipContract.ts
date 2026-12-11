@@ -8,6 +8,8 @@ import { z } from "zod";
 export const CLIP_WEBHOOK_PATH = "/api/clips/webhook";
 export const CLIP_EVENT_TYPE = "clip-video";
 export const CLIP_WORKFLOW_FILE = "clip-video.yml";
+export const CLIP_ANALYZE_EVENT_TYPE = "clip-analyze";
+export const CLIP_ANALYZE_WORKFLOW_FILE = "clip-analyze.yml";
 
 export const MIN_CLIP_SECONDS = 10;
 export const MAX_CLIP_SECONDS = 90;
@@ -50,6 +52,9 @@ export interface ClipWorkOrder {
 const ids = { jobId: z.string().regex(/^[a-z0-9]{20,40}$/), runId: z.string().min(1).max(40) };
 
 export const ClipEventSchema = z.discriminatedUnion("event", [
+  z.object({ event: z.literal("analysis-started"), ...ids }),
+  z.object({ event: z.literal("analysis-done"), ...ids, moments: MomentsSchema, source: z.literal("autoclip") }),
+  z.object({ event: z.literal("analysis-failed"), ...ids, error: z.string().max(4000) }),
   z.object({ event: z.literal("started"), ...ids }),
   z.object({ event: z.literal("upload"), ...ids, momentId: z.string() }),
   z.object({ event: z.literal("clip-done"), ...ids, momentId: z.string(), bytes: z.number().int().positive() }),

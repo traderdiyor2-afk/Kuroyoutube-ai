@@ -15,7 +15,7 @@ import { deleteClipJobAction, renderClipsAction, saveMomentsAction } from "../ac
 interface JobView {
   id: string;
   videoId: string;
-  status: "REVIEW" | "RENDERING" | "DONE" | "FAILED";
+  status: "ANALYZING" | "REVIEW" | "RENDERING" | "DONE" | "FAILED";
   layout: string;
   burnCaptions: boolean;
   durationSeconds: number | null;
@@ -25,7 +25,6 @@ interface JobView {
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
-/** "1:23.5", "83.5" or "1:02:03" → seconds. */
 function parseTime(value: string): number | null {
   const parts = value.trim().split(":").map(Number);
   if (!parts.length || parts.some((p) => !Number.isFinite(p) || p < 0)) return null;
@@ -36,7 +35,8 @@ export function ClipReview({ job }: { job: JobView }) {
   const [moments, setMoments] = useState(job.moments);
   const [times, setTimes] = useState(() => Object.fromEntries(job.moments.map((m) => [m.id, { start: fmt(m.start), end: fmt(m.end) }])));
   const [pending, start] = useTransition();
-  const locked = job.status === "RENDERING";
+  const analyzing = job.status === "ANALYZING";
+  const locked = job.status === "RENDERING" || analyzing;
   const selected = moments.filter((m) => m.selected && m.status !== "done").length;
 
   const edits = () => {
@@ -71,6 +71,16 @@ export function ClipReview({ job }: { job: JobView }) {
         </Alert>
       ) : null}
 
+      {analyzing ? (
+        <div className="flex items-center gap-3 rounded-lg border p-4 text-sm">
+          <LoaderCircle className="h-5 w-5 animate-spin" />
+          <div>
+            <p className="font-medium">KURO is finding the best moments</p>
+            <p className="text-muted-foreground">The background worker is downloading and analyzing the video with Whisper + Ollama. This page refreshes automatically; long videos can take several minutes.</p>
+          </div>
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{job.layout === "fit" ? "Whole frame on blurred background" : "Fill 9:16, centred on the speaker"}</Badge>
         <Badge variant="secondary">{job.burnCaptions ? "Captions burned in" : "No captions"}</Badge>
@@ -81,11 +91,11 @@ export function ClipReview({ job }: { job: JobView }) {
           </Button>
           <Button disabled={pending || locked || selected === 0} onClick={() => run(() => renderClipsAction(job.id, edits()), "Rendering started on GitHub Actions.")}>
             {pending || locked ? <LoaderCircle className="animate-spin" /> : <Clapperboard />}
-            {locked ? "Rendering…" : `Render ${selected} clip${selected === 1 ? "" : "s"}`}
+            {analyzing ? "Analyzing…" : locked ? "Rendering…" : `Render ${selected} clip${selected === 1 ? "" : "s"}`}
           </Button>
         </div>
       </div>
-      {locked ? <p className="text-sm text-muted-foreground">The worker downloads, cuts and captions each clip; this page updates by itself. A few minutes per clip.</p> : null}
+      {job.status === "RENDERING" ? <p className="text-sm text-muted-foreground">The worker downloads, cuts and captions each clip; this page updates by itself.</p> : null}
 
       {moments.map((m, i) => (
         <Card key={m.id} className={m.selected || m.status === "done" ? "" : "opacity-60"}>

@@ -35,17 +35,21 @@ describe("normalizeMoments", () => {
     expect(m.end - m.start).toBeGreaterThanOrEqual(15);
   });
 });
+
 it("captionsBetween splits lines into short timed pieces", () => {
   const c = captionsBetween([{ start: 0, end: 8, text: "one two three four five six seven eight" }], 0, 8);
   expect(c).toEqual([{ start: 0, end: 6, text: "one two three four five six" }, { start: 6, end: 8, text: "seven eight" }]);
 });
+
 it("transcriptForPrompt merges lines into ~10 s chunks with times", () => {
   expect(transcriptForPrompt(segs.slice(0, 4)).split("\n")).toEqual(["[0.0] line 0 has some words here line 1 has some words here", "[10.0] line 2 has some words here line 3 has some words here"]);
 });
+
 it("timedTextToSegments reads classic and srv3 timings", () => {
   expect(timedTextToSegments('<text start="1.5" dur="2">Hi &amp;amp; bye</text><text start="3" dur="1">[Music]</text>')).toEqual([{ start: 1.5, end: 3.5, text: "Hi & bye" }]);
   expect(timedTextToSegments('<p t="1000" d="4000">a</p><p t="2000" d="1000">b</p>')).toEqual([{ start: 1, end: 2, text: "a" }, { start: 2, end: 3, text: "b" }]);
 });
+
 describe("findMoments", () => {
   const reply = (moments: object[]) => ({ text: JSON.stringify({ moments }) });
   it("uses the transcript when captions are available", async () => {
@@ -56,10 +60,11 @@ describe("findMoments", () => {
     expect(out.moments[0].captions.length).toBeGreaterThan(0);
     expect(String((generateContent.mock.calls[0] as unknown as [{ contents: unknown }])[0].contents)).toContain("[50.0]");
   });
-  it("fails safely when YouTube blocks timed captions instead of sending video to text-only Groq", async () => {
+
+  it("queues background AutoClip instead of running Whisper/Ollama inside the request", async () => {
     research.getTimedTranscript.mockRejectedValueOnce(new TranscriptError("BLOCKED", "bot"));
     const generateContent = vi.fn();
-    await expect(findMoments({ videoId: "dQw4w9WgXcQ", title: "Talk", durationSeconds: 300, count: 3, client: { models: { generateContent } } as never })).rejects.toThrow(/blocked timed captions/i);
+    await expect(findMoments({ videoId: "dQw4w9WgXcQ", title: "Talk", durationSeconds: 300, count: 3, client: { models: { generateContent } } as never })).rejects.toThrow(/queue the asynchronous AutoClip worker/i);
     expect(generateContent).not.toHaveBeenCalled();
   });
 });

@@ -307,6 +307,7 @@ model ResearchTranscript {
 
 /// Long video -> Shorts: Gemini picks the best moments, a GitHub Actions runner cuts them.
 enum ClipJobStatus {
+  ANALYZING // asynchronous local AutoClip/Whisper worker is finding moments
   REVIEW    // moments found; the operator picks and trims them
   RENDERING // runner dispatched or cutting
   DONE      // every selected clip finished (some may have failed; see moments)
@@ -320,6 +321,8 @@ model ClipJob {
   videoId         String // YouTube id of the long source video
   sourceTitle     String
   durationSeconds Int?
+  clipCount       Int           @default(5)
+  maxClipSeconds  Int           @default(60)
   status          ClipJobStatus @default(REVIEW)
   // [{ id, start, end, title, hook, reason, score, focusX, selected, status, videoUrl?, projectId?, error?, captions[] }]
   moments         Json

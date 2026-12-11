@@ -20,16 +20,21 @@ export default async function ClipJobPage({ params }: { params: Promise<{ id: st
   try {
     runUrl = job.renderRunId ? actionsRunUrl(job.renderRunId) : null;
   } catch {
-    runUrl = null; // GitHub repo env vars not set
+    runUrl = null;
   }
+  const sourceLabel = job.momentSource === "autoclip"
+    ? "AutoClip (local Whisper + Ollama)"
+    : job.momentSource === "video"
+      ? "video analysis"
+      : "transcript";
   return (
     <>
-      <AutoRefresh active={job.status === "RENDERING"} />
+      <AutoRefresh active={job.status === "RENDERING" || job.status === "ANALYZING"} />
       <PageHeader
         title={job.sourceTitle}
         description={
           <>
-            {job.channel.name} · moments found from the {job.momentSource === "video" ? "video itself (YouTube blocked the transcript)" : "transcript"} ·{" "}
+            {job.channel.name} · {job.status === "ANALYZING" ? "finding moments with the background worker" : `moments found from ${sourceLabel}`} ·{" "}
             <a href={`https://youtu.be/${job.videoId}`} target="_blank" rel="noreferrer" className="underline">
               source video
             </a>
@@ -45,7 +50,6 @@ export default async function ClipJobPage({ params }: { params: Promise<{ id: st
         }
       />
       <ClipReview
-        // Remount when the worker changes anything, so local edits never hide fresh server state.
         key={`${job.status}:${job.moments.map((m) => `${m.status}${m.videoUrl ?? ""}`).join(",")}`}
         job={{
           id: job.id,
