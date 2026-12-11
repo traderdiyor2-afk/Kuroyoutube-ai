@@ -1,0 +1,74 @@
+name: Analyze long video for Shorts
+
+on:
+  repository_dispatch:
+    types: [clip-analyze]
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: ClipJob id to analyze
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: clip-analysis-${{ github.event.client_payload.job_id || inputs.job_id }}
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: cloud
+    env:
+      JOB_ID: ${{ github.event.client_payload.job_id || inputs.job_id }}
+      APP_URL: https://kuroyoutube-ai.vercel.app
+      AUTOCLIP_BASE_URL: http://127.0.0.1:8000
+      AUTOCLIP_OLLAMA_BASE_URL: http://ollama:11434
+      AUTOCLIP_OLLAMA_MODEL: llama3.2:3b
+      AUTOCLIP_WHISPER_MODEL: small
+      AUTOCLIP_WAIT_MS: "4200000"
+    steps:
+      - name: Validate job id
+        working-directory: .
+        run: |
+          if [[ ! "$JOB_ID" =~ ^[a-z0-9]{20,40}$ ]]; then
+            echo "::error::job_id must be a ClipJob id"; exit 1
+          fi
+          if [[ -z "$APP_URL" ]]; then echo "::error::APP_URL is not configured"; exit 1; fi
+
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloud/package-lock.json
+
+      - name: Start private AutoClip + Ollama
+        working-directory: .
+        run: |
+          docker compose -f cloud/autoclip/compose.yaml up -d --build autoclip
+          for i in $(seq 1 180); do
+            if curl -fsS http://127.0.0.1:8000/docs >/dev/null; then
+              echo "AutoClip API is ready"; exit 0
+            fi
+            sleep 10
+          done
+          docker compose -f cloud/autoclip/compose.yaml logs --tail=100
+          exit 1
+
+      - name: Install app dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Analyze with local Whisper + Ollama
+        run: npx tsx scripts/analyze-clips.ts
+
+      - name: Stop local analysis services
+        if: always()
+        working-directory: .
+        run: docker compose -f cloud/autoclip/compose.yaml down -v
