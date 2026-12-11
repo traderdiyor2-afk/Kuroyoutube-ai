@@ -311,22 +311,21 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
     };
   };
 
-  // Free-only visual ladder: Pollinations first, then free Pexels stock if configured.
-  // Never call a paid image-generation API, even if an old paid-provider key remains configured.
+  // Free-only cinematic visual ladder:
+  // 1) Prefer real moving Pexels B-roll when a free Pexels key is configured.
+  // 2) Fall back to the scene-specific Pollinations image when stock footage is unavailable.
+  // Never call a paid image/video API, even if an old paid-provider key remains configured.
   const pollinations = async (): Promise<Prisma.SceneUpdateInput> => {
-    try {
-      return await generateImage();
-    } catch (pollinationsError) {
-      if (request.visualPrompt?.trim() || !(pollinationsError instanceof PipelineError) || pollinationsError.code !== "PROVIDER") throw pollinationsError;
-      if (optionalEnv("PEXELS_API_KEY")) {
-        try {
-          return await pexels();
-        } catch {
-          // Preserve the original Pollinations error for useful diagnostics.
-        }
+    if (optionalEnv("PEXELS_API_KEY")) {
+      try {
+        const stock = await pexels();
+        // A stock photo is not a moving shot: prefer the generated scene frame instead.
+        if (stock.videoClipUrl) return stock;
+      } catch {
+        // Keep the free image lane available if stock search is empty, throttled or misconfigured.
       }
-      throw pollinationsError;
     }
+    return generateImage();
   };
 
   let data: Prisma.SceneUpdateInput;
