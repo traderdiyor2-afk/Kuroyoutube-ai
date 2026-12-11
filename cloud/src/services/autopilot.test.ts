@@ -86,7 +86,7 @@ function projectsQuery({
 }
 
 beforeEach(() => {
-  for (const group of [...Object.values(db), pipeline, planner, youtube, publish, analytics, labs, wan2gp]) for (const fn of Object.values(group)) fn.mockReset();
+  for (const group of [...Object.values(db), pipeline, planner, youtube, publish, analytics, labs]) for (const fn of Object.values(group)) fn.mockReset();
   db.channel.findMany.mockResolvedValue([CHANNEL]);
   db.videoProject.create.mockImplementation(async ({ data }) => ({ id: "new1", ...data }));
   projectsQuery({});
@@ -95,6 +95,7 @@ beforeEach(() => {
   labs.findChannelForGrowthReview.mockResolvedValue(null);
   flowWorker.flowWorkerStatus.mockReset().mockResolvedValue({ ready: false });
   flowWorker.dropQueuedFlowClips.mockReset().mockResolvedValue(0);
+  wan2gp.queueSceneClip.mockReset();
   wan2gp.wan2gpWorkerStatus.mockReset().mockResolvedValue({ ready: false, seenAt: null });
   wan2gp.dropQueuedWan2gpClips.mockReset().mockResolvedValue(0);
   flowPlan.planFlowHook.mockReset();
