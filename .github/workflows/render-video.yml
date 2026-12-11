@@ -88,8 +88,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Install free Three.js runtime
-        run: npm install --no-save --ignore-scripts --no-audit --no-fund three@0.180.0
 
       - name: Cache Remotion's headless Chrome
         uses: actions/cache@v5
