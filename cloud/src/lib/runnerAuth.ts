@@ -10,9 +10,11 @@ const OIDC_ISSUER = "https://token.actions.githubusercontent.com";
 const OIDC_AUDIENCE = "kuroyoutube-ai";
 const OIDC_REPOSITORY = "traderdiyor2-afk/Kuroyoutube-ai";
 const OIDC_REF = "refs/heads/claude/epic-cannon-4u9o4s";
-const OIDC_WORKFLOWS = new Set([
-  `${OIDC_REPOSITORY}/.github/workflows/render-video.yml@${OIDC_REF}`,
-  `${OIDC_REPOSITORY}/.github/workflows/autopilot.yml@${OIDC_REF}`,
+const OIDC_WORKFLOW_EVENTS = new Map<string, ReadonlySet<string>>([
+  [`${OIDC_REPOSITORY}/.github/workflows/render-video.yml@${OIDC_REF}`, new Set(["repository_dispatch", "workflow_dispatch"])],
+  [`${OIDC_REPOSITORY}/.github/workflows/autopilot.yml@${OIDC_REF}`, new Set(["repository_dispatch", "workflow_dispatch"])],
+  [`${OIDC_REPOSITORY}/.github/workflows/clip-video.yml@${OIDC_REF}`, new Set(["repository_dispatch", "workflow_dispatch"])],
+  [`${OIDC_REPOSITORY}/.github/workflows/kokoro-voice-worker.yml@${OIDC_REF}`, new Set(["schedule", "push", "workflow_dispatch"])],
 ]);
 
 type GitHubJwk = { kid: string; kty: string; n: string; e: string; use?: string; alg?: string };
@@ -46,8 +48,8 @@ export async function verifyGitHubActionsOidcToken(token: string): Promise<boole
     if (!claims.exp || claims.exp < now - 30 || (claims.nbf && claims.nbf > now + 30)) return false;
     if (claims.repository !== OIDC_REPOSITORY || claims.repository_owner !== "traderdiyor2-afk") return false;
     if (claims.ref !== OIDC_REF || claims.sub !== `repo:${OIDC_REPOSITORY}:ref:${OIDC_REF}`) return false;
-    if (!claims.workflow_ref || !OIDC_WORKFLOWS.has(claims.workflow_ref)) return false;
-    if (claims.event_name !== "repository_dispatch" && claims.event_name !== "workflow_dispatch") return false;
+    const allowedEvents = claims.workflow_ref ? OIDC_WORKFLOW_EVENTS.get(claims.workflow_ref) : undefined;
+    if (!allowedEvents || !claims.event_name || !allowedEvents.has(claims.event_name)) return false;
 
     const jwk = (await githubSigningKeys()).find((key) => key.kid === header.kid);
     if (!jwk || jwk.kty !== "RSA" || (jwk.use && jwk.use !== "sig")) return false;
