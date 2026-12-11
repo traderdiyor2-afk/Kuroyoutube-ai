@@ -32,9 +32,9 @@ describe("visual engine planning", () => {
 
   it("does not send unsupported generic 3D prompts to Three.js", () => {
     expect(planVisualEngine({
-      narrationText: "The creator changed the gaming community.",
+      narrationText: "This abstract concept changed the discussion.",
       visualPrompt: "A dramatic abstract 3D scene with cinematic lighting.",
-      stockQuery: "gaming community reaction",
+      stockQuery: "abstract cinematic concept",
       hasMovingClip: false,
     }).engine).toBe("remotion");
   });
