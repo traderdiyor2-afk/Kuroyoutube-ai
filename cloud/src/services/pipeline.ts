@@ -42,6 +42,35 @@ export function sceneNeedsFill(scene: SceneAssets & Partial<Pick<Scene, "aiClipE
   return !scene.imageUrl && !scene.videoClipUrl && !pinterestPending(scene);
 }
 
+
+
+/** Give the free Kokoro worker 15 minutes; if it is offline or exhausted, use Edge TTS. */
+export const KOKORO_FALLBACK_AFTER_MS = 15 * 60 * 1000;
+
+type KokoroQueueState = Pick<Scene, "voiceJobStatus" | "voiceJobUpdatedAt" | "voiceJobAttempts">;
+
+export function shouldQueueKokoroVoice(scene: KokoroQueueState, now = new Date()): boolean {
+  if (scene.voiceJobAttempts >= 4 || scene.voiceJobStatus === "DONE" || scene.voiceJobStatus === "FALLBACK") return false;
+  if (scene.voiceJobStatus === "QUEUED" || scene.voiceJobStatus === "RUNNING") {
+    const updatedAt = scene.voiceJobUpdatedAt?.getTime();
+    return updatedAt !== undefined && now.getTime() - updatedAt < KOKORO_FALLBACK_AFTER_MS;
+  }
+  return true;
+}
+
+/** Invalidate a stale Kokoro claim before generating the reliable in-cloud Edge TTS fallback. */
+async function fallbackEnglishVoice(sceneId: string): Promise<void> {
+  await prisma.scene.updateMany({
+    where: { id: sceneId, voiceAudioUrl: null },
+    data: {
+      voiceJobStatus: "FALLBACK",
+      voiceJobUpdatedAt: new Date(),
+      voiceJobError: "Kokoro worker unavailable or retries exhausted; using Edge TTS fallback.",
+    },
+  });
+  await regenerateSceneAudio(sceneId);
+}
+
 export function sceneHasAssets(scene: SceneAssets): boolean {
   return Boolean(scene.voiceAudioUrl && (scene.imageUrl || scene.videoClipUrl) && scene.durationSeconds > 0);
 }
@@ -396,11 +425,12 @@ export async function fillSceneAssets(sceneId: string, options: { visualSource?:
 
   if (!scene.voiceAudioUrl) {
     try {
-      if (scene.project.channel.language.toLowerCase().startsWith("en")) {
+      if (scene.project.channel.language.toLowerCase().startsWith("en") && shouldQueueKokoroVoice(scene)) {
         await queueKokoroVoice(sceneId);
         result.generated.push("audio queued");
       } else {
-        await regenerateSceneAudio(sceneId);
+        if (scene.project.channel.language.toLowerCase().startsWith("en")) await fallbackEnglishVoice(sceneId);
+        else await regenerateSceneAudio(sceneId);
         result.generated.push("audio");
       }
     } catch (error) {
@@ -448,7 +478,8 @@ export async function generateProjectAssets(projectId: string): Promise<AssetRun
     }
     if (!scene.voiceAudioUrl) {
       try {
-        if (project.channel.language.toLowerCase().startsWith("en")) await queueKokoroVoice(scene.id);
+        if (project.channel.language.toLowerCase().startsWith("en") && shouldQueueKokoroVoice(scene)) await queueKokoroVoice(scene.id);
+        else if (project.channel.language.toLowerCase().startsWith("en")) await fallbackEnglishVoice(scene.id);
         else await regenerateSceneAudio(scene.id);
         summary.generated++;
       } catch (error) {
