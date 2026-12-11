@@ -1,0 +1,73 @@
+"""Free-only specialist visual worker router.
+
+This dispatches explicit scene intents to Blender or Manim. It never silently substitutes
+a different visual or contacts a hosted paid provider. Three.js is intentionally unavailable
+until its headless-WebGL capture worker has passed CI.
+"""
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+def available():
+    return {
+        "blender": shutil.which("blender") is not None,
+        "manim": shutil.which("manim") is not None,
+        "threejs": False,
+        "remotion": shutil.which("node") is not None,
+        "ffmpeg": shutil.which("ffmpeg") is not None,
+    }
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--probe", action="store_true")
+    parser.add_argument("--engine", choices=("blender", "manim", "threejs"))
+    parser.add_argument("--spec")
+    parser.add_argument("--output")
+    args = parser.parse_args()
+    engines = available()
+    if args.probe:
+        print(json.dumps(engines, sort_keys=True))
+        return 0
+    if not args.engine or not args.spec or not args.output:
+        parser.error("--engine, --spec and --output are required unless --probe is used")
+    if not engines.get(args.engine, False):
+        raise SystemExit(f"{args.engine} worker is unavailable on this runner; no paid fallback will be attempted")
+    spec = Path(args.spec)
+    output = Path(args.output)
+    if not spec.is_file():
+        raise SystemExit(f"Scene specification not found: {spec}")
+    data = json.loads(spec.read_text(encoding="utf-8"))
+    if args.engine == "blender":
+        if not data.get("objects"):
+            raise SystemExit("Blender requires topic-specific objects; refusing generic filler.")
+        command = ["blender", "-b", "--python", str(ROOT / "blender_scene.py"), "--", str(spec), str(output)]
+    elif args.engine == "manim":
+        if not data.get("title") or not data.get("steps"):
+            raise SystemExit("Manim requires a specific title and explanatory steps.")
+        import os
+        env = dict(os.environ)
+        env["KURO_SCENE_SPEC"] = json.dumps(data, ensure_ascii=False)
+        command = ["manim", "-ql", "--format", "mp4", str(ROOT / "manim_scene.py"), "ExplainerScene"]
+        result = subprocess.run(command, env=env, check=False)
+        if result.returncode:
+            raise SystemExit(result.returncode)
+        # Manim owns its media/videos output tree; do not pretend it wrote --output.
+        print("Manim render completed; locate the MP4 under media/videos.")
+        return 0
+    else:
+        raise SystemExit("Three.js is not enabled yet: headless-WebGL capture and artifact tests are required.")
+    completed = subprocess.run(command, check=False)
+    if completed.returncode:
+        raise SystemExit(completed.returncode)
+    if not output.is_file() or output.stat().st_size == 0:
+        raise SystemExit("Worker returned without a non-empty output file.")
+    print(str(output))
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
