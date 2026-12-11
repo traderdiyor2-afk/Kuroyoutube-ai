@@ -216,7 +216,7 @@ export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
     log(`Rendered ${mb(size)}; uploading`);
     await uploadRender(job.upload, output);
 
-    const rendered = await client.rendered({ sizeBytes: size, durationSeconds });
+    const rendered = await client.rendered({ sizeBytes: size, durationSeconds: expectedMedia.durationSeconds });
     log(`Stored at ${rendered.videoUrl}`);
     if (!rendered.publish || fallbackUsed) {
       if (fallbackUsed && rendered.publish) log("Auto-publish paused: the emergency FFmpeg output needs manual review first.");
