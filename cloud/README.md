@@ -7,7 +7,8 @@ does no rendering and runs no scripts; it only needs a browser.
 > deploy, connect YouTube, make your first video, turn on the autopilot, and troubleshoot. To lift
 > YouTube's private-upload lock, see **[docs/youtube-api-audit.md](docs/youtube-api-audit.md)**.
 > This README is the technical reference.
-> Free-only model and automation decisions: [docs/free-only-video-stack.md](docs/free-only-video-stack.md).
+> Free-only model and automation decisions: [docs/free-only-video-stack.md](docs/free-only-video-stack.md).  
+> Procedural animation engines and worker contract: [docs/procedural-animation-stack.md](docs/procedural-animation-stack.md).
 
 | Layer | Service (free tier) |
 | --- | --- |
