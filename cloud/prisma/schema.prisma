@@ -321,6 +321,8 @@ model ClipJob {
   videoId         String // YouTube id of the long source video
   sourceTitle     String
   durationSeconds Int?
+  clipCount       Int           @default(5)
+  maxClipSeconds  Int           @default(60)
   status          ClipJobStatus @default(REVIEW)
   // [{ id, start, end, title, hook, reason, score, focusX, selected, status, videoUrl?, projectId?, error?, captions[] }]
   moments         Json
