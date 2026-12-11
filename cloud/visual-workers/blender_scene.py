@@ -7,6 +7,8 @@ import json
 import math
 import os
 import sys
+import subprocess
+import tempfile
 from pathlib import Path
 
 def args_after_separator():
@@ -54,11 +56,10 @@ def main():
     scene.render.fps = int(spec.get("fps", 30))
     frames = max(48, min(int(spec.get("frames", 180)), 900))
     scene.frame_end = frames
-    scene.render.image_settings.file_format = "FFMPEG"
-    scene.render.ffmpeg.format = "MPEG4"
-    scene.render.ffmpeg.codec = "H264"
-    scene.render.ffmpeg.constant_rate_factor = "HIGH"
-    scene.render.filepath = str(Path(output_path).resolve())
+    # Blender 5 removed the FFMPEG image-format enum. Render a PNG sequence,
+    # then encode it with the system FFmpeg binary for stable MP4 output.
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGB"
     scene.world.color = (0.012, 0.018, 0.035)
     scene.view_settings.view_transform = "AgX"
 
@@ -129,10 +130,21 @@ def main():
     camera.keyframe_insert(data_path="location", frame=1)
     camera.location.x -= float(camera_spec.get("dolly", 1.8))
     camera.keyframe_insert(data_path="location", frame=frames)
-    scene.render.image_settings.color_mode = "RGB"
     scene.frame_set(1)
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    bpy.ops.render.render(animation=True)
+    output = Path(output_path).resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="kuro-blender-") as frame_dir:
+        scene.render.filepath = str(Path(frame_dir) / "frame_")
+        bpy.ops.render.render(animation=True)
+        command = [
+            "ffmpeg", "-y", "-framerate", str(scene.render.fps),
+            "-i", str(Path(frame_dir) / "frame_%04d.png"),
+            "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart", str(output),
+        ]
+        subprocess.run(command, check=True, capture_output=True, text=True)
+    if not output.is_file() or output.stat().st_size < 1000:
+        raise RuntimeError("FFmpeg did not produce a valid Blender MP4.")
 
 if __name__ == "__main__":
     import bpy
