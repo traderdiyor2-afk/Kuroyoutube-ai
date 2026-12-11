@@ -70,11 +70,11 @@ export function parseTopic(text: string | undefined, recentTopics: string[]): st
 
 export async function proposeTopic(
   req: TopicRequest,
-  options: { client?: GeminiClient; models?: string[]; retryDelayMs?: number } = {},
+  options: { client?: GeminiClient; models?: string[]; retryDelayMs?: number; trendFetcher?: typeof fetch } = {},
 ): Promise<{ topic: string; model: string; researchSources?: TrendEvidence[] }> {
   let trendEvidence: TrendEvidence[] = [];
   try {
-    trendEvidence = await searchTrendEvidence(req.niche, req.targetAudience);
+    trendEvidence = await searchTrendEvidence(req.niche, req.targetAudience, { fetcher: options.trendFetcher });
   } catch {
     // Research outages must not stall the content factory; the LLM still gets the channel's
     // niche, performance lessons and backlog and can choose a durable topic.
