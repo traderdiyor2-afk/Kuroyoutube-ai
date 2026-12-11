@@ -30,7 +30,7 @@ function objectPath(sceneId: string, claimedAt: Date) {
 }
 
 export async function queueKokoroVoice(sceneId: string) {
-  await prisma.scene.updateMany({ where: { id: sceneId, voiceAudioUrl: null, locked: false, project: { status: { in: CLAIMABLE }, channel: { language: { startsWith: "en" } } } }, data: { voiceJobStatus: "QUEUED", voiceJobError: null } });
+  await prisma.scene.updateMany({ where: { id: sceneId, voiceAudioUrl: null, locked: false, project: { status: { in: CLAIMABLE }, channel: { language: { startsWith: "en" } } } }, data: { voiceJobStatus: "QUEUED", voiceJobUpdatedAt: new Date(), voiceJobError: null } });
 }
 
 export async function claimKokoroVoice(now = new Date()) {
