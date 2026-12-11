@@ -7,6 +7,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import type { LumenVideoProps, VideoScene } from "../../remotion/timeline";
 import type { RenderJob } from "@/services/renderContract";
+import { visualQueryQuality } from "@/services/visualPlanner";
 import { validateStillImageQuality } from "./qualityGate";
 import { inspectAudioLevels, inspectVideoFrames, validateAudioLevels, validateVideoFrames } from "./mediaDiagnostics";
 
@@ -89,6 +90,16 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
   });
 
   const scenes = await mapLimit(job.scenes, options.concurrency ?? 4, async (scene): Promise<VideoScene> => {
+    const plan = scene.visualPlan;
+    if (plan) {
+      console.info(`[visual-plan] Scene ${scene.sceneIndex + 1}: ${plan.engine} / ${plan.intent} — ${plan.reason}`);
+    }
+    if (plan?.engine === "stock" && scene.stockQuery && scene.visualPrompt) {
+      const queryCheck = visualQueryQuality(scene.stockQuery, scene.visualPrompt);
+      if (!queryCheck.ok) {
+        throw new Error(`Scene ${scene.sceneIndex + 1} failed visual relevance QA: ${queryCheck.reason} (query: "${scene.stockQuery}")`);
+      }
+    }
     const prefix = path.join(publicDir, `scene-${String(scene.sceneIndex).padStart(3, "0")}`);
     const audio = await downloadFile(scene.audioUrl, `${prefix}-voice`, options.downloadOptions);
     await inspectAudio(audio);
