@@ -59,7 +59,7 @@ describe("findMoments", () => {
   it("fails safely when YouTube blocks timed captions instead of sending video to text-only Groq", async () => {
     research.getTimedTranscript.mockRejectedValueOnce(new TranscriptError("BLOCKED", "bot"));
     const generateContent = vi.fn();
-    await expect(findMoments({ videoId: "dQw4w9WgXcQ", title: "Talk", durationSeconds: 300, count: 3, client: { models: { generateContent } } as never })).rejects.toThrow(/blocked timed captions/i);
+    await expect(findMoments({ videoId: "dQw4w9WgXcQ", title: "Talk", durationSeconds: 300, count: 3, client: { models: { generateContent } } as never })).rejects.toThrow(/no timed transcript was available.*no configured external provider/i);
     expect(generateContent).not.toHaveBeenCalled();
   });
 });
