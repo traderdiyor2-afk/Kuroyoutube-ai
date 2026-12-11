@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useCurrentFrame, useVideoConfig, AbsoluteFill } from "remotion";
 // Three.js is installed in the free GitHub render worker before rendering.
 import * as THREE from "three";
 
 export function ThreeScene({ prompt, intent }: { prompt: string; intent: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [webglFailed, setWebglFailed] = useState(false);
+  const webglFailed = useRef(false);
   const rendererRef = useRef<any>(null);
   const sceneRef = useRef<any>(null);
   const cameraRef = useRef<any>(null);
@@ -102,7 +102,7 @@ export function ThreeScene({ prompt, intent }: { prompt: string; intent: string 
       renderer.render(scene, camera);
     } catch (error) {
       console.warn("[threejs-worker] WebGL unavailable; using animated CSS fallback.", error);
-      setWebglFailed(true);
+      webglFailed.current = true;
     }
   }, [frame, fps, height, prompt, width]);
 
@@ -119,5 +119,5 @@ export function ThreeScene({ prompt, intent }: { prompt: string; intent: string 
     sceneRef.current = null;
   }, []);
 
-  return <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 42%, #17395b, #07111f 68%)", overflow: "hidden" }}>{webglFailed ? <div style={{ position: "absolute", width: "62%", aspectRatio: "1", borderRadius: "50%", border: "2px solid rgba(95,180,255,.55)", boxShadow: "0 0 90px rgba(45,135,255,.28), inset 0 0 70px rgba(45,135,255,.25)", top: "19%", left: "19%", transform: `rotate(${frame * 0.6}deg) scale(${1 + Math.sin(frame / 24) * 0.025})` }} /> : <canvas ref={canvasRef} width={width} height={height} style={{ width: "100%", height: "100%" }} data-visual-intent={intent} />}</AbsoluteFill>;
+  return <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 42%, #17395b, #07111f 68%)", overflow: "hidden" }}>{webglFailed.current ? <div style={{ position: "absolute", width: "62%", aspectRatio: "1", borderRadius: "50%", border: "2px solid rgba(95,180,255,.55)", boxShadow: "0 0 90px rgba(45,135,255,.28), inset 0 0 70px rgba(45,135,255,.25)", top: "19%", left: "19%", transform: `rotate(${frame * 0.6}deg) scale(${1 + Math.sin(frame / 24) * 0.025})` }} /> : <canvas ref={canvasRef} width={width} height={height} style={{ width: "100%", height: "100%" }} data-visual-intent={intent} />}</AbsoluteFill>;
 }
