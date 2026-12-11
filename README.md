@@ -7,7 +7,8 @@ installed locally.
 
 **Start here: [the complete setup and user guide](cloud/docs/GUIDE.md).**
 
-**Free-only video stack:** [vetted open-source video models and automation repositories](cloud/docs/free-only-video-stack.md).
+**Free-only video stack:** [vetted open-source video models and automation repositories](cloud/docs/free-only-video-stack.md).  
+**Procedural animation:** [Blender, Manim, Three.js, Remotion and FFmpeg integration design](cloud/docs/procedural-animation-stack.md).
 
 ## What it does
 
