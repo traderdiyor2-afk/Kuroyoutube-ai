@@ -44,6 +44,20 @@ export function visualQueryQuality(query: string, visualPrompt: string): { ok: b
   return { ok: true, reason: "query is specific and overlaps the visual brief", overlap };
 }
 
+/** Build a topic-locked image prompt so generators cannot default to unrelated generic filler. */
+export function buildTopicLockedImagePrompt(narrationText: string, visualPrompt: string): string {
+  const narration = narrationText.replace(/\\s+/g, " ").trim().slice(0, 420);
+  const visual = visualPrompt.replace(/\\s+/g, " ").trim().slice(0, 520);
+  if (!narration || !visual) throw new Error("A topic-specific narration and visual brief are required.");
+  return [
+    visual,
+    `The exact story beat to depict is: "${narration}".`,
+    "Make the named game, creator, event, place, object, or action the unmistakable main subject.",
+    "Do not substitute generic analytics dashboards, random streamers, unrelated people, laptops, abstract technology, anime characters, or stock-looking filler unless the narration explicitly names them.",
+    "No invented logos, fake headlines, UI text, or watermarks. One coherent cinematic documentary frame, directly relevant to this exact beat.",
+  ].join(" ");
+}
+
 export function planVisualEngine(scene: SceneBrief): VisualPlan {
   const combined = scene.narrationText + " " + scene.visualPrompt;
   if (DATA_TERMS.test(combined)) {
