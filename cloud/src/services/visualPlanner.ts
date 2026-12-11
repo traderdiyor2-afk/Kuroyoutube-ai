@@ -46,8 +46,8 @@ export function visualQueryQuality(query: string, visualPrompt: string): { ok: b
 
 /** Build a topic-locked image prompt so generators cannot default to unrelated generic filler. */
 export function buildTopicLockedImagePrompt(narrationText: string, visualPrompt: string): string {
-  const narration = narrationText.replace(/\\s+/g, " ").trim().slice(0, 420);
-  const visual = visualPrompt.replace(/\\s+/g, " ").trim().slice(0, 520);
+  const narration = narrationText.replace(/\s+/g, " ").trim().slice(0, 420);
+  const visual = visualPrompt.replace(/\s+/g, " ").trim().slice(0, 520);
   if (!narration || !visual) throw new Error("A topic-specific narration and visual brief are required.");
   return [
     visual,
