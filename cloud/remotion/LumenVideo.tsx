@@ -215,6 +215,8 @@ function SceneView({
     >
       {scene.videoSrc ? (
         <BRoll scene={{ ...scene, videoSrc: scene.videoSrc }} index={index} />
+      ) : scene.visualEngine === "threejs" ? (
+        <ThreeScene prompt={scene.visualPrompt ?? ""} intent="spatial-3d" />
       ) : scene.imageSrc ? (
         <KenBurns src={scene.imageSrc} index={index} />
       ) : (
