@@ -31,7 +31,6 @@ vi.mock("./flowPlan", async (importActual) => ({ ...(await importActual<typeof i
 vi.mock("./mastermind", () => ({ findChannelForMastermind: vi.fn(async () => null), runMastermind: vi.fn() }));
 
 import { MAX_AUTOPILOT_FAILURES, PINTEREST_WAIT_MS, PROVIDER_RETRY_MS, autopilotTick, createVideoNow, createVideosAhead } from "./autopilot";
-import { CLAIM_TTL_MS } from "./wan2gp";
 
 const NOW = new Date("2026-09-29T00:00:00Z"); // Tuesday
 const CHANNEL = {
@@ -426,7 +425,7 @@ describe("Wan2GP free GPU clips", () => {
     expect((await autopilotTick(NOW)).action).not.toBe("dispatched");
 
     const expired = readyVideo();
-    expired.scenes[0] = { ...expired.scenes[0], aiClipEngine: "WAN2GP", aiClipStatus: "QUEUED", aiClipUpdatedAt: new Date(NOW.getTime() - CLAIM_TTL_MS - 1) } as never;
+    expired.scenes[0] = { ...expired.scenes[0], aiClipEngine: "WAN2GP", aiClipStatus: "QUEUED", aiClipUpdatedAt: new Date(NOW.getTime() - 45 * 60 * 1000 - 1) } as never;
     projectsQuery({ work: [expired] });
     expect((await autopilotTick(NOW)).action).toBe("dispatched");
     expect(wan2gp.dropQueuedWan2gpClips).toHaveBeenCalledWith("p1", expect.stringContaining("still-image fallback"));
