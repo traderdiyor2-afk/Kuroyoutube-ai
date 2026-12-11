@@ -12,8 +12,11 @@ vi.mock("@remotion/renderer", () => ({
   selectComposition: vi.fn(async () => ({ durationInFrames: 300, fps: 30, width: 1080, height: 1920 })),
 }));
 vi.mock("./assets", () => ({ prepareRenderProps: vi.fn(async () => ({ format: "SHORT", captions: true, scenes: [] })) }));
+vi.mock("./ffmpegFallback", () => ({ renderWithFfmpegFallback: vi.fn() }));
 
 import { readWorkerConfig, runRender } from "./runRender";
+import { renderMedia } from "@remotion/renderer";
+import { renderWithFfmpegFallback } from "./ffmpegFallback";
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
