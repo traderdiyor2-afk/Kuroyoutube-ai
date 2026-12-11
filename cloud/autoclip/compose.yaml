@@ -1,0 +1,37 @@
+name: kuro-autoclip
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+
+  ollama-model-init:
+    image: ollama/ollama:latest
+    depends_on:
+      - ollama
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["until ollama -H http://ollama:11434 list >/dev/null 2>&1; do sleep 2; done; ollama -H http://ollama:11434 pull llama3.2:3b"]
+    restart: "no"
+
+  autoclip:
+    build:
+      context: https://github.com/artbyjazi/autoclip.git#main
+      dockerfile: docker/Dockerfile
+      target: base
+    ports:
+      # AutoClip has no built-in authentication. Keep this bound to loopback.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - autoclip-data:/data
+    environment:
+      AUTOCLIP_HOME: /data
+    depends_on:
+      - ollama
+      - ollama-model-init
+    restart: unless-stopped
+
+volumes:
+  autoclip-data:
+  ollama-models:
