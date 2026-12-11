@@ -17,7 +17,7 @@ From this directory:
 docker compose -f compose.yaml up -d --build
 ```
 
-The first start downloads the Ollama `llama3.2:3b` model and AutoClip image.
+The first start downloads the Ollama `llama3.1:8b` model and AutoClip image.
 AutoClip is available locally at `http://127.0.0.1:8000`.
 
 ## Connect KURO
