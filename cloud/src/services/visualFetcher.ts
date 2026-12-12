@@ -3,9 +3,10 @@ import { optionalEnv, requireEnv } from "@/lib/env";
 import { PipelineError, errorMessage } from "@/lib/errors";
 
 /**
- * Scene visuals from two free sources:
+ * Scene visuals from free sources and a local fallback:
  *  - Pollinations.ai: keyless text-to-image (an optional free token raises rate limits)
  *  - Pexels: free stock B-roll clips and photos (free API key, 200 requests/hour)
+ *  - Procedural SVG: original no-key motion-design stills when hosted providers are unavailable
  */
 
 export type Orientation = "portrait" | "landscape";
