@@ -14,12 +14,9 @@ import {
 import { ThreeScene } from "./ThreeScene";
 import {
   FPS,
-  INTRO_FRAMES,
-  OUTRO_FRAMES,
   paginateCaptions,
   sceneSlots,
   type LumenVideoProps,
-  type VideoBrand,
   type VideoFormat,
   type VideoScene,
 } from "./timeline";
@@ -284,79 +281,12 @@ function SceneView({
   );
 }
 
-const brandFont = `${CAPTION_FONT_FAMILY}, "Noto Sans Tamil", "Noto Sans Devanagari", sans-serif`;
-
-function Avatar({ brand, size }: { brand: VideoBrand; size: number }) {
-  return brand.avatarSrc ? (
-    <Img src={resolveSrc(brand.avatarSrc)} style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", border: `${Math.round(size / 18)}px solid white` }} />
-  ) : (
-    <div style={{ width: size, height: size, borderRadius: "50%", background: brand.color, border: `${Math.round(size / 18)}px solid white`, display: "grid", placeItems: "center", fontFamily: brandFont, fontWeight: 800, fontSize: size * 0.42, color: "white" }}>
-      {brand.name.slice(0, 1).toUpperCase()}
-    </div>
-  );
-}
-
-function BrandIntro({ brand, format }: { brand: VideoBrand; format: VideoFormat }) {
-  const frame = useCurrentFrame();
-  const pop = interpolate(frame, [0, 10, 16], [0.4, 1.12, 1], { extrapolateRight: "clamp" });
-  const fade = interpolate(frame, [INTRO_FRAMES - 8, INTRO_FRAMES], [1, 0], { extrapolateLeft: "clamp" });
-  const big = format === "SHORT" ? 1 : 0.8;
-  return (
-    <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 40%, white 0%, ${brand.color} 55%, #07111f 100%)`, opacity: fade, justifyContent: "center", alignItems: "center", gap: 40 * big }}>
-      <Audio src={RISE_SFX} volume={0.28} />
-      <div style={{ transform: `scale(${pop})` }}><Avatar brand={brand} size={320 * big} /></div>
-      <div style={{ transform: `scale(${pop})`, fontFamily: brandFont, fontWeight: 800, fontSize: 120 * big, color: "white", WebkitTextStroke: "10px #101827", paintOrder: "stroke fill", textAlign: "center" }}>
-        {brand.name}
-      </div>
-    </AbsoluteFill>
-  );
-}
-
-function BrandFrame({ brand, format }: { brand: VideoBrand; format: VideoFormat }) {
-  const edge = format === "SHORT" ? 18 : 14;
-  return (
-    <AbsoluteFill style={{ pointerEvents: "none" }}>
-      <AbsoluteFill style={{ border: `${edge}px solid ${brand.color}`, borderRadius: edge * 3, boxShadow: "inset 0 0 40px rgba(0,0,0,0.35)" }} />
-      <div style={{ position: "absolute", top: edge * 3, left: edge * 3, display: "flex", alignItems: "center", gap: 18, padding: "10px 28px 10px 10px", borderRadius: 999, background: "rgba(0,0,0,0.45)" }}>
-        <Avatar brand={brand} size={format === "SHORT" ? 96 : 72} />
-        <span style={{ fontFamily: brandFont, fontWeight: 800, fontSize: format === "SHORT" ? 46 : 36, color: "white" }}>{brand.name}</span>
-      </div>
-    </AbsoluteFill>
-  );
-}
-
-function BrandOutro({ brand, format }: { brand: VideoBrand; format: VideoFormat }) {
-  const frame = useCurrentFrame();
-  const rise = interpolate(frame, [0, 14], [56, 0], { extrapolateRight: "clamp" });
-  const pulse = 1 + 0.025 * Math.sin((frame / FPS) * Math.PI * 2);
-  const big = format === "SHORT" ? 1 : 0.75;
-  const initials = brand.name.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "TK";
-  return (
-    <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 28%, #17395b 0%, #091321 48%, #030712 100%)", justifyContent: "center", alignItems: "center", gap: 34 * big, transform: `translateY(${rise}px)`, paddingInline: 72 }}>
-      <Audio src={IMPACT_SFX} volume={0.24} />
-      <div style={{ width: 220 * big, height: 220 * big, borderRadius: 56 * big, display: "grid", placeItems: "center", background: `linear-gradient(145deg, ${brand.color}, #10233c)`, border: "2px solid rgba(255,255,255,0.65)", boxShadow: "0 24px 80px rgba(0,0,0,0.42), 0 0 64px rgba(37,99,235,0.22)", transform: `scale(${pulse})` }}>
-        <span style={{ fontFamily: brandFont, fontWeight: 900, fontSize: 104 * big, letterSpacing: "-0.08em", color: "white" }}>{initials}</span>
-      </div>
-      <div style={{ fontFamily: brandFont, fontWeight: 900, fontSize: 104 * big, color: "white", letterSpacing: "-0.045em", textAlign: "center" }}>{brand.name}</div>
-      <div style={{ width: 150 * big, height: 7 * big, borderRadius: 99, background: "linear-gradient(90deg, #38bdf8, #60a5fa, #fbbf24)" }} />
-      <div style={{ fontFamily: brandFont, fontWeight: 900, fontSize: 44 * big, color: "#bfdbfe", textAlign: "center", letterSpacing: "0.12em" }}>THE STORY BEHIND THE TREND</div>
-      <div style={{ fontFamily: brandFont, fontWeight: 650, fontSize: 42 * big, color: "white", textAlign: "center", lineHeight: 1.25, paddingInline: 24 }}>{brand.cta}</div>
-      <div style={{ fontFamily: brandFont, fontWeight: 800, fontSize: 34 * big, color: "#93c5fd", letterSpacing: "0.16em" }}>FOLLOW {brand.name.toUpperCase()}</div>
-    </AbsoluteFill>
-  );
-}
-
-export function LumenVideo({ format, scenes, captions, brand }: LumenVideoProps) {
+export function LumenVideo({ format, scenes, captions }: LumenVideoProps) {
   const slots = sceneSlots(scenes);
-  const offset = brand ? INTRO_FRAMES : 0;
-  const bodyEnd = offset + (slots.at(-1) ? slots.at(-1)!.from + slots.at(-1)!.durationInFrames : 0);
   return (
-    <AbsoluteFill style={{ backgroundColor: "black" }}>
-      {brand ? (
-        <Sequence from={0} durationInFrames={INTRO_FRAMES}><BrandIntro brand={brand} format={format} /></Sequence>
-      ) : null}
+    <AbsoluteFill style={{ backgroundColor: "#11100e" }}>
       {scenes.map((scene, index) => (
-        <Sequence key={index} from={offset + slots[index].from} durationInFrames={slots[index].durationInFrames} premountFor={FPS}>
+        <Sequence key={index} from={slots[index].from} durationInFrames={slots[index].durationInFrames} premountFor={FPS}>
           <SceneView
             scene={scene}
             index={index}
@@ -364,12 +294,8 @@ export function LumenVideo({ format, scenes, captions, brand }: LumenVideoProps)
             captions={captions}
             transitionInFrames={slots[index].transitionInFrames}
           />
-          {brand ? <BrandFrame brand={brand} format={format} /> : null}
         </Sequence>
       ))}
-      {brand ? (
-        <Sequence from={bodyEnd} durationInFrames={OUTRO_FRAMES}><BrandOutro brand={brand} format={format} /></Sequence>
-      ) : null}
     </AbsoluteFill>
   );
 }
