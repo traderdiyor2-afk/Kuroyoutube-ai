@@ -63,7 +63,9 @@ jobs:
 
       - name: Validate KURO Silent Path channel strategy
         working-directory: .
-        run: python3 cloud/scripts/test-kuro-channel-strategy.py cloud/scripts/test-kuro-silent-path-projects.py
+        run: |
+          python3 cloud/scripts/test-kuro-channel-strategy.py
+          python3 cloud/scripts/test-kuro-silent-path-projects.py
 
       - name: Lint
         run: npm run lint
