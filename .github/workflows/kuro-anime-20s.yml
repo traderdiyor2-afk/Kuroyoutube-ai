@@ -35,6 +35,8 @@ jobs:
         working-directory: .
         run: |
           python3 -m pip install --break-system-packages manim
+      - name: Synchronize Three.js dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Install Node dependencies
         run: npm ci
       - name: Render original 3D character with Blender
