@@ -21,7 +21,7 @@ For any episode that references the present day:
 - Avoid partisan persuasion, sensationalism, tragedy exploitation and fake urgency.
 
 ## Recurring creative signatures
-- One locked protagonist design, face, outfit, body proportions, rig and voice identity.
+- One locked protagonist design, face, outfit, body proportions, rig and voice identity. Canonical hair: long black hair tied back in a visible ponytail, with white and silver-grey strands mixed through it. The head is always bare: absolutely no hat, helmet, headband, hood, cap or other headwear. Repeat this negative constraint in every visual prompt and reject frames that violate it.
 - The shadow appears selectively as a metaphor for fear, anger, doubt or the former self; it is not mandatory in every episode.
 - One visual symbol per lesson (leaf, candle, broken blade, snow path, bell, reflection, etc.).
 - Two-voice inner dialogue where it serves the story.
