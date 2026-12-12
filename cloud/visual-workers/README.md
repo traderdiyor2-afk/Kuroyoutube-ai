@@ -77,3 +77,9 @@ Blender MCP is a local development control plane, not a hosted render engine. In
 ## Optional finishing and distributed compute
 
 SheepIt and DaVinci Resolve Free are documented optional stages, not assumed services. Use SheepIt only for compatible Blender frame jobs after checking current project/version support and service terms; keep the local Eevee/CI render as fallback. Use Resolve Free on a desktop for human quality-control and final color/audio work; the automated pipeline continues to assemble with Remotion and FFmpeg.
+
+## KURO AI Director — unified scene routing
+
+The single-script scene planner selects Blender, Three.js, Manim, Wan2GP or ComfyUI per shot based on scene requirements and actual reported availability. It emits an explainable JSON plan and never silently falls back to paid providers.
+
+See [the unified production pipeline](../docs/unified-ai-director-pipeline.md). Run `python cloud/visual-workers/scene_director.py --input scenes.json --output scene-plan.json` from the repository root. Tests run in Cloud CI.
