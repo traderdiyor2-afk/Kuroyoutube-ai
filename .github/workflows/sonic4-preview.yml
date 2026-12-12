@@ -1,0 +1,56 @@
+name: Sonic 4 Private Preview
+
+on:
+  push:
+    paths:
+      - "cloud/scripts/render-sonic4-private-preview.ts"
+      - ".github/workflows/sonic4-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render-sonic4-preview:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloud/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install FFmpeg diagnostics
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+
+      - name: Cache Remotion's headless Chrome
+        uses: actions/cache@v5
+        with:
+          path: cloud/node_modules/.remotion
+          key: sonic4-remotion-browser-${{ runner.os }}-${{ hashFiles('cloud/package-lock.json') }}
+
+      - name: Render Sonic 4 project privately
+        run: npx tsx scripts/render-sonic4-private-preview.ts
+        env:
+          SMOKE_KEEP_OUTPUT: /tmp/sonic4-private-preview.mp4
+
+      - name: Upload Sonic 4 private preview
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonic4-private-preview
+          path: /tmp/sonic4-private-preview.mp4
+          if-no-files-found: error
+          retention-days: 7
