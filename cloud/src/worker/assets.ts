@@ -199,7 +199,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       videoSrc: video ? path.basename(video) : null,
       videoDurationSeconds,
       durationSeconds: scene.durationSeconds,
-      narrationText: scene.narrationText ?? "",
+      ...(scene.narrationText ? { narrationText: scene.narrationText } : {}),
       words: scene.words,
       ...(plan?.engine ? { visualEngine: plan.engine } : {}),
       ...(scene.visualPrompt ? { visualPrompt: scene.visualPrompt } : {}),
