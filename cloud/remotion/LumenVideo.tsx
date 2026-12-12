@@ -186,10 +186,10 @@ function PromptVisual({ narration, index, format, scene, offsetFrames }: { narra
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const progress = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 1], { extrapolateRight: "clamp" });
-  const clean = narration.replace(/\\s+/g, " ").trim();
-  const headline = (clean || "The story continues").split(/(?<=[.!?])\\s+/)[0].slice(0, format === "SHORT" ? 88 : 130);
+  const clean = narration.replace(/\s+/g, " ").trim();
+  const headline = (clean || "The story continues").split(/(?<=[.!?])\s+/)[0].slice(0, format === "SHORT" ? 88 : 130);
   const words = headline.split(" ").filter(Boolean);
-  const speaking = /\\b(speaking|talking|says|dialogue|addresses)\\b/i.test(scene.visualPrompt ?? "");
+  const speaking = /\b(speaking|talking|says|dialogue|addresses)\b/i.test(scene.visualPrompt ?? "");
   const currentMs = ((frame - offsetFrames) / FPS) * 1000;
   const activeWord = scene.words.find((w) => currentMs >= w.startMs && currentMs < w.endMs)?.word ?? "";
   const size = format === "SHORT" ? 70 : 62;
