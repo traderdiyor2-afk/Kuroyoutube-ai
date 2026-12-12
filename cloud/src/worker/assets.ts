@@ -127,7 +127,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     let videoFailure: unknown = null;
 
     // Prefer a topic-matched specialist-generated moving scene when its free runtime is installed.
-    if (plan && (plan.engine === "blender" || plan.engine === "manim")) {
+    if (plan && (plan.engine === "blender" || plan.engine === "manim" || plan.engine === "threejs")) {
       const generated = await renderSpecialistScene(scene, publicDir, dimensionsFor(job.format));
       console.info(`[visual-worker] Scene ${scene.sceneIndex + 1}: ${generated.reason}`);
       if (generated.filePath) {
