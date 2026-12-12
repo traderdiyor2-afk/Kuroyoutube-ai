@@ -42,7 +42,7 @@ describe("buildLearningPrompt", () => {
 
 describe("fetchVideoRetention", () => {
   it("maps YouTube Analytics retention rows to video IDs", async () => {
-    const fetchMock = vi.fn(async () => Response.json({
+    const fetchMock = vi.fn(async (_input: string | URL | Request) => Response.json({
       columnHeaders: [
         { name: "video", columnType: "DIMENSION" },
         { name: "averageViewDuration", columnType: "METRIC" },
