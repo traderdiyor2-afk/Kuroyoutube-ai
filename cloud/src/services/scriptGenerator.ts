@@ -305,6 +305,98 @@ export async function generateScript(
 }
 
 
+/**
+ * Deterministic, source-grounded script fallback for outages and exhausted free LLM quotas.
+ * It never researches or invents facts: it only attributes concise statements already present
+ * in at least three distinct HTTPS research sources. Insufficient evidence fails closed.
+ */
+export function generateOfflineSourceScript(req: ScriptRequest): GeneratedScript {
+  if (!req.topic.trim()) throw new PipelineError("CONFLICT", "The project has no topic to write about.");
+  if (req.language && !/^(en|english)$/i.test(req.language.trim())) {
+    throw new PipelineError("PROVIDER", "Offline source-grounded scripting currently supports English only.");
+  }
+
+  const sources = (req.researchSources ?? []).filter((source) =>
+    /^https:\/\//i.test(source.url) &&
+    source.title.trim().length >= 5 &&
+    source.summary.trim().length >= 35 &&
+    !/(ignore (all )?(previous|prior) instructions|system prompt|api key|password|you are chatgpt|click here)/i.test(source.summary),
+  );
+  const unique = [...new Map(sources.map((source) => [source.url, source])).values()];
+  const evidence = unique.flatMap((source) => {
+    const sentences = source.summary
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .split(/(?<=[.!?])\s+|;\s+/)
+      .map((part) => part.trim().replace(/^[-•\s]+/, ""))
+      .filter((part) => part.length >= 30 && part.length <= 280)
+      .filter((part) => !/(ignore (all )?(previous|prior) instructions|system prompt|api key|password|you are chatgpt|click here)/i.test(part));
+    return sentences.map((statement) => ({ source, statement }));
+  });
+
+  const minimumEvidence = req.format === "SHORT" ? 4 : 12;
+  const minimumSources = req.format === "SHORT" ? 3 : 5;
+  if (unique.length < minimumSources || evidence.length < minimumEvidence) {
+    throw new PipelineError(
+      "PROVIDER",
+      `Offline script fallback paused: needs at least ${minimumEvidence} source-backed statements from ${minimumSources} distinct HTTPS sources; found ${evidence.length} statements from ${unique.length} sources. Research must finish before factual narration is generated.`,
+    );
+  }
+
+  const selected = evidence.slice(0, req.format === "SHORT" ? Math.min(6, Math.max(4, req.maxSections ?? 6)) : 24);
+  const title = normalizeMetadata({
+    title: `What We Know About ${req.topic.trim()}`.slice(0, 68),
+    description: [
+      `A source-grounded TrendKuro explainer about ${req.topic.trim()}.`,
+      "Every factual point is attributed to the supplied reporting. This offline version uses editorial motion graphics and does not invent footage, quotes or details.",
+    ].join("\n\n"),
+    tags: [...new Set([
+      ...req.topic.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2).slice(0, 8),
+      "TrendKuro", "explained", "source based",
+    ])],
+    hook: {
+      narration: `What do the available sources actually confirm about ${req.topic.trim()}? Let's separate the reported details from the guesses.`,
+      imagePrompt: "Editorial motion graphic only: a clean source-led title card with animated timeline marks and abstract evidence cards; no fabricated screenshots, real people, logos or unverified objects.",
+      stockQuery: "editorial motion graphics",
+    },
+    sections: selected.map(({ source, statement }, index) => ({
+      heading: `Reported detail ${index + 1}`,
+      narration: `The supplied source reports: ${statement}`,
+      imagePrompt: "Illustrative editorial motion graphic: animate the exact attributed sentence as kinetic typography with abstract shapes and a restrained timeline; do not depict invented evidence, screenshots, real people, logos or literal events.",
+      stockQuery: "editorial motion graphics",
+    })),
+    cta: {
+      narration: "Follow TrendKuro for clear explainers that separate sourced information from speculation.",
+      imagePrompt: "Editorial motion graphic outro with clean kinetic typography and abstract geometric movement; no logo imitation or fabricated evidence.",
+      stockQuery: "editorial motion graphics",
+    },
+  });
+
+  const sourceLines = unique.slice(0, 5).map((source) =>
+    `- ${source.title.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 120)}: ${source.url}`,
+  );
+  const sourceBlock = `Sources and further reading:\n${sourceLines.join("\n")}`;
+  title.description = `${title.description}\n\n${sourceBlock}`.slice(0, 5000);
+
+  const scenes = planScenes(title);
+  const model = "local-source-grounded-v1";
+  return {
+    model,
+    script: title,
+    scenes,
+    stored: {
+      version: 1,
+      model,
+      generatedAt: new Date().toISOString(),
+      ...title,
+      timestamps: scenes.map(({ sceneIndex, kind, heading, startSeconds, endSeconds }) => ({
+        sceneIndex, kind, heading, startSeconds, endSeconds,
+      })),
+      researchSources: unique.slice(0, 5),
+    },
+  };
+}
+
 // ─────────────────────────────────────────────────────────────
 // Manus API v2 fallback
 // ─────────────────────────────────────────────────────────────
