@@ -153,3 +153,17 @@ jobs:
           path: /tmp/trendkuro-real-project-preview.mp4
           if-no-files-found: error
           retention-days: 7
+
+      - name: Render real Sonic 4 project privately (no database writes or YouTube publish)
+        run: npx tsx scripts/render-sonic4-private-preview.ts
+        env:
+          SMOKE_KEEP_OUTPUT: /tmp/sonic4-private-preview.mp4
+
+      - name: Upload Sonic 4 private preview
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonic4-private-preview
+          path: /tmp/sonic4-private-preview.mp4
+          if-no-files-found: error
+          retention-days: 7
