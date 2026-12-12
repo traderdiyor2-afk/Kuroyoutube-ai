@@ -169,7 +169,7 @@ export async function generateProjectScript(projectId: string) {
   };
   // Free-only mode: try the configured LLM first. On provider exhaustion/outage, use only
   // already-saved research summaries; the deterministic fallback fails closed without evidence.
-  let result;
+  let result: Awaited<ReturnType<typeof generateScript>>;
   try {
     result = await generateScript(scriptRequest);
   } catch (error) {
