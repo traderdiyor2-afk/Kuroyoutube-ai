@@ -45,7 +45,8 @@ def main():
     if args.engine == "blender":
         if not data.get("objects"):
             raise SystemExit("Blender requires topic-specific objects; refusing generic filler.")
-        command = ["blender", "-b", "--python", str(ROOT / "blender_scene.py"), "--", str(spec), str(output)]
+        worker = ROOT / ("blender_character_worker.py" if data.get("characterBlend") else "blender_scene.py")
+        command = ["blender", "-b", "--python", str(worker), "--", str(spec), str(output)]
     elif args.engine == "manim":
         if not data.get("title") or not data.get("steps"):
             raise SystemExit("Manim requires a specific title and explanatory steps.")
