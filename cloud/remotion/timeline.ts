@@ -19,6 +19,7 @@ export type VideoScene = {
   words: CaptionWord[];
   visualEngine?: "blender" | "manim" | "threejs" | "stock" | "remotion";
   visualPrompt?: string;
+  requireWebGL?: boolean;
   narrationText?: string;
   localVisualFallback?: boolean;
 };

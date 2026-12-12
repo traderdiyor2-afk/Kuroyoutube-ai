@@ -1,8 +1,8 @@
 """Free-only specialist visual worker router.
 
-This dispatches explicit scene intents to Blender or Manim. It never silently substitutes
-a different visual or contacts a hosted paid provider. Three.js is intentionally unavailable
-until its headless-WebGL capture worker has passed CI.
+This dispatches Blender and Manim subprocess scenes. Three.js renders directly inside the
+Remotion/Chromium composition and is intentionally not exposed as a Python subprocess engine.
+No paid provider is contacted by this router.
 """
 import argparse
 import json

@@ -57,4 +57,4 @@ KURO_SCENE_SPEC='{"title":"How the event unfolded","steps":["The first signal","
 - A missing engine must be reported as unavailable; the router must not silently switch to a paid service.
 - Do not use a generic procedural object as a fake representation of a real person, game, screenshot or event.
 - A worker output is only a scene asset. The existing Remotion timeline remains the final editor and existing FFmpeg path remains the recovery renderer.
-- Three.js is deliberately marked planned until a reproducible headless-WebGL worker and render test are committed. It must not be reported as live yet.
+- Three.js is active inside the final Remotion/Chromium render, not as a separate Python subprocess. Spatial scenes use real WebGL draw calls; strict CI smoke mode sets `requireWebGL: true` and fails if the browser silently falls back to CSS. The render worker installs EGL/OpenGL/GBM runtime libraries and Chromium can use its software WebGL path when no GPU is exposed.
