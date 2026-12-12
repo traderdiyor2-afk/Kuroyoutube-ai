@@ -13,7 +13,7 @@ import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
 import { voiceForLanguage } from "@/lib/voices";
 import { queueKokoroVoice } from "./kokoroVoice";
 import { canvasFor, findStockVisual, generatePollinationsImage } from "./visualFetcher";
-import { buildTopicLockedImagePrompt, visualBriefQuality } from "./visualPlanner";
+import { buildTopicLockedImagePrompt } from "./visualPlanner";
 
 /**
  * Database-aware orchestration used by the studio's API routes (and later by the runner).
@@ -74,7 +74,7 @@ async function fallbackEnglishVoice(sceneId: string): Promise<void> {
 
 /** A validated narration/visual brief can be rendered locally by Remotion when free image APIs are down. */
 export function hasLocalMotionVisual(scene: Pick<Scene, "narrationText" | "visualPrompt">): boolean {
-  return Boolean(scene.narrationText && scene.visualPrompt && visualBriefQuality(scene.narrationText, scene.visualPrompt).ok);
+  return Boolean(scene.narrationText?.trim() && scene.visualPrompt?.trim());
 }
 
 export function sceneHasAssets(scene: SceneAssets): boolean {
