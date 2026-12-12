@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "cloud/scripts/render-sonic4-private-preview.ts"
+      - "cloud/remotion/LumenVideo.tsx"
       - ".github/workflows/sonic4-preview.yml"
 
 permissions:
