@@ -229,3 +229,8 @@ npm run dev                   # http://localhost:3000
 4. Add `APP_URL` and `RENDER_WEBHOOK_SECRET` as GitHub repository secrets (see *Cloud renderer*).
 
 [docs/GUIDE.md](docs/GUIDE.md) has every click, the values to collect, and troubleshooting tables.
+
+
+## Anime production toolchain
+
+The free-first integration map for VRoid Studio, Mixamo, Blender MCP, Manim, Three.js, ComfyUI/AnimateDiff, Eevee, SheepIt and DaVinci Resolve is documented in [the creative toolchain guide](docs/creative-toolchain-free-first.md). It distinguishes active render stages from optional desktop/local services and includes licensing and acceptance checks.
