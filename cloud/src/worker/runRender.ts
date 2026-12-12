@@ -221,10 +221,16 @@ export async function runRender(config: WorkerConfig): Promise<RenderOutcome> {
     log(`Rendered ${mb(size)}; uploading`);
     await uploadRender(job.upload, output);
 
-    const rendered = await client.rendered({ sizeBytes: size, durationSeconds: expectedMedia.durationSeconds });
+    const requiresReview = inputProps.scenes.some((scene) => scene.localVisualFallback === true);
+    const rendered = await client.rendered({
+      sizeBytes: size,
+      durationSeconds: expectedMedia.durationSeconds,
+      ...(requiresReview ? { requiresReview: true } : {}),
+    });
     log(`Stored at ${rendered.videoUrl}`);
-    if (!rendered.publish || fallbackUsed) {
+    if (!rendered.publish || fallbackUsed || requiresReview) {
       if (fallbackUsed && rendered.publish) log("Auto-publish paused: the emergency FFmpeg output needs manual review first.");
+      if (requiresReview) log("Auto-publish paused: narration-only motion visuals were used; the app locks this render to PRIVATE.");
       return { outcome: "rendered", videoUrl: rendered.videoUrl, sizeBytes: size };
     }
 
