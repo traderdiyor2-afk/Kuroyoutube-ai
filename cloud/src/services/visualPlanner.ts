@@ -94,7 +94,7 @@ export function planVisualEngine(scene: SceneBrief): VisualPlan {
       engine: "manim",
       intent: "explanatory-data",
       reason: "The beat explains measurable data, a sequence, comparison or timeline.",
-      fallbackOrder: ["blender", "threejs", "remotion", "stock"],
+      fallbackOrder: ["blender", "remotion", "stock"],
       requiresTopicMatch: true,
     };
   }
@@ -103,7 +103,7 @@ export function planVisualEngine(scene: SceneBrief): VisualPlan {
       engine: "threejs",
       intent: "spatial-3d",
       reason: "The beat needs spatial structure, rotation, mapping or a mechanism view.",
-      fallbackOrder: ["blender", "threejs", "manim", "remotion", "stock"],
+      fallbackOrder: ["blender", "remotion", "stock"],
       requiresTopicMatch: true,
     };
   }
@@ -112,7 +112,7 @@ export function planVisualEngine(scene: SceneBrief): VisualPlan {
       engine: "blender",
       intent: "physical-object",
       reason: "The beat focuses on a physical object suitable for a procedural 3D shot.",
-      fallbackOrder: ["blender", "threejs", "remotion", "manim", "stock"],
+      fallbackOrder: ["manim", "remotion", "stock"],
       requiresTopicMatch: true,
     };
   }
@@ -121,7 +121,7 @@ export function planVisualEngine(scene: SceneBrief): VisualPlan {
       engine: "stock",
       intent: "live-action",
       reason: "The beat is best represented by real movement or live-action footage.",
-      fallbackOrder: ["remotion", "blender", "threejs", "manim", "stock"],
+      fallbackOrder: ["remotion"],
       requiresTopicMatch: true,
     };
   }
@@ -129,7 +129,7 @@ export function planVisualEngine(scene: SceneBrief): VisualPlan {
     engine: "remotion",
     intent: "motion-design",
     reason: "No specialist scene type was confidently identified; use the existing motion-design editor.",
-    fallbackOrder: ["blender", "manim", "threejs", "stock"],
+    fallbackOrder: ["stock"],
     requiresTopicMatch: true,
   };
 }
