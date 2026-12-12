@@ -409,7 +409,8 @@ export async function fillSceneAssets(sceneId: string, options: { visualSource?:
   if (!scene.voiceAudioUrl) {
     try {
       if (scene.project.channel.language.toLowerCase().startsWith("en") && shouldQueueKokoroVoice(scene)) {
-        await queueKokoroVoice(sceneId);
+        // Do not refresh a live queue lease on every autopilot tick; let the worker claim it.
+        if (scene.voiceJobStatus !== "QUEUED" && scene.voiceJobStatus !== "RUNNING") await queueKokoroVoice(sceneId);
         result.generated.push("audio queued");
       } else {
         if (scene.project.channel.language.toLowerCase().startsWith("en")) await fallbackEnglishVoice(sceneId);
@@ -466,8 +467,10 @@ export async function generateProjectAssets(projectId: string): Promise<AssetRun
     }
     if (!scene.voiceAudioUrl) {
       try {
-        if (project.channel.language.toLowerCase().startsWith("en") && shouldQueueKokoroVoice(scene)) await queueKokoroVoice(scene.id);
-        else if (project.channel.language.toLowerCase().startsWith("en")) await fallbackEnglishVoice(scene.id);
+        if (project.channel.language.toLowerCase().startsWith("en") && shouldQueueKokoroVoice(scene)) {
+          // Preserve an existing worker lease instead of resetting its timestamp on each manual retry.
+          if (scene.voiceJobStatus !== "QUEUED" && scene.voiceJobStatus !== "RUNNING") await queueKokoroVoice(scene.id);
+        } else if (project.channel.language.toLowerCase().startsWith("en")) await fallbackEnglishVoice(scene.id);
         else await regenerateSceneAudio(scene.id);
         summary.generated++;
       } catch (error) {
