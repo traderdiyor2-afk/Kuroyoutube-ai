@@ -1,0 +1,47 @@
+{
+  "project": {
+    "id": "silent-path-short-002",
+    "title": "BEGIN BEFORE YOU FEEL READY — The First Step",
+    "channel": "KURO — THE SILENT PATH",
+    "editorialMode": "timeless-wisdom",
+    "language": "en",
+    "format": "SHORT",
+    "aspectRatio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "durationSeconds": 40,
+    "frameCount": 960,
+    "style": "cinematic anime, quiet stoic mountain journey",
+    "characterContinuity": {
+      "protagonist": "One recurring lone ronin: adult Japanese male, long black hair tied low, calm dark eyes, charcoal indigo kimono, weathered dark haori, muted red cord at waist, single sheathed katana, no armor, restrained expression.",
+      "shadow": "A translucent darker reflection of the same ronin, representing fear and hesitation.",
+      "lockIdentityAcrossShots": true,
+      "assetRequirement": "Approved reusable character .blend with rig and actions; do not substitute a different character."
+    },
+    "delivery": {"privatePreviewOnly": true, "publishToYoutube": false}
+  },
+  "editorial": {
+    "lesson": "Courage is not waiting for fear to disappear; it is taking the first honest step while fear is present.",
+    "currentContext": null,
+    "sourcePackRequired": false
+  },
+  "voiceover": {
+    "voice": "deep, calm, reflective English male narrator; quiet confidence",
+    "script": "The mountain does not become smaller because you are afraid. The road does not become easier because you keep waiting. The ronin stood at the edge for a long time, asking if he was ready. The wind gave no answer. So he took one step. Not because fear was gone. Because his purpose was greater than his hesitation. Begin before you feel ready.",
+    "captions": "word-for-word, timed to narration"
+  },
+  "scenes": [
+    {"id":"shot-01","startSeconds":0,"durationSeconds":6,"preferredEngine":"blender","needsCharacterRig":true,"description":"The ronin stands before a narrow mountain bridge disappearing into fog; wind and rain surround him.","visualPrompt":"Vertical cinematic anime wide shot, approved consistent ronin asset seen from behind before an old narrow stone bridge over a deep misty ravine, storm clouds, cold indigo palette, atmospheric but readable.","camera":"Slow dolly toward the bridge from behind.","motion":"Wind pulls haori, fog rolls below, rain slants across frame.","sound":["mountain wind","distant thunder","low bell"]},
+    {"id":"shot-02","startSeconds":6,"durationSeconds":6,"preferredEngine":"blender","needsCharacterRig":true,"description":"Close-up: his hand tightens near the sword cord; he hesitates and breathes.","visualPrompt":"Anime close-up of same ronin's hand near muted red waist cord and sheathed katana, fingers tense then loosen, rain on sleeve, no aggressive draw.","camera":"Slow macro push-in.","motion":"Fingers tighten then release, one visible breath.","sound":["rain on cloth","breath"]},
+    {"id":"shot-03","startSeconds":12,"durationSeconds":6,"preferredEngine":"blender","needsCharacterRig":true,"description":"His shadow stretches across the bridge, larger than his body, symbolizing fear.","visualPrompt":"Same ronin at bridge entrance, long dark shadow stretching unnaturally across wet stone toward him, symbolic and grounded, cinematic anime lighting.","camera":"Low angle, slight tilt following shadow.","motion":"Clouds move, shadow lengthens subtly, lantern flickers.","sound":["low atmospheric drone","wind"]},
+    {"id":"shot-04","startSeconds":18,"durationSeconds":7,"preferredEngine":"blender","needsCharacterRig":true,"description":"He closes his eyes, exhales, then places one foot onto the bridge.","visualPrompt":"Medium close anime shot of same ronin closing eyes, slow exhale, opening eyes with quiet resolve, then placing one sandal carefully onto wet bridge stone.","camera":"Gentle push-in then tilt to foot placement.","motion":"Natural breath and weight shift, one deliberate first step.","sound":["breath","single firm footstep","music begins to rise"]},
+    {"id":"shot-05","startSeconds":25,"durationSeconds":8,"preferredEngine":"blender","needsCharacterRig":true,"description":"He walks across the bridge one measured step at a time; fog parts enough to reveal the far side.","visualPrompt":"Rear tracking vertical anime shot of same ronin crossing old stone bridge above mist, measured deliberate steps, no running, fog parts slightly to reveal destination, cold tones gain a little warm dawn.","camera":"Stable rear tracking, centered vertical composition.","motion":"Four measured steps, haori and hair respond to wind, believable foot contact.","sound":["footsteps","wind softens","strings and piano rise"]},
+    {"id":"shot-06","startSeconds":33,"durationSeconds":7,"preferredEngine":"blender","needsCharacterRig":true,"description":"He reaches the far side and looks toward a thin line of sunrise; final lesson appears.","visualPrompt":"Rear wide anime composition of same ronin reaching the far side of the bridge, distant sunrise opening through clouds, quiet not triumphant, clean negative space for typography.","camera":"Slow crane up and hold.","motion":"He pauses, shoulders settle, mist drifts.","sound":["warm ambient piano","soft wind"],
+      "auxiliaryLayers":[{"role":"exact_captions_and_end_card","engine":"manim","reason":"Precise readable text and word-for-word captions."}],
+      "finalText":{"startSeconds":35,"endSeconds":40,"headline":"BEGIN BEFORE YOU FEEL READY.","subline":"One honest step is enough to begin.","safeArea":true}
+    }
+  ],
+  "globalAudio":{"dialogueLanguage":"English","music":"original or properly licensed cinematic ambient piano and strings","mix":"narration forward, music ducked under speech, no clipping"},
+  "qualityChecks":["same ronin face, hair, outfit and proportions across shots","fear represented symbolically, not as a separate villain","all narration captions word-for-word","one clear practical lesson","vertical 9:16, 1080x1920, 24 FPS, exactly 40 seconds","private preview only; no YouTube publish"]
+}
