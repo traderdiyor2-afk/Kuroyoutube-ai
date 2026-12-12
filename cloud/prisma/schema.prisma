@@ -404,3 +404,25 @@ model ProviderUsageDaily {
   @@id([day, providerId])
   @@index([providerId, day])
 }
+
+
+/// Shared task inbox for the ChatGPT ↔ KURO director bridge.
+/// Tasks are queued for KURO review; external actions remain approval-gated.
+model DirectorTask {
+  id               String   @id @default(cuid())
+  source           String   @default("chatgpt")
+  action           String
+  payload          Json
+  status           String   @default("PENDING_APPROVAL") // PENDING_APPROVAL | QUEUED | RUNNING | SUCCEEDED | FAILED | CANCELLED
+  approvalRequired Boolean  @default(true)
+  approvedAt       DateTime?
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  result           Json?
+  error            String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([source, createdAt])
+}
