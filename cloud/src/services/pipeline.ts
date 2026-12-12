@@ -384,7 +384,7 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
 export interface SceneFillResult {
   sceneIndex: number;
   skipped: "locked" | null;
-  generated: Array<"audio" | "audio queued" | "visual">;
+  generated: Array<"audio" | "audio queued" | "visual" | "local motion visual">;
   errors: string[];
   /** Every error came from an outside service (outage, quota, payment wall), so retrying later may work. */
   providerOnly?: boolean;
@@ -426,7 +426,11 @@ export async function fillSceneAssets(sceneId: string, options: { visualSource?:
       await regenerateSceneVisual(sceneId, { source: options.visualSource });
       result.generated.push("visual");
     } catch (error) {
-      fail("Visual", error);
+      if (hasLocalMotionVisual(scene)) {
+        result.generated.push("local motion visual");
+      } else {
+        fail("Visual", error);
+      }
     }
   }
   if (result.errors.length) result.providerOnly = providerOnly;
@@ -474,7 +478,8 @@ export async function generateProjectAssets(projectId: string): Promise<AssetRun
         await regenerateSceneVisual(scene.id);
         summary.generated++;
       } catch (error) {
-        summary.failed.push({ sceneIndex: scene.sceneIndex, step: "visual", error: errorMessage(error) });
+        if (hasLocalMotionVisual(scene)) summary.generated++;
+        else summary.failed.push({ sceneIndex: scene.sceneIndex, step: "visual", error: errorMessage(error) });
       }
     }
   }
