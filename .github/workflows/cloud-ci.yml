@@ -55,7 +55,7 @@ jobs:
 
       - name: Test KURO AI Director engine selection
         working-directory: .
-        run: python3 -m unittest cloud/visual-workers/test_scene_director.py
+        run: python3 cloud/visual-workers/test_scene_director.py
 
       - name: Lint
         run: npm run lint
