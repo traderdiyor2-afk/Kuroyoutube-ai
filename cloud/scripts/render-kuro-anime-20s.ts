@@ -44,8 +44,8 @@ const server=createServer(async(req,res)=>{
    const scenes:RenderJobScene[]=[
     {sceneIndex:0,audioUrl:`${base}/assets/voice-0.mp3`,imageUrl:null,videoClipUrl:`${base}/assets/kuro-blender.mp4`,durationSeconds:5,words:[],narrationText:narrations[0],visualPrompt:"Original anime hero in a neon city",visualPlan:{engine:"blender",intent:"spatial-3d",reason:"Rendered character animation from Blender",fallbackOrder:["blender"],requiresTopicMatch:true}},
     {sceneIndex:1,audioUrl:`${base}/assets/voice-1.mp3`,imageUrl:null,videoClipUrl:null,durationSeconds:5,words:[],narrationText:narrations[1],visualPrompt:"A glowing dimensional portal with rotating energy rings and a mechanical beast emerging",requireWebGL:true,visualPlan:{engine:"threejs",intent:"spatial-3d",reason:"Live animated Three.js portal scene",fallbackOrder:["threejs"],requiresTopicMatch:true}},
-    {sceneIndex:2,audioUrl:`${base}/assets/voice-2.mp3`,imageUrl:null,videoClipUrl:`${base}/assets/kuro-manim.mp4`,durationSeconds:5,words:[],narrationText:narrations[2],visualPrompt:"Manim kinetic typography and energy awakening animation",visualPlan:{engine:"manim",intent:"motion-graphics",reason:"Rendered kinetic typography from Manim",fallbackOrder:["manim"],requiresTopicMatch:true}},
-    {sceneIndex:3,audioUrl:`${base}/assets/voice-3.mp3`,imageUrl:null,videoClipUrl:`${base}/assets/kuro-blender.mp4`,durationSeconds:5,words:[],narrationText:narrations[3],visualPrompt:"Kuro faces the portal beast in a cinematic anime showdown",visualPlan:{engine:"blender",intent:"3d-character-animation",reason:"Blender character scene reused for finale",fallbackOrder:["blender"],requiresTopicMatch:true}}
+    {sceneIndex:2,audioUrl:`${base}/assets/voice-2.mp3`,imageUrl:null,videoClipUrl:`${base}/assets/kuro-manim.mp4`,durationSeconds:5,words:[],narrationText:narrations[2],visualPrompt:"Manim kinetic typography and energy awakening animation",visualPlan:{engine:"manim",intent:"motion-design",reason:"Rendered kinetic typography from Manim",fallbackOrder:["manim"],requiresTopicMatch:true}},
+    {sceneIndex:3,audioUrl:`${base}/assets/voice-3.mp3`,imageUrl:null,videoClipUrl:`${base}/assets/kuro-blender.mp4`,durationSeconds:5,words:[],narrationText:narrations[3],visualPrompt:"Kuro faces the portal beast in a cinematic anime showdown",visualPlan:{engine:"blender",intent:"spatial-3d",reason:"Blender character scene reused for finale",fallbackOrder:["blender"],requiresTopicMatch:true}}
    ];
    const job:RenderJob={projectId:PROJECT_ID,format:"SHORT",captions:false,maxBytes:100*1024*1024,upload:{url:`${base}/upload/video.mp4`,method:"PUT",headers:{"Content-Type":"video/mp4"}},scenes};
    return json({job});
@@ -64,7 +64,7 @@ try{
  if(result.outcome==="ignored")throw new Error(`Render skipped: ${result.reason}`);
  const meta=await getVideoMetadata(upload);
  const expected=totalFrames([{durationSeconds:5},{durationSeconds:5},{durationSeconds:5},{durationSeconds:5}],null)/FPS;
- const checks=[["20-second portrait video",Math.abs((meta.durationInSeconds??0)-expected)<.2],["1080x1920 output",meta.width===1080&&meta.height===1920],["H.264 with audio",meta.codec==="h264"&&meta.audioCodec!==null],["rendered webhook completed",events.some(e=>e.event==="rendered")],["output exists",(await stat(upload)).size===result.sizeBytes]];
+ const checks=[[ "20-second portrait video",Math.abs((meta.durationInSeconds??0)-expected)<.2],[ "1080x1920 output",meta.width===1080&&meta.height===1920],[ "H.264 with audio",meta.codec==="h264"&&meta.audioCodec!==null],[ "rendered webhook completed",events.some(e=>e.event==="rendered")],[ "output exists",(await stat(upload)).size===result.sizeBytes]];
  checks.forEach(([label,ok])=>console.log(`${ok?"PASS":"FAIL"} ${label}`));
  if(checks.some(x=>!x[1]))throw new Error("Acceptance checks failed");
  if(process.env.SMOKE_KEEP_OUTPUT)await writeFile(process.env.SMOKE_KEEP_OUTPUT,await readFile(upload));
