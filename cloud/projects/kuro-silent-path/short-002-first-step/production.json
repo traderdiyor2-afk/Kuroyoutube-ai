@@ -14,7 +14,7 @@
     "frameCount": 960,
     "style": "cinematic anime, quiet stoic mountain journey",
     "characterContinuity": {
-      "protagonist": "One recurring lone ronin: adult Japanese male, long black hair tied low, calm dark eyes, charcoal indigo kimono, weathered dark haori, muted red cord at waist, single sheathed katana, no armor, restrained expression.",
+      "protagonist": "One recurring lone ronin: adult Japanese male with a calm, disciplined face and dark eyes; long black hair tied back in a clear high-to-mid ponytail, secured with a simple hair tie; distinct natural white and silver-grey strands mixed through the predominantly black hair, visibly readable in close-ups and rim light. Absolutely no hat, helmet, headband, hood, cap or other headwear. Bare head with the full hairstyle visible. Charcoal-indigo kimono, weathered dark haori, muted red waist cord, single sheathed katana, no armor; restrained expression.",
       "shadow": "A translucent darker reflection of the same ronin, representing fear and hesitation.",
       "lockIdentityAcrossShots": true,
       "assetRequirement": "Approved reusable character .blend with rig and actions; do not substitute a different character."
@@ -43,5 +43,5 @@
     }
   ],
   "globalAudio":{"dialogueLanguage":"English","music":"original or properly licensed cinematic ambient piano and strings","mix":"narration forward, music ducked under speech, no clipping"},
-  "qualityChecks":["same ronin face, hair, outfit and proportions across shots","fear represented symbolically, not as a separate villain","all narration captions word-for-word","one clear practical lesson","vertical 9:16, 1080x1920, 24 FPS, exactly 40 seconds","private preview only; no YouTube publish"]
+  "qualityChecks":["same ronin face, long black ponytail with white and silver-grey strands, no headwear, outfit and proportions across shots","fear represented symbolically, not as a separate villain","all narration captions word-for-word","one clear practical lesson","vertical 9:16, 1080x1920, 24 FPS, exactly 40 seconds","private preview only; no YouTube publish"]
 }
