@@ -4,6 +4,7 @@ import {
   canvasFor,
   findStockVisual,
   generatePollinationsImage,
+  generateProceduralImage,
   pickVideoFile,
   searchPexelsVideo,
   type PexelsVideoFile,
@@ -134,5 +135,33 @@ describe("Pexels search", () => {
 
     vi.stubEnv("PEXELS_API_KEY", "");
     await expect(searchPexelsVideo("x", { orientation: "portrait" })).rejects.toThrow(/PEXELS_API_KEY is not set/);
+  });
+});
+
+
+describe("procedural visual fallback", () => {
+  it("creates a distinct, rasterizable SVG without a hosted provider", () => {
+    const image = generateProceduralImage("clockwork time portal and glowing timeline", {
+      width: 1080,
+      height: 1920,
+      seed: 42,
+    });
+    const svg = image.bytes.toString("utf8");
+    expect(image.contentType).toBe("image/svg+xml");
+    expect(image.sourceUrl).toContain("kuro-procedural-svg://");
+    expect(svg).toContain('viewBox="0 0 1080 1920"');
+    expect(svg).toContain("TRENDKURO");
+    expect(image.bytes.length).toBeGreaterThan(2048);
+  });
+
+  it("uses a topic-specific hammer motif instead of generic filler", () => {
+    const image = generateProceduralImage("pink hammer messenger arrives with a warning", {
+      width: 1080,
+      height: 1920,
+      seed: 7,
+    });
+    const svg = image.bytes.toString("utf8");
+    expect(svg).toContain("#FF5D9E");
+    expect(svg).toContain("rect");
   });
 });
