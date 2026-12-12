@@ -11,8 +11,8 @@ const plan = (engine: NonNullable<RenderJobScene["visualPlan"]>["engine"], fallb
 });
 
 describe("specialist fallback candidates", () => {
-  it("uses Blender when a Three.js scene cannot use the headless WebGL specialist", () => {
-    expect(specialistCandidates(plan("threejs", ["blender", "remotion", "stock"]))).toEqual(["blender"]);
+  it("keeps Three.js in the Remotion renderer instead of silently substituting Blender", () => {
+    expect(specialistCandidates(plan("threejs", ["blender", "remotion", "stock"]))).toEqual([]);
   });
 
   it("keeps the primary Manim engine first and then tries Blender", () => {
