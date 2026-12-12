@@ -4,6 +4,7 @@ import { ProjectStatus } from "@/generated/prisma/enums";
 import { PipelineError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { createSignedUpload, publicObjectUrl } from "@/lib/storage";
+import { visualBriefQuality } from "./visualPlanner";
 
 const LEASE_MS = 12 * 60 * 1000;
 const MAX_ATTEMPTS = 4;
