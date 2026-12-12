@@ -16,6 +16,14 @@ def test_no_engine_no_paid_fallback():
  assert m.choose({"description":"photoreal city street"},{})[0]=="unavailable"
 def test_explicit_engine():
  assert m.choose({"preferredEngine":"threejs"},{"threejs":True,"blender":True})[0]=="threejs"
+def test_auxiliary_layers_are_kept_separate():
+ result=m.plan({"capabilities":{"blender":True,"manim":True},"scenes":[{"id":"end","preferredEngine":"blender","auxiliaryLayers":[{"engine":"manim","role":"title"}]}]})
+ assert result["decisions"][0]["engine"]=="blender"
+ assert result["decisions"][0]["layers"][1]["engine"]=="manim"
+def test_unavailable_optional_layer_does_not_block_primary():
+ result=m.plan({"capabilities":{"blender":True},"scenes":[{"id":"rain","preferredEngine":"blender","auxiliaryLayers":[{"engine":"wan2gp","role":"atmosphere"}]}]})
+ assert result["decisions"][0]["status"]=="READY_TO_QUEUE"
+ assert result["decisions"][0]["layers"][1]["engine"]=="wan2gp"
 
 if __name__ == "__main__":
     tests = [
@@ -25,6 +33,8 @@ if __name__ == "__main__":
         test_photoreal_prefers_free_ai,
         test_no_engine_no_paid_fallback,
         test_explicit_engine,
+        test_auxiliary_layers_are_kept_separate,
+        test_unavailable_optional_layer_does_not_block_primary,
     ]
     for test in tests:
         test()
