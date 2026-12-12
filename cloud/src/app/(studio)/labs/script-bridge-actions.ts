@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { toActionResult, type ActionResult } from "@/lib/action";
 import { requireOperator } from "@/lib/auth";
-import { Id } from "@/lib/ids";
 import { generateProjectScript } from "@/services/pipeline";
 
+const Id = z.string().regex(/^[a-z0-9]{20,30}$/i);
 export async function generateScriptLabScenesAction(
   projectId: string,
 ): Promise<ActionResult<{ title: string | null; scenes: number; status: string }>> {
