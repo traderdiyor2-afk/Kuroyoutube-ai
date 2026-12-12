@@ -501,7 +501,7 @@ export async function dispatchCloudRender(projectId: string) {
   const project = await prisma.videoProject.findUnique({
     where: { id: projectId },
     include: {
-      scenes: { select: { sceneIndex: true, voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true } },
+      scenes: { select: { sceneIndex: true, voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true, narrationText: true, visualPrompt: true } },
     },
   });
   if (!project) throw new PipelineError("NOT_FOUND", `Project ${projectId} not found.`);
