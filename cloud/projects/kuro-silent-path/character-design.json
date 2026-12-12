@@ -1,0 +1,51 @@
+{
+  "characterId": "KURO-RONIN-001",
+  "name": "The Silent Ronin",
+  "status": "CANONICAL_LOCKED_DESIGN",
+  "appearance": {
+    "presentation": "adult Japanese male ronin",
+    "head": "bare head; absolutely no hat, helmet, headband, hood, cap, bandana or other headwear",
+    "hair": {
+      "length": "long",
+      "style": "tied back into one clearly visible ponytail, secured with a simple understated hair tie",
+      "baseColor": "predominantly deep natural black",
+      "secondaryColors": [
+        "natural white",
+        "silver-grey"
+      ],
+      "distribution": "white and silver-grey strands visibly mixed through the black hair, not a fully white or fully grey hairstyle",
+      "continuity": "same length, ponytail position, hairline and strand pattern in every shot"
+    },
+    "face": "calm disciplined face, dark eyes, restrained expression",
+    "clothing": [
+      "charcoal-indigo kimono",
+      "weathered dark haori",
+      "muted red cord at waist"
+    ],
+    "equipment": [
+      "one sheathed katana"
+    ],
+    "prohibitions": [
+      "no armor",
+      "no headwear",
+      "no alternate hairstyle",
+      "no alternate hair color",
+      "no character substitution"
+    ]
+  },
+  "visualPromptPrefix": "Canonical KURO ronin, same approved character identity: bare uncovered head, absolutely no hat/helmet/headband/hood/cap/headwear; long deep-black hair tied back in one visible ponytail, with distinct natural white and silver-grey strands mixed through the black hair. Preserve identical hairline, ponytail placement, face and proportions.",
+  "negativePrompt": "hat, helmet, kabuto, headband, hood, cap, bandana, any headwear, short hair, loose unbound hair, fully white hair, fully grey hair, different hairstyle, different protagonist, armor",
+  "modelingRequirements": {
+    "hairMustBeGeometryOrHairSystem": true,
+    "whiteAndSilverStrandsMustRemainVisibleAtMediumShot": true,
+    "ponytailMustReadClearlyFromRearAndThreeQuarterViews": true,
+    "noHeadwearEvenInRainOrSnowScenes": true,
+    "reusableRigAndFacialIdentityAcrossShots": true
+  },
+  "qualityGate": {
+    "rejectIfAnyHeadwearAppears": true,
+    "rejectIfPonytailIsMissingOrHiddenInAllKeyShots": true,
+    "rejectIfWhiteAndSilverGreyStrandsAreNotVisible": true,
+    "rejectIfHairOrFaceChangesBetweenShots": true
+  }
+}
