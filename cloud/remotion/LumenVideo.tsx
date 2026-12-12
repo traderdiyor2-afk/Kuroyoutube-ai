@@ -201,10 +201,10 @@ function PromptVisual({ narration, index, format }: { narration: string; index: 
       <AbsoluteFill style={{ opacity: 0.22, backgroundImage: "linear-gradient(rgba(120,180,255,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(120,180,255,.16) 1px, transparent 1px)", backgroundSize: "72px 72px", transform: `translateY(${drift}%)` }} />
       <div style={{ position: "absolute", width: "74%", aspectRatio: "1", right: "-18%", top: "-20%", border: "2px solid rgba(93,169,255,.35)", borderRadius: "50%", boxShadow: `0 0 110px rgba(43,135,255,${glow})`, transform: `rotate(${frame * 0.16}deg) scale(${0.94 + progress * 0.08})` }} />
       <div style={{ position: "absolute", width: "48%", aspectRatio: "1", right: "-5%", top: "-3%", border: "1px solid rgba(240,180,77,.36)", borderRadius: "50%", transform: `rotate(${-frame * 0.24}deg)` }} />
-      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 118 : 92, color: "#9fc9f7", fontFamily: "Arial, sans-serif", fontSize: format === "SHORT" ? 22 : 20, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase" }}>
+      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 250 : 170, color: "#9fc9f7", fontFamily: "Arial, sans-serif", fontSize: format === "SHORT" ? 22 : 20, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase" }}>
         TRENDKURO · STORY VISUAL
       </div>
-      <div style={{ position: "absolute", right: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 112 : 86, color: "rgba(255,255,255,.52)", fontFamily: "Arial, sans-serif", fontSize: 20, letterSpacing: "0.16em" }}>
+      <div style={{ position: "absolute", right: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 250 : 164, color: "rgba(255,255,255,.52)", fontFamily: "Arial, sans-serif", fontSize: 20, letterSpacing: "0.16em" }}>
         {String(index + 1).padStart(2, "0")} / MOTION
       </div>
       <div style={{ position: "relative", maxWidth: "100%", transform: `translateY(${(1 - progress) * 28}px)`, opacity: Math.min(1, frame / 10 + 0.15) }}>
@@ -277,7 +277,7 @@ function SceneView({
           <Audio src={resolveSrc(scene.audioSrc)} />
         </Sequence>
       ) : null}
-      {captions && scene.words.length > 0 ? (
+      {captions && scene.words.length > 0 && (scene.videoSrc || scene.imageSrc || scene.visualEngine === "threejs") ? (
         <Captions scene={scene} format={format} offsetFrames={transitionInFrames} />
       ) : null}
     </AbsoluteFill>
