@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("./youtube", () => ({ getChannelAccessToken: vi.fn() }));
 
-import { buildLearningPrompt, fetchVideoStats, rankPerformance } from "./analytics";
+import { buildLearningPrompt, fetchVideoRetention, fetchVideoStats, rankPerformance } from "./analytics";
 
 const NOW = new Date("2026-10-10T00:00:00Z");
 const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000);
@@ -37,6 +37,28 @@ describe("buildLearningPrompt", () => {
     expect(prompt).toContain("Best performers");
     expect(prompt).toContain('"A"');
     expect(prompt.match(/"C"/g)).toHaveLength(1);
+  });
+});
+
+describe("fetchVideoRetention", () => {
+  it("maps YouTube Analytics retention rows to video IDs", async () => {
+    const fetchMock = vi.fn(async () => Response.json({
+      columnHeaders: [
+        { name: "video", columnType: "DIMENSION" },
+        { name: "averageViewDuration", columnType: "METRIC" },
+        { name: "averageViewPercentage", columnType: "METRIC" },
+      ],
+      rows: [["video-a", 82, 64.5], ["video-b", 45, 31.2]],
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const retention = await fetchVideoRetention(["video-a", "video-b"], "token", NOW);
+    expect(retention.get("video-a")).toEqual({
+      averageViewDurationSeconds: 82,
+      averageViewPercentage: 64.5,
+    });
+    const requested = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(requested.searchParams.get("metrics")).toBe("averageViewDuration,averageViewPercentage");
+    expect(requested.searchParams.get("filters")).toBe("video==video-a,video-b");
   });
 });
 
