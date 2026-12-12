@@ -89,6 +89,7 @@ function retryAfterOf(error: unknown): string | undefined {
   const value = (error as { retryAfter?: unknown })?.retryAfter;
   return typeof value === "string" ? value : undefined;
 }
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Some free gateways signal a daily quota in a 4xx body (sometimes HTTP 400).
  * Treat explicit quota/budget exhaustion as provider-local and continue failover.
