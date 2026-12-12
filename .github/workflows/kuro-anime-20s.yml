@@ -1,6 +1,5 @@
 name: KURO 20s Anime Multi-Engine Preview
 
-# Re-run after Blender 5 engine compatibility fix.
 on:
   push:
     branches:
@@ -41,7 +40,9 @@ jobs:
         run: npm ci
       - name: Render original 3D character with Blender
         working-directory: .
-        run: blender -b --python cloud/scripts/kuro-20s-blender.py
+        run: |
+          blender -b --python cloud/scripts/kuro-20s-blender.py
+          ffmpeg -y -framerate 24 -i /tmp/kuro-frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart /tmp/kuro-blender.mp4
       - name: Render power awakening graphics with Manim
         run: |
           manim -ql --disable_caching scripts/kuro-awakening-manim.py KuroAwakening
