@@ -30,4 +30,11 @@ describe("configuredFreeProviders", () => {
 
     expect(configuredFreeProviders()).toEqual([]);
   });
+
+  it("recognizes explicit daily budget exhaustion from free gateways", async () => {
+    const { isDailyBudgetExhaustion } = await import("./gemini");
+    expect(isDailyBudgetExhaustion(new Error("Daily LLM budget reached for kilo-auto/free"))).toBe(true);
+    expect(isDailyBudgetExhaustion(new Error("Daily limit reached"))).toBe(true);
+    expect(isDailyBudgetExhaustion(new Error("Invalid API key"))).toBe(false);
+  });
 });

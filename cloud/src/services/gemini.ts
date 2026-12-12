@@ -91,6 +91,15 @@ function retryAfterOf(error: unknown): string | undefined {
 }
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Some free gateways signal a daily quota in a 4xx body (sometimes HTTP 400).
+ * Treat explicit quota/budget exhaustion as provider-local and continue failover.
+ * Do not turn generic bad requests into retryable failures.
+ */
+export function isDailyBudgetExhaustion(error: unknown): boolean {
+  const message = errorMessage(error).toLowerCase();
+  return /daily (?:llm )?budget (?:has been )?reached|daily limit (?:has been )?reached|quota (?:has been )?exhausted|insufficient (?:daily )?quota|exceeded (?:the )?daily (?:request|token|budget) limit/.test(message);
+}
+
 async function requestProvider(provider: Provider, model: string, systemInstruction: string, prompt: string, schema: unknown): Promise<{ text?: string; usage?: { prompt_tokens?: number; completion_tokens?: number } }> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (provider.key) headers.Authorization = `Bearer ${provider.key}`;
@@ -183,6 +192,9 @@ export async function generateGeminiJson<T>(request: GeminiJsonRequest<T>): Prom
         } catch (error) {
           const status = statusOf(error);
           failures.push(`${provider.id}/${model}: ${errorMessage(error)}`);
+          // Explicit daily-budget exhaustion is provider-local even when a gateway returns HTTP 400.
+          // Move on to the next eligible free provider; never enable a paid fallback.
+          if (isDailyBudgetExhaustion(error)) break;
           // Credentials/configuration or unsupported endpoint: skip this provider, never expose secrets.
           if (status === 400 || status === 401 || status === 403 || status === 404) break;
           // Respect provider quota windows and move immediately to the next provider rather than
