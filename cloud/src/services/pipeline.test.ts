@@ -66,6 +66,26 @@ describe("assetStatusFor", () => {
     expect(assetStatusFor([{ ...complete(0), durationSeconds: 0 }])).toBe("SCRIPTED");
     expect(assetStatusFor([])).toBe("SCRIPTED");
   });
+
+  it("accepts a topic-matched local motion visual when image and stock providers are unavailable", () => {
+    const local = {
+      ...complete(0),
+      imageUrl: null,
+      narrationText: "Sonic races through the city while Shadow appears behind him.",
+      visualPrompt: "A cinematic Sonic chase through a neon city with Shadow in pursuit.",
+    };
+    expect(assetStatusFor([local])).toBe("ASSETS_READY");
+  });
+
+  it("rejects a local motion visual whose brief does not match the narration", () => {
+    const unrelated = {
+      ...complete(0),
+      imageUrl: null,
+      narrationText: "Sonic races through the city.",
+      visualPrompt: "A quiet ocean sunset with sailboats.",
+    };
+    expect(assetStatusFor([unrelated])).toBe("SCRIPTED");
+  });
 });
 
 describe("dispatchCloudRender", () => {
