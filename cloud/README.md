@@ -243,3 +243,6 @@ The free-first integration map for VRoid Studio, Mixamo, Blender MCP, Manim, Thr
 - [Live toolchain availability probe](scripts/check-creative-toolchain.py) — reports installed engines and only probes ComfyUI when `COMFYUI_URL` is configured.
 
 CI now syntax-checks the import/probe scripts, checks the runner's actual Blender/Manim/FFmpeg/Node availability, and renders real Blender and Manim test clips. VRoid Studio, Mixamo, Blender MCP, SheepIt and DaVinci Resolve remain optional desktop/account services; they are not falsely reported as running on GitHub Actions. Three.js remains part of the Remotion scene renderer.
+
+- [Hosted AI video providers — free-tier routing](docs/hosted-video-providers-free-tier.md): Kling, Hailuo, Runway and Pika are optional shot sources; KURO checks free eligibility and never assumes free API access.
+- [Free GPU notebook workers](docs/free-gpu-notebook-workers.md): policy-compliant finite jobs on Google Colab and Kaggle; no always-on server or quota bypass.
