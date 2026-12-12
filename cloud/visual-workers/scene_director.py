@@ -1,4 +1,4 @@
-"""KURO AI Director: deterministic per-shot engine selection."""
+"""KURO AI Director: explainable per-shot engine selection and layered rendering."""
 import argparse, json, re
 from pathlib import Path
 
@@ -29,10 +29,20 @@ def choose(scene, caps):
  return "unavailable", "No compatible engine is reported available; paid fallback is disabled."
 
 def plan(payload):
+ caps=payload.get("capabilities",{})
  decisions=[]
  for i,s in enumerate(payload.get("scenes",[])):
-  engine,reason=choose(s,payload.get("capabilities",{}))
+  engine,reason=choose(s,caps)
+  layers=[]
+  if engine!="unavailable": layers.append({"role":"primary_visual","engine":engine,"reason":reason})
+  for layer in s.get("auxiliaryLayers",[]):
+   requested=str(layer.get("engine","")).lower()
+   if requested in ENGINES and caps.get(requested):
+    layers.append({"role":layer.get("role","overlay"),"engine":requested,"reason":layer.get("reason","Optional scene layer.")})
+   else:
+    layers.append({"role":layer.get("role","overlay"),"engine":requested or "unavailable","reason":"Optional layer unavailable; keep primary scene and mark for later."})
   decisions.append({"sceneId":str(s.get("id",f"scene-{i+1}")),"engine":engine,"reason":reason,
+   "layers":layers,"startSeconds":s.get("startSeconds"),"durationSeconds":s.get("durationSeconds"),
    "status":"READY_TO_QUEUE" if engine!="unavailable" else "NEEDS_ENGINE",
    "source":"KURO_AI_DIRECTOR","fallbackPolicy":"free-only; no silent paid fallback"})
  return {"project":payload.get("project",{}),"director":"KURO_AI_DIRECTOR",
