@@ -149,6 +149,17 @@ async function onRendered(e: Extract<RenderEvent, { event: "rendered" }>): Promi
   const alreadyRecorded = project.status === ProjectStatus.RENDERED && project.renderRunId === e.runId;
   if (done.count === 0 && !alreadyRecorded) throw new PipelineError("CONFLICT", "This run no longer owns the project's render.");
 
+  if (e.requiresReview) {
+    await prisma.videoProject.update({
+      where: { id: e.projectId },
+      data: {
+        privacy: "PRIVATE",
+        lastError: "Review required: narration-only local motion visuals were used; public publishing is paused and the render is PRIVATE.",
+      },
+    });
+    return { videoUrl, publish: null };
+  }
+
   if (!project.channel.autoPublish || project.youtubeVideoId) return { videoUrl, publish: null };
   // A Flow-only channel never uploads a render with a scene that isn't a finished Google Flow clip.
   if (project.channel.flowOnly && !project.scenes.every((s) => s.locked || isFlowClip(s))) return { videoUrl, publish: null };

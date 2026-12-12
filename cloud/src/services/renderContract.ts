@@ -24,6 +24,7 @@ export const RenderEventSchema = z.discriminatedUnion("event", [
     ...base,
     sizeBytes: z.number().int().positive(),
     durationSeconds: z.number().positive(),
+    requiresReview: z.boolean().optional(),
   }),
   z.object({
     event: z.literal("published"),

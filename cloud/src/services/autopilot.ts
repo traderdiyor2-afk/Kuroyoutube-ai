@@ -92,7 +92,7 @@ type AutopilotChannel = Pick<
 type WorkProject = Pick<VideoProject, "id" | "channelId" | "status" | "topic" | "title" | "autopilotFailures" | "scheduledFor"> & {
   autopilotRetryAt?: Date | null;
   labsAppliedAt?: Date | null;
-  scenes: (Pick<Scene, "id" | "sceneIndex" | "locked" | "voiceAudioUrl" | "imageUrl" | "videoClipUrl" | "durationSeconds"> &
+  scenes: (Pick<Scene, "id" | "sceneIndex" | "locked" | "voiceAudioUrl" | "imageUrl" | "videoClipUrl" | "durationSeconds" | "narrationText" | "visualPrompt"> &
     Partial<Pick<Scene, "aiClipEngine" | "aiClipStatus" | "aiClipUpdatedAt" | "aiClipPrompt" | "aiClipRequestId">>)[];
 };
 
@@ -478,6 +478,8 @@ async function tick(now: Date): Promise<TickResult> {
           imageUrl: true,
           videoClipUrl: true,
           durationSeconds: true,
+          narrationText: true,
+          visualPrompt: true,
           aiClipEngine: true,
           aiClipStatus: true,
           aiClipUpdatedAt: true,

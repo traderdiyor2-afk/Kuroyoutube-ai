@@ -183,6 +183,48 @@ function Captions({ scene, format, offsetFrames }: { scene: VideoScene; format: 
   );
 }
 
+/** Deterministic, topic-locked motion graphic used when every free image/stock provider is unavailable. */
+function PromptVisual({ narration, index, format }: { narration: string; index: number; format: VideoFormat }) {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const progress = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 1], { extrapolateRight: "clamp" });
+  const clean = narration.replace(/\s+/g, " ").trim();
+  const headline = (clean || "The story continues").split(/(?<=[.!?])\s+/)[0].slice(0, format === "SHORT" ? 92 : 150);
+  const words = headline.split(" ").filter(Boolean);
+  const emphasisIndex = Math.max(0, words.length - Math.min(3, words.length));
+  const size = format === "SHORT" ? 82 : 68;
+  const drift = (index % 2 === 0 ? 1 : -1) * (1 - progress) * 5;
+  const glow = 0.18 + Math.sin(frame / 22 + index) * 0.05;
+
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", justifyContent: "center", padding: format === "SHORT" ? 88 : 150, background: "radial-gradient(ellipse at 70% 22%, #173c66 0%, #0a1729 44%, #050b14 100%)" }}>
+      <AbsoluteFill style={{ opacity: 0.22, backgroundImage: "linear-gradient(rgba(120,180,255,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(120,180,255,.16) 1px, transparent 1px)", backgroundSize: "72px 72px", transform: `translateY(${drift}%)` }} />
+      <div style={{ position: "absolute", width: "74%", aspectRatio: "1", right: "-18%", top: "-20%", border: "2px solid rgba(93,169,255,.35)", borderRadius: "50%", boxShadow: `0 0 110px rgba(43,135,255,${glow})`, transform: `rotate(${frame * 0.16}deg) scale(${0.94 + progress * 0.08})` }} />
+      <div style={{ position: "absolute", width: "48%", aspectRatio: "1", right: "-5%", top: "-3%", border: "1px solid rgba(240,180,77,.36)", borderRadius: "50%", transform: `rotate(${-frame * 0.24}deg)` }} />
+      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 118 : 92, color: "#9fc9f7", fontFamily: "Arial, sans-serif", fontSize: format === "SHORT" ? 22 : 20, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase" }}>
+        TRENDKURO · STORY VISUAL
+      </div>
+      <div style={{ position: "absolute", right: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 112 : 86, color: "rgba(255,255,255,.52)", fontFamily: "Arial, sans-serif", fontSize: 20, letterSpacing: "0.16em" }}>
+        {String(index + 1).padStart(2, "0")} / MOTION
+      </div>
+      <div style={{ position: "relative", maxWidth: "100%", transform: `translateY(${(1 - progress) * 28}px)`, opacity: Math.min(1, frame / 10 + 0.15) }}>
+        <div style={{ width: 92, height: 6, background: "#f0b44d", marginBottom: 34, boxShadow: "0 0 24px rgba(240,180,77,.35)" }} />
+        <div style={{ fontFamily: "Arial, sans-serif", fontSize: size, lineHeight: 1.12, fontWeight: 900, letterSpacing: "-0.045em", color: "white", textTransform: "uppercase", textShadow: "0 8px 34px rgba(0,0,0,.4)", overflowWrap: "anywhere" }}>
+          {words.map((word, i) => <span key={i} style={{ color: i >= emphasisIndex ? "#f0b44d" : "white", display: "inline-block", marginRight: "0.22em" }}>{word}</span>)}
+        </div>
+      </div>
+      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, right: format === "SHORT" ? 88 : 150, bottom: format === "SHORT" ? 150 : 100 }}>
+        <div style={{ height: 2, background: "rgba(255,255,255,.18)", overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${Math.max(3, progress * 100)}%`, background: "#f0b44d" }} />
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18, color: "rgba(220,235,255,.62)", fontFamily: "Arial, sans-serif", fontSize: 17, letterSpacing: "0.12em" }}>
+          <span>ILLUSTRATIVE MOTION GRAPHIC</span><span>KURO / FREE ENGINE</span>
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+}
+
 function SceneView({
   scene,
   index,
@@ -217,11 +259,11 @@ function SceneView({
       {scene.videoSrc ? (
         <BRoll scene={{ ...scene, videoSrc: scene.videoSrc }} index={index} />
       ) : scene.visualEngine === "threejs" ? (
-        <ThreeScene prompt={scene.visualPrompt ?? ""} intent="spatial-3d" requireWebGL={scene.visualEngine === "threejs"} />
+        <ThreeScene prompt={scene.visualPrompt ?? ""} intent="spatial-3d" requireWebGL={false} />
       ) : scene.imageSrc ? (
         <KenBurns src={scene.imageSrc} index={index} />
       ) : (
-        <AbsoluteFill style={{ background: "linear-gradient(135deg, #111827, #020617)" }} />
+        <PromptVisual narration={scene.narrationText ?? scene.visualPrompt ?? ""} index={index} format={format} />
       )}
       <AbsoluteFill
         style={{

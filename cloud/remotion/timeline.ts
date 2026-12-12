@@ -19,6 +19,8 @@ export type VideoScene = {
   words: CaptionWord[];
   visualEngine?: "blender" | "manim" | "threejs" | "stock" | "remotion";
   visualPrompt?: string;
+  narrationText?: string;
+  localVisualFallback?: boolean;
 };
 export type VideoBrand = {
   name: string;

@@ -30,7 +30,7 @@ const ASSET_TRACKED: ProjectStatus[] = [
   ProjectStatus.FAILED,
 ];
 
-type SceneAssets = Pick<Scene, "voiceAudioUrl" | "imageUrl" | "videoClipUrl" | "durationSeconds">;
+type SceneAssets = Pick<Scene, "voiceAudioUrl" | "imageUrl" | "videoClipUrl" | "durationSeconds"> & Partial<Pick<Scene, "narrationText" | "visualPrompt">>;
 
 /** A Pinterest search is queued or running, so the scene's visual is on its way. */
 export function pinterestPending(scene: Partial<Pick<Scene, "aiClipEngine" | "aiClipStatus">>): boolean {
@@ -72,8 +72,17 @@ async function fallbackEnglishVoice(sceneId: string): Promise<void> {
   await regenerateSceneAudio(sceneId);
 }
 
+/** A validated narration/visual brief can be rendered locally by Remotion when free image APIs are down. */
+export function hasLocalMotionVisual(scene: Pick<Scene, "narrationText" | "visualPrompt">): boolean {
+  return Boolean(scene.narrationText?.trim() && scene.visualPrompt?.trim());
+}
+
 export function sceneHasAssets(scene: SceneAssets): boolean {
-  return Boolean(scene.voiceAudioUrl && (scene.imageUrl || scene.videoClipUrl) && scene.durationSeconds > 0);
+  const visualReady = Boolean(scene.imageUrl || scene.videoClipUrl || hasLocalMotionVisual({
+    narrationText: scene.narrationText ?? "",
+    visualPrompt: scene.visualPrompt ?? "",
+  }));
+  return Boolean(scene.voiceAudioUrl && visualReady && scene.durationSeconds > 0);
 }
 
 /** SCRIPTED until every scene has voice + visual, then ASSETS_READY. */
@@ -107,7 +116,7 @@ async function loadScene(sceneId: string) {
 export async function refreshAssetStatus(projectId: string): Promise<void> {
   const scenes = await prisma.scene.findMany({
     where: { projectId },
-    select: { voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true },
+    select: { voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true, narrationText: true, visualPrompt: true },
   });
   await prisma.videoProject.updateMany({
     where: { id: projectId, status: { in: ASSET_TRACKED } },
@@ -375,7 +384,7 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
 export interface SceneFillResult {
   sceneIndex: number;
   skipped: "locked" | null;
-  generated: Array<"audio" | "audio queued" | "visual">;
+  generated: Array<"audio" | "audio queued" | "visual" | "local motion visual">;
   errors: string[];
   /** Every error came from an outside service (outage, quota, payment wall), so retrying later may work. */
   providerOnly?: boolean;
@@ -400,7 +409,8 @@ export async function fillSceneAssets(sceneId: string, options: { visualSource?:
   if (!scene.voiceAudioUrl) {
     try {
       if (scene.project.channel.language.toLowerCase().startsWith("en") && shouldQueueKokoroVoice(scene)) {
-        await queueKokoroVoice(sceneId);
+        // Do not refresh a live queue lease on every autopilot tick; let the worker claim it.
+        if (scene.voiceJobStatus !== "QUEUED" && scene.voiceJobStatus !== "RUNNING") await queueKokoroVoice(sceneId);
         result.generated.push("audio queued");
       } else {
         if (scene.project.channel.language.toLowerCase().startsWith("en")) await fallbackEnglishVoice(sceneId);
@@ -417,7 +427,12 @@ export async function fillSceneAssets(sceneId: string, options: { visualSource?:
       await regenerateSceneVisual(sceneId, { source: options.visualSource });
       result.generated.push("visual");
     } catch (error) {
-      fail("Visual", error);
+      if (hasLocalMotionVisual(scene)) {
+        result.generated.push("local motion visual");
+        await refreshAssetStatus(scene.projectId);
+      } else {
+        fail("Visual", error);
+      }
     }
   }
   if (result.errors.length) result.providerOnly = providerOnly;
@@ -452,8 +467,10 @@ export async function generateProjectAssets(projectId: string): Promise<AssetRun
     }
     if (!scene.voiceAudioUrl) {
       try {
-        if (project.channel.language.toLowerCase().startsWith("en") && shouldQueueKokoroVoice(scene)) await queueKokoroVoice(scene.id);
-        else if (project.channel.language.toLowerCase().startsWith("en")) await fallbackEnglishVoice(scene.id);
+        if (project.channel.language.toLowerCase().startsWith("en") && shouldQueueKokoroVoice(scene)) {
+          // Preserve an existing worker lease instead of resetting its timestamp on each manual retry.
+          if (scene.voiceJobStatus !== "QUEUED" && scene.voiceJobStatus !== "RUNNING") await queueKokoroVoice(scene.id);
+        } else if (project.channel.language.toLowerCase().startsWith("en")) await fallbackEnglishVoice(scene.id);
         else await regenerateSceneAudio(scene.id);
         summary.generated++;
       } catch (error) {
@@ -465,7 +482,8 @@ export async function generateProjectAssets(projectId: string): Promise<AssetRun
         await regenerateSceneVisual(scene.id);
         summary.generated++;
       } catch (error) {
-        summary.failed.push({ sceneIndex: scene.sceneIndex, step: "visual", error: errorMessage(error) });
+        if (hasLocalMotionVisual(scene)) summary.generated++;
+        else summary.failed.push({ sceneIndex: scene.sceneIndex, step: "visual", error: errorMessage(error) });
       }
     }
   }
@@ -492,7 +510,7 @@ export async function dispatchCloudRender(projectId: string) {
   const project = await prisma.videoProject.findUnique({
     where: { id: projectId },
     include: {
-      scenes: { select: { sceneIndex: true, voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true } },
+      scenes: { select: { sceneIndex: true, voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true, narrationText: true, visualPrompt: true } },
     },
   });
   if (!project) throw new PipelineError("NOT_FOUND", `Project ${projectId} not found.`);

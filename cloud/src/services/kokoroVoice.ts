@@ -89,8 +89,8 @@ export async function completeKokoroVoice(report: z.infer<typeof KokoroReportSch
     data: { voiceAudioUrl: publicObjectUrl(objectPath(scene.id, claimedAt)), durationSeconds: report.durationSeconds, wordTimings: report.wordTimings, voiceJobStatus: "DONE", voiceJobUpdatedAt: new Date(), voiceJobError: null },
   });
   if (count) {
-    const scenes = await prisma.scene.findMany({ where: { projectId: scene.projectId }, select: { voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true } });
-    const ready = scenes.length > 0 && scenes.every((s) => Boolean(s.voiceAudioUrl && (s.imageUrl || s.videoClipUrl) && s.durationSeconds > 0));
+    const scenes = await prisma.scene.findMany({ where: { projectId: scene.projectId }, select: { voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true, narrationText: true, visualPrompt: true } });
+    const ready = scenes.length > 0 && scenes.every((s) => Boolean(s.voiceAudioUrl && (s.imageUrl || s.videoClipUrl || Boolean(s.narrationText?.trim() && s.visualPrompt?.trim())) && s.durationSeconds > 0));
     await prisma.videoProject.updateMany({ where: { id: scene.projectId, status: { in: [ProjectStatus.SCRIPTED, ProjectStatus.ASSETS_READY, ProjectStatus.RENDERED, ProjectStatus.FAILED] } }, data: { status: ready ? ProjectStatus.ASSETS_READY : ProjectStatus.SCRIPTED } });
   }
   return { applied: count > 0 };

@@ -97,6 +97,44 @@ describe("prepareRenderProps", () => {
     expect(props.scenes[1].videoSrc).toBeNull();
   });
 
+  it("uses a validated local motion visual when no image or clip URL exists", async () => {
+    await stubAssetServer();
+    const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));
+    const localJob: RenderJob = {
+      ...job,
+      scenes: [{
+        sceneIndex: 0,
+        audioUrl: "https://cdn/a0.mp3",
+        imageUrl: null,
+        videoClipUrl: null,
+        durationSeconds: 4,
+        words: [],
+        narrationText: "Sonic races through the city while Shadow appears behind him.",
+        visualPrompt: "A cinematic Sonic chase through a neon city with Shadow in pursuit.",
+        visualPlan: {
+          engine: "remotion",
+          intent: "motion-design",
+          reason: "local fallback test",
+          fallbackOrder: ["stock"],
+          requiresTopicMatch: true,
+        },
+      }],
+    };
+    const props = await prepareRenderProps(localJob, dir, {
+      measureVideo: async () => null,
+      inspectAudio: async () => {},
+      inspectVideo: async () => {},
+      downloadOptions: { retryDelayMs: 0 },
+    });
+    expect(props.scenes[0]).toMatchObject({
+      audioSrc: "scene-000-voice.mp3",
+      imageSrc: null,
+      videoSrc: null,
+      narrationText: "Sonic races through the city while Shadow appears behind him.",
+      visualEngine: "remotion",
+    });
+  });
+
   it("fails clearly when an asset stays unavailable", async () => {
     vi.stubGlobal("fetch", vi.fn<FetchFn>(async () => new Response("gone", { status: 404 })));
     const dir = await mkdtemp(path.join(os.tmpdir(), "assets-"));

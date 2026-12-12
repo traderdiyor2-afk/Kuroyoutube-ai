@@ -106,13 +106,16 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     if (plan) {
       console.info(`[visual-plan] Scene ${scene.sceneIndex + 1}: ${plan.engine} / ${plan.intent} — ${plan.reason}`);
     }
-    if (plan?.requiresTopicMatch && scene.narrationText && scene.visualPrompt) {
-      const briefCheck = visualBriefQuality(scene.narrationText, scene.visualPrompt);
-      if (!briefCheck.ok) {
-        throw new Error(`Scene ${scene.sceneIndex + 1} failed narration-to-visual QA: ${briefCheck.reason}`);
-      }
+    const briefCheck = plan?.requiresTopicMatch && scene.narrationText && scene.visualPrompt
+      ? visualBriefQuality(scene.narrationText, scene.visualPrompt)
+      : { ok: true, reason: "no specialist visual brief to validate" };
+    if (!briefCheck.ok && (scene.imageUrl || scene.videoClipUrl)) {
+      throw new Error(`Scene ${scene.sceneIndex + 1} failed narration-to-visual QA: ${briefCheck.reason}`);
     }
-    if (plan?.engine === "stock" && scene.stockQuery && scene.visualPrompt) {
+    if (!briefCheck.ok) {
+      console.warn(`[visual-plan] Scene ${scene.sceneIndex + 1} brief mismatch; using narration-only motion graphics.`);
+    }
+    if (plan?.engine === "stock" && (scene.imageUrl || scene.videoClipUrl) && scene.stockQuery && scene.visualPrompt) {
       const queryCheck = visualQueryQuality(scene.stockQuery, scene.visualPrompt);
       if (!queryCheck.ok) {
         throw new Error(`Scene ${scene.sceneIndex + 1} failed visual relevance QA: ${queryCheck.reason} (query: "${scene.stockQuery}")`);
@@ -127,7 +130,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
     let videoFailure: unknown = null;
 
     // Prefer a topic-matched specialist-generated moving scene when its free runtime is installed.
-    if (plan && (plan.engine === "blender" || plan.engine === "manim")) {
+    if (plan && briefCheck.ok && (plan.engine === "blender" || plan.engine === "manim" || plan.engine === "threejs")) {
       const generated = await renderSpecialistScene(scene, publicDir, dimensionsFor(job.format));
       console.info(`[visual-worker] Scene ${scene.sceneIndex + 1}: ${generated.reason}`);
       if (generated.filePath) {
@@ -186,8 +189,12 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       }
     }
 
-    if (!video && !image) {
-      throw new Error(`Scene ${scene.sceneIndex + 1} has no usable visual asset.${videoFailure ? ` Clip failure: ${String(videoFailure)}` : ""}`);
+    // The local fallback renders narration-led typography, not the unverified visual prompt.
+    const localMotionFallback = Boolean(
+      !video && !image && plan?.requiresTopicMatch && scene.narrationText?.trim() && scene.visualPrompt?.trim(),
+    );
+    if (!video && !image && !localMotionFallback) {
+      throw new Error(`Scene ${scene.sceneIndex + 1} has no usable visual asset or validated local motion brief.${videoFailure ? ` Clip failure: ${String(videoFailure)}` : ""}`);
     }
     return {
       audioSrc: path.basename(audio),
@@ -195,8 +202,10 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       videoSrc: video ? path.basename(video) : null,
       videoDurationSeconds,
       durationSeconds: scene.durationSeconds,
+      ...(scene.narrationText ? { narrationText: scene.narrationText } : {}),
+      ...(localMotionFallback ? { localVisualFallback: true } : {}),
       words: scene.words,
-      ...(plan?.engine ? { visualEngine: plan.engine } : {}),
+      ...(plan?.engine ? { visualEngine: briefCheck.ok ? plan.engine : "remotion" } : {}),
       ...(scene.visualPrompt ? { visualPrompt: scene.visualPrompt } : {}),
     };
   });

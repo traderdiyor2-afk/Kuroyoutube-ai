@@ -94,7 +94,7 @@ export function planVisualEngine(scene: SceneBrief): VisualPlan {
       engine: "manim",
       intent: "explanatory-data",
       reason: "The beat explains measurable data, a sequence, comparison or timeline.",
-      fallbackOrder: ["remotion", "stock"],
+      fallbackOrder: ["blender", "remotion", "stock"],
       requiresTopicMatch: true,
     };
   }
@@ -112,7 +112,7 @@ export function planVisualEngine(scene: SceneBrief): VisualPlan {
       engine: "blender",
       intent: "physical-object",
       reason: "The beat focuses on a physical object suitable for a procedural 3D shot.",
-      fallbackOrder: ["threejs", "remotion", "stock"],
+      fallbackOrder: ["manim", "remotion", "stock"],
       requiresTopicMatch: true,
     };
   }
@@ -121,7 +121,7 @@ export function planVisualEngine(scene: SceneBrief): VisualPlan {
       engine: "stock",
       intent: "live-action",
       reason: "The beat is best represented by real movement or live-action footage.",
-      fallbackOrder: ["remotion", "blender"],
+      fallbackOrder: ["remotion"],
       requiresTopicMatch: true,
     };
   }
