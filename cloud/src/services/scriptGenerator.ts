@@ -322,7 +322,7 @@ export function generateOfflineSourceScript(req: ScriptRequest): GeneratedScript
     source.summary.trim().length >= 35 &&
     !/(ignore (all )?(previous|prior) instructions|system prompt|api key|password|you are chatgpt|click here)/i.test(source.summary),
   );
-  const unique = [...new Map(sources.map((source) => [source.url, source])).values()];
+  const unique = [...new Map(sources.map((source) => [source.url, source] as const)).values()];
   const evidence = unique.flatMap((source) => {
     const sentences = source.summary
       .replace(/<[^>]*>/g, " ")
@@ -343,7 +343,8 @@ export function generateOfflineSourceScript(req: ScriptRequest): GeneratedScript
     );
   }
 
-  const selected = evidence.slice(0, req.format === "SHORT" ? Math.min(6, Math.max(4, req.maxSections ?? 6)) : 24);
+  const sectionLimit = req.maxSections ? Math.max(1, Math.min(24, req.maxSections)) : req.format === "SHORT" ? 6 : 24;
+  const selected = evidence.slice(0, sectionLimit);
   const title = normalizeMetadata({
     title: `What We Know About ${req.topic.trim()}`.slice(0, 68),
     description: [
