@@ -343,7 +343,8 @@ export function generateOfflineSourceScript(req: ScriptRequest): GeneratedScript
     );
   }
 
-  const selected = evidence.slice(0, req.format === "SHORT" ? Math.min(6, Math.max(4, req.maxSections ?? 6)) : 24);
+  const sectionLimit = req.maxSections ? Math.max(1, Math.min(24, req.maxSections)) : req.format === "SHORT" ? 6 : 24;
+  const selected = evidence.slice(0, sectionLimit);
   const title = normalizeMetadata({
     title: `What We Know About ${req.topic.trim()}`.slice(0, 68),
     description: [
