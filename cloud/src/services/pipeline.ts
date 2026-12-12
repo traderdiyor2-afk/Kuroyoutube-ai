@@ -367,6 +367,18 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
     };
   } else if (source === VisualSource.PEXELS) {
     data = await pexels();
+  } else if (source === VisualSource.PROCEDURAL) {
+    const prompt = request.visualPrompt?.trim() || scene.visualPrompt?.trim();
+    if (!prompt) throw new PipelineError("CONFLICT", "The scene has no visual prompt.");
+    const image = generateProceduralImage(`${scene.narrationText} ${prompt}`, canvas);
+    const ext = IMAGE_EXTENSIONS[image.contentType.split(";")[0]] ?? "svg";
+    const path = `projects/${project.id}/scenes/${scene.id}/visual-${shortHash(prompt, image.seed)}.${ext}`;
+    data = {
+      visualPrompt: prompt,
+      visualSource: VisualSource.PROCEDURAL,
+      imageUrl: await uploadObject(path, image.bytes, image.contentType),
+      videoClipUrl: null,
+    };
   } else {
     data = await pollinations();
   }
