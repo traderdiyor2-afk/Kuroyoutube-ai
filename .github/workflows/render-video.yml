@@ -107,7 +107,7 @@ jobs:
         working-directory: .
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ffmpeg blender libcairo2-dev libpango1.0-dev pkg-config
+          sudo apt-get install --no-install-recommends -y ffmpeg blender libegl1 libgl1 libgbm1 libcairo2-dev libpango1.0-dev pkg-config
           python -m pip install --user "manim==0.19.0"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           ffmpeg -version | head -n 1
