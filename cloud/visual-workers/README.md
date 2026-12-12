@@ -83,3 +83,12 @@ SheepIt and DaVinci Resolve Free are documented optional stages, not assumed ser
 The single-script scene planner selects Blender, Three.js, Manim, Wan2GP or ComfyUI per shot based on scene requirements and actual reported availability. It emits an explainable JSON plan and never silently falls back to paid providers.
 
 See [the unified production pipeline](../docs/unified-ai-director-pipeline.md). Run `python cloud/visual-workers/scene_director.py --input scenes.json --output scene-plan.json` from the repository root. Tests run in Cloud CI.
+
+## Character-aware shot rendering and live scene planning
+
+- `blender_character_worker.py` opens a reusable, licensed character `.blend`, validates its mesh/armature, optionally applies a named retargeted/baked action, builds a deterministic stair environment and renders an MP4. It refuses to invent a missing character or missing action.
+- `engine_router.py` automatically selects this worker when the Blender scene spec includes `characterBlend`; otherwise it uses the procedural `blender_scene.py` worker.
+- `project_director.py` reads a project manifest, probes real local Blender/Manim/FFmpeg/Node/Three.js and optional ComfyUI/Wan2GP health endpoints, then writes an explainable scene plan.
+- All helpers are registered in `cloud/config/creative-toolchain.json`; static registry checks run in Cloud CI.
+
+Example: `python3 cloud/visual-workers/project_director.py --project cloud/projects/one-more-step/production.json --output cloud/projects/one-more-step/scene-plan.json`.
