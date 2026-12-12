@@ -109,6 +109,22 @@ describe("rendered", () => {
     expect(db.videoProject.updateMany.mock.calls[0][0].data).toMatchObject({ status: "RENDERED", renderedVideoUrl: url });
   });
 
+  it("locks narration-only fallback renders to PRIVATE and withholds public publish instructions", async () => {
+    db.videoProject.findUnique.mockResolvedValue(
+      project({ status: "RENDERING", renderRunId: "77", channel: { ...project().channel, autoPublish: true } }),
+    );
+    db.videoProject.updateMany.mockResolvedValue({ count: 1 });
+    await expect(handleRenderEvent({ ...rendered, requiresReview: true })).resolves.toEqual({ videoUrl: url, publish: null });
+    expect(db.videoProject.update).toHaveBeenCalledWith({
+      where: { id: PROJECT_ID },
+      data: {
+        privacy: "PRIVATE",
+        lastError: "Review required: narration-only local motion visuals were used; public publishing is paused and the render is PRIVATE.",
+      },
+    });
+    expect(youtube.getChannelAccessToken).not.toHaveBeenCalled();
+  });
+
   it("hands the runner a fresh access token and metadata when auto-publish is on", async () => {
     db.videoProject.findUnique.mockResolvedValue(
       project({ status: "RENDERING", renderRunId: "77", channel: { ...project().channel, autoPublish: true } }),
