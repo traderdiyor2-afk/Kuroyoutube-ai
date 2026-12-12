@@ -53,40 +53,66 @@ function run(command: string, args: string[], timeoutMs: number): Promise<void> 
   });
 }
 
-/** Run only a clearly matched specialist. Missing runtimes return null for the existing free render lane. */
+/** Select only executable specialist fallbacks; Three.js is currently rendered in Remotion. */
+export function specialistCandidates(plan: NonNullable<RenderJobScene["visualPlan"]>): Array<"blender" | "manim"> {
+  return [...new Set([plan.engine, ...plan.fallbackOrder])]
+    .filter((engine): engine is "blender" | "manim" => engine === "blender" || engine === "manim");
+}
+
+/**
+ * Try the selected specialist and its declared free specialist fallbacks in order.
+ * Unsupported Three.js is skipped here because it currently runs inside Remotion.
+ * A failed specialist never blocks the existing stock/Remotion scene path.
+ */
 export async function renderSpecialistScene(
   scene: RenderJobScene,
   publicDir: string,
   dimensions: { width: number; height: number },
 ): Promise<SpecialistWorkerResult> {
-  const engine = scene.visualPlan?.engine;
-  if (engine !== "blender" && engine !== "manim") {
-    return { filePath: null, engine: null, reason: `No executable specialist selected (${engine ?? "unplanned"}).` };
+  const plan = scene.visualPlan;
+  if (!plan) return { filePath: null, engine: null, reason: "No visual plan was attached to this scene." };
+  const candidates = specialistCandidates(plan);
+  if (!candidates.length) {
+    return { filePath: null, engine: null, reason: `No executable specialist in plan (primary: ${plan.engine}); Remotion/stock remains available.` };
   }
+
   const router = path.resolve(process.cwd(), "visual-workers/engine_router.py");
-  const output = path.join(publicDir, `scene-${String(scene.sceneIndex).padStart(3, "0")}-${engine}.mp4`);
-  const specPath = path.join(publicDir, `scene-${String(scene.sceneIndex).padStart(3, "0")}-${engine}.json`);
-  const spec = engine === "blender"
-    ? blenderSpec(scene, dimensions.width, dimensions.height)
-    : {
-        title: (scene.visualPrompt || scene.narrationText || "Explainer").slice(0, 72),
-        steps: sentences(scene.narrationText || scene.visualPrompt || "").map((line) => line.slice(0, 88)),
-        width: dimensions.width,
-        height: dimensions.height,
-      };
-  if (!spec || (engine === "manim" && !("steps" in spec) ) || ("objects" in spec && !spec.objects.length)) {
-    return { filePath: null, engine, reason: "Scene brief does not contain enough topic-specific structure for this worker." };
+  const failures: string[] = [];
+  for (const engine of candidates) {
+    const suffix = `scene-${String(scene.sceneIndex).padStart(3, "0")}-${engine}`;
+    const output = path.join(publicDir, `${suffix}.mp4`);
+    const specPath = path.join(publicDir, `${suffix}.json`);
+    const spec = engine === "blender"
+      ? blenderSpec(scene, dimensions.width, dimensions.height)
+      : {
+          title: (scene.visualPrompt || scene.narrationText || "Explainer").slice(0, 72),
+          steps: sentences(scene.narrationText || scene.visualPrompt || "").map((line) => line.slice(0, 88)),
+          width: dimensions.width,
+          height: dimensions.height,
+        };
+
+    if (!spec || (engine === "manim" && !("steps" in spec)) || ("objects" in spec && !spec.objects.length)) {
+      failures.push(`${engine}: scene brief is not structured for this worker`);
+      continue;
+    }
+
+    try {
+      await writeFile(specPath, JSON.stringify(spec), "utf8");
+      await run("python3", [router, "--engine", engine, "--spec", specPath, "--output", output], 8 * 60 * 1000);
+      const info = await stat(output);
+      if (!info.size) throw new Error("Worker output is empty.");
+      return { filePath: output, engine, reason: `${engine} specialist produced a non-empty MP4.` };
+    } catch (error) {
+      failures.push(`${engine}: ${String(error)}`);
+      await rm(output, { force: true });
+    } finally {
+      await rm(specPath, { force: true });
+    }
   }
-  await writeFile(specPath, JSON.stringify(spec), "utf8");
-  try {
-    await run("python3", [router, "--engine", engine, "--spec", specPath, "--output", output], 8 * 60 * 1000);
-    const info = await stat(output);
-    if (!info.size) throw new Error("Worker output is empty.");
-    return { filePath: output, engine, reason: "Specialist worker produced a non-empty MP4." };
-  } catch (error) {
-    await rm(output, { force: true });
-    return { filePath: null, engine, reason: `Specialist unavailable or failed; free Remotion/stock lane remains available: ${String(error)}` };
-  } finally {
-    await rm(specPath, { force: true });
-  }
+
+  return {
+    filePath: null,
+    engine: null,
+    reason: `All executable specialists failed; free Remotion/stock lane remains available. ${failures.join(" | ").slice(0, 1200)}`,
+  };
 }
