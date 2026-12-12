@@ -1,0 +1,23 @@
+{
+  "channel": "KURO — THE SILENT PATH",
+  "branch": "rei/kuro-20s-anime-short",
+  "dailyShortsTarget": 2,
+  "weeklyLongFormTarget": 1,
+  "shortProjects": [
+    "cloud/projects/kuro-silent-path/short-001-endless-scroll/production.json",
+    "cloud/projects/kuro-silent-path/short-002-first-step/production.json"
+  ],
+  "productionPolicy": {
+    "privatePreviewOnly": true,
+    "publishToYoutube": false,
+    "paidFallback": false,
+    "modernContextRequiresVerifiedSourcesWhenFactualClaimsAreUsed": true
+  },
+  "sharedCharacterAsset": {
+    "required": true,
+    "expectedFormat": ".blend",
+    "environmentVariable": "KURO_CHARACTER_BLEND",
+    "status": "NOT_PROVIDED",
+    "note": "The render worker must stop rather than invent or substitute the recurring protagonist if the approved character asset is absent."
+  }
+}
