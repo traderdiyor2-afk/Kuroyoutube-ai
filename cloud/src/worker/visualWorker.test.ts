@@ -19,8 +19,8 @@ describe("specialist fallback candidates", () => {
     expect(specialistCandidates(plan("manim", ["blender", "threejs", "remotion", "stock"]))).toEqual(["manim", "blender"]);
   });
 
-  it("does not turn stock or Remotion scenes into unrelated 3D specialist scenes", () => {
-    expect(specialistCandidates(plan("stock", ["remotion", "blender"]))).toEqual(["blender"]);
+  it("does not turn stock scenes into unrelated 3D specialist scenes", () => {
+    expect(specialistCandidates(plan("stock", ["remotion", "blender"]))).toEqual([]);
   });
 
   it("removes duplicate specialist engines while preserving their order", () => {
