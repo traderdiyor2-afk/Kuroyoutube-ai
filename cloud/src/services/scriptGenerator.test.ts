@@ -25,7 +25,7 @@ const SCRIPT: VideoScript = {
     { heading: "The Night Shift", ...beat("Nurses, bakers and train crews start their day when yours ends.") },
     { heading: "Power Grid", ...beat("Electricity demand drops at night, so engineers schedule repairs then.") },
   ],
-  cta: beat("Follow for more hidden systems that run your world."),
+  cta: beat("The city never sleeps because someone else is carrying the weight of the night."),
 };
 
 function fakeClient(...responses: Array<string | Error>): GeminiClient & { calls: Array<{ model: string }> } {
@@ -113,6 +113,9 @@ describe("generateScript", () => {
     expect(request.config?.systemInstruction).toContain("Do not invent dates, numbers, quotes");
     expect(request.config?.systemInstruction).toContain("EDITORIAL CRITIC PASS");
     expect(request.config?.systemInstruction).toContain("ANTI-REPETITION AND PAYOFF CHECK");
+    expect(request.config?.systemInstruction).toContain("first frame must show the topic-specific visual");
+    expect(request.config?.systemInstruction).toContain("Do not ask for a subscription");
+    expect(request.config?.systemInstruction).toContain("final takeaway");
     expect(request.contents).toContain("YouTube Short");
   });
 
