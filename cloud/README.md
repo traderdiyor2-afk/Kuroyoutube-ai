@@ -9,6 +9,7 @@ does no rendering and runs no scripts; it only needs a browser.
 > This README is the technical reference.
 > Free-only model and automation decisions: [docs/free-only-video-stack.md](docs/free-only-video-stack.md).  
 > Procedural animation engines and worker contract: [docs/procedural-animation-stack.md](docs/procedural-animation-stack.md).
+> Unified AI Director and per-scene engine selection: [docs/unified-ai-director-pipeline.md](docs/unified-ai-director-pipeline.md).
 
 | Layer | Service (free tier) |
 | --- | --- |
