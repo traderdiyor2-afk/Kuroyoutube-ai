@@ -58,8 +58,11 @@ def main():
  for name,loc,power,color in [("Key",(4,-7,9),1800,(0.65,0.78,1.0)),("Rim",(-5,3,6),2300,(0.22,0.48,1.0))]:
   bpy.ops.object.light_add(type="AREA",location=loc)
   light=bpy.context.object; light.name=name; light.data.energy=power; light.data.color=color; light.data.shape="DISK"; light.data.size=6
-  light.rotation_euler=Vector((0,0,1)-light.location).to_track_quat("-Z","Y").to_euler()
- scene.render.engine="BLENDER_EEVEE_NEXT"
+  light.rotation_euler=(Vector((0,0,1))-light.location).to_track_quat("-Z","Y").to_euler()
+ try:
+  scene.render.engine="BLENDER_EEVEE_NEXT"
+ except TypeError:
+  scene.render.engine="BLENDER_EEVEE"
  scene.render.resolution_x=int(spec.get("width",1080)); scene.render.resolution_y=int(spec.get("height",1920))
  scene.render.resolution_percentage=int(spec.get("renderPercentage",60))
  scene.render.fps=int(spec.get("fps",24))
