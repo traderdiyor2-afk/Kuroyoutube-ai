@@ -18,6 +18,8 @@
     "expectedFormat": ".blend",
     "environmentVariable": "KURO_CHARACTER_BLEND",
     "status": "NOT_PROVIDED",
-    "note": "The render worker must stop rather than invent or substitute the recurring protagonist if the approved character asset is absent."
+    "note": "Use the canonical character design specification. The protagonist has a bare head (no headwear), long black ponytail, and visible white/silver-grey strands. The renderer must stop rather than invent or substitute the recurring protagonist if the approved .blend asset is absent.",
+    "designSpec": "cloud/projects/kuro-silent-path/character-design.json",
+    "characterId": "KURO-RONIN-001"
   }
 }
