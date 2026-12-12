@@ -13,7 +13,7 @@ import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
 import { voiceForLanguage } from "@/lib/voices";
 import { queueKokoroVoice } from "./kokoroVoice";
 import { canvasFor, findStockVisual, generatePollinationsImage } from "./visualFetcher";
-import { buildTopicLockedImagePrompt } from "./visualPlanner";
+import { buildTopicLockedImagePrompt, visualBriefQuality } from "./visualPlanner";
 
 /**
  * Database-aware orchestration used by the studio's API routes (and later by the runner).
@@ -30,7 +30,7 @@ const ASSET_TRACKED: ProjectStatus[] = [
   ProjectStatus.FAILED,
 ];
 
-type SceneAssets = Pick<Scene, "voiceAudioUrl" | "imageUrl" | "videoClipUrl" | "durationSeconds">;
+type SceneAssets = Pick<Scene, "voiceAudioUrl" | "imageUrl" | "videoClipUrl" | "durationSeconds"> & Partial<Pick<Scene, "narrationText" | "visualPrompt">>;
 
 /** A Pinterest search is queued or running, so the scene's visual is on its way. */
 export function pinterestPending(scene: Partial<Pick<Scene, "aiClipEngine" | "aiClipStatus">>): boolean {
@@ -72,8 +72,17 @@ async function fallbackEnglishVoice(sceneId: string): Promise<void> {
   await regenerateSceneAudio(sceneId);
 }
 
+/** A validated narration/visual brief can be rendered locally by Remotion when free image APIs are down. */
+export function hasLocalMotionVisual(scene: Pick<Scene, "narrationText" | "visualPrompt">): boolean {
+  return Boolean(scene.narrationText && scene.visualPrompt && visualBriefQuality(scene.narrationText, scene.visualPrompt).ok);
+}
+
 export function sceneHasAssets(scene: SceneAssets): boolean {
-  return Boolean(scene.voiceAudioUrl && (scene.imageUrl || scene.videoClipUrl) && scene.durationSeconds > 0);
+  const visualReady = Boolean(scene.imageUrl || scene.videoClipUrl || hasLocalMotionVisual({
+    narrationText: scene.narrationText ?? "",
+    visualPrompt: scene.visualPrompt ?? "",
+  }));
+  return Boolean(scene.voiceAudioUrl && visualReady && scene.durationSeconds > 0);
 }
 
 /** SCRIPTED until every scene has voice + visual, then ASSETS_READY. */
@@ -107,7 +116,7 @@ async function loadScene(sceneId: string) {
 export async function refreshAssetStatus(projectId: string): Promise<void> {
   const scenes = await prisma.scene.findMany({
     where: { projectId },
-    select: { voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true },
+    select: { voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true, narrationText: true, visualPrompt: true },
   });
   await prisma.videoProject.updateMany({
     where: { id: projectId, status: { in: ASSET_TRACKED } },
