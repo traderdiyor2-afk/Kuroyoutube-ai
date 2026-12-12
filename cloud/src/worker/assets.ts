@@ -186,9 +186,9 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       }
     }
 
+    // The local fallback renders narration-led typography, not the unverified visual prompt.
     const localMotionFallback = Boolean(
-      !video && !image && plan?.requiresTopicMatch && scene.narrationText && scene.visualPrompt &&
-      visualBriefQuality(scene.narrationText, scene.visualPrompt).ok,
+      !video && !image && plan?.requiresTopicMatch && scene.narrationText?.trim() && scene.visualPrompt?.trim(),
     );
     if (!video && !image && !localMotionFallback) {
       throw new Error(`Scene ${scene.sceneIndex + 1} has no usable visual asset or validated local motion brief.${videoFailure ? ` Clip failure: ${String(videoFailure)}` : ""}`);
