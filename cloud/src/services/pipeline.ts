@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { EDITABLE_STATUSES, RENDERABLE_STATUSES } from "@/lib/statuses";
 import { uploadObject } from "@/lib/storage";
 import { dispatchRenderWorkflow } from "./renderDispatcher";
-import { estimateSpeechSeconds, generateScript, type ScriptRequest } from "./scriptGenerator";
+import { estimateSpeechSeconds, generateOfflineSourceScript, generateScript, type ScriptRequest } from "./scriptGenerator";
 import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
 import { voiceForLanguage } from "@/lib/voices";
 import { queueKokoroVoice } from "./kokoroVoice";
@@ -167,8 +167,15 @@ export async function generateProjectScript(projectId: string) {
     maxSections: project.channel.flowOnly && project.format === "SHORT" ? FLOW_ONLY_SECTIONS : undefined,
     researchSources,
   };
-  // Free-only mode: Gemini is the configured text provider. Never fall back to a paid API.
-  const result = await generateScript(scriptRequest);
+  // Free-only mode: try the configured LLM first. On provider exhaustion/outage, use only
+  // already-saved research summaries; the deterministic fallback fails closed without evidence.
+  let result;
+  try {
+    result = await generateScript(scriptRequest);
+  } catch (error) {
+    if (!(error instanceof PipelineError) || error.code !== "PROVIDER") throw error;
+    result = generateOfflineSourceScript(scriptRequest);
+  }
 
   return prisma.$transaction(async (tx) => {
     // Re-check under the transaction: a render may have been dispatched while Gemini was writing.
