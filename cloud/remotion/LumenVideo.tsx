@@ -181,41 +181,61 @@ function Captions({ scene, format, offsetFrames }: { scene: VideoScene; format: 
 }
 
 /** Deterministic, topic-locked motion graphic used when every free image/stock provider is unavailable. */
-function PromptVisual({ narration, index, format }: { narration: string; index: number; format: VideoFormat }) {
+function KuroSilhouette({ frame, speaking, word }: { frame: number; speaking: boolean; word: string }) {
+  const bob = Math.sin(frame / 13) * 5;
+  const sway = Math.sin(frame / 27) * 2.5;
+  const vowel = /[ou]/i.test(word) ? "round" : /[iey]/i.test(word) ? "wide" : "open";
+  const mouthHeight = speaking ? (vowel === "round" ? 9 : vowel === "wide" ? 4 : 7 + Math.abs(Math.sin(frame / 2.8)) * 5) : 2;
+  return (
+    <svg viewBox="0 0 420 720" width="100%" height="100%" role="img" aria-label="KURO minimalist human silhouette">
+      <g transform={`translate(0 ${bob}) rotate(${sway} 210 360)`}>
+        <ellipse cx="212" cy="690" rx="150" ry="18" fill="rgba(20,19,17,.13)" />
+        <path d="M170 230 C135 250 112 300 106 380 L86 570 C84 602 112 618 132 590 L178 420 L188 340 L196 500 L176 670 L238 670 L235 475 L252 340 L280 565 C286 598 318 600 322 568 L300 365 C292 295 270 250 238 230Z" fill="#171614"/>
+        <path d="M168 246 C122 270 95 315 76 405 L45 520 C38 548 66 560 82 534 L144 425 L180 325" fill="none" stroke="#171614" strokeWidth="38" strokeLinecap="round"/>
+        <path d="M245 246 C290 270 320 315 340 405 L365 520 C372 548 344 560 328 534 L270 425 L238 325" fill="none" stroke="#171614" strokeWidth="38" strokeLinecap="round"/>
+        <path d="M160 112 C156 47 258 32 278 108 C292 162 267 221 221 230 C174 224 145 171 160 112Z" fill="#171614"/>
+        <path d="M158 112 C146 64 176 27 224 26 C270 27 292 65 278 120 C258 92 233 76 204 76 C190 94 176 105 158 112Z" fill="#171614"/>
+        {speaking ? <ellipse cx="220" cy="178" rx="13" ry={mouthHeight} fill="#e9dfca" /> : <path d="M207 178 Q220 181 233 178" stroke="#e9dfca" strokeWidth="3" fill="none" strokeLinecap="round"/>}
+        <path d="M178 670 L176 702 L250 702 L238 670Z" fill="#171614"/>
+      </g>
+    </svg>
+  );
+}
+
+/** KURO's original editorial 2D fallback: warm paper, charcoal silhouette, symbolic moon and restrained motion. */
+function PromptVisual({ narration, index, format, scene }: { narration: string; index: number; format: VideoFormat; scene: VideoScene }) {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const progress = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 1], { extrapolateRight: "clamp" });
-  const clean = narration.replace(/\s+/g, " ").trim();
-  const headline = (clean || "The story continues").split(/(?<=[.!?])\s+/)[0].slice(0, format === "SHORT" ? 92 : 150);
+  const clean = narration.replace(/\\s+/g, " ").trim();
+  const headline = (clean || "The story continues").split(/(?<=[.!?])\\s+/)[0].slice(0, format === "SHORT" ? 88 : 130);
   const words = headline.split(" ").filter(Boolean);
-  const emphasisIndex = Math.max(0, words.length - Math.min(3, words.length));
-  const size = format === "SHORT" ? 82 : 68;
-  const drift = (index % 2 === 0 ? 1 : -1) * (1 - progress) * 5;
-  const glow = 0.18 + Math.sin(frame / 22 + index) * 0.05;
-
+  const speaking = /\\b(speaking|talking|says|dialogue|addresses)\\b/i.test(scene.visualPrompt ?? "");
+  const currentMs = (frame / FPS) * 1000;
+  const activeWord = scene.words.find((w) => currentMs >= w.startMs && currentMs < w.endMs)?.word ?? "";
+  const size = format === "SHORT" ? 70 : 62;
+  const drift = (index % 2 === 0 ? 1 : -1) * progress * 2.8;
+  const titleColor = index % 3 === 0 ? "#a87935" : "#6e5031";
   return (
-    <AbsoluteFill style={{ overflow: "hidden", justifyContent: "center", padding: format === "SHORT" ? 88 : 150, background: "radial-gradient(ellipse at 70% 22%, #173c66 0%, #0a1729 44%, #050b14 100%)" }}>
-      <AbsoluteFill style={{ opacity: 0.22, backgroundImage: "linear-gradient(rgba(120,180,255,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(120,180,255,.16) 1px, transparent 1px)", backgroundSize: "72px 72px", transform: `translateY(${drift}%)` }} />
-      <div style={{ position: "absolute", width: "74%", aspectRatio: "1", right: "-18%", top: "-20%", border: "2px solid rgba(93,169,255,.35)", borderRadius: "50%", boxShadow: `0 0 110px rgba(43,135,255,${glow})`, transform: `rotate(${frame * 0.16}deg) scale(${0.94 + progress * 0.08})` }} />
-      <div style={{ position: "absolute", width: "48%", aspectRatio: "1", right: "-5%", top: "-3%", border: "1px solid rgba(240,180,77,.36)", borderRadius: "50%", transform: `rotate(${-frame * 0.24}deg)` }} />
-      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 250 : 170, color: "#9fc9f7", fontFamily: "Arial, sans-serif", fontSize: format === "SHORT" ? 22 : 20, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase" }}>
-        TRENDKURO · STORY VISUAL
+    <AbsoluteFill style={{ overflow: "hidden", background: "#e9dfca", color: "#171614" }}>
+      <AbsoluteFill style={{ background: "radial-gradient(circle at 72% 30%, rgba(255,255,255,.82), transparent 34%)" }} />
+      <div style={{ position: "absolute", width: "62%", aspectRatio: "1", right: "-18%", top: "-15%", borderRadius: "50%", background: "#c5a36d", opacity: 0.62, transform: `translateY(${drift * 10}px) scale(${0.94 + progress * 0.08})` }} />
+      <div style={{ position: "absolute", inset: "8% 7%", border: "1px solid rgba(23,22,20,.18)", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 245 : 170, right: "34%", color: titleColor, fontFamily: "Arial, sans-serif", fontSize: format === "SHORT" ? 20 : 18, fontWeight: 700, letterSpacing: ".22em", textTransform: "uppercase" }}>
+        {index % 2 === 0 ? "STOICISM · KURO" : "IDEAS THAT REMAIN"}
       </div>
-      <div style={{ position: "absolute", right: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 250 : 164, color: "rgba(255,255,255,.52)", fontFamily: "Arial, sans-serif", fontSize: 20, letterSpacing: "0.16em" }}>
-        {String(index + 1).padStart(2, "0")} / MOTION
+      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, right: "36%", top: "34%", transform: `translateY(${(1 - progress) * 22}px)`, opacity: Math.min(1, frame / 10 + .15), fontFamily: "Georgia, serif", fontSize: size, lineHeight: 1.08, fontWeight: 700, letterSpacing: "-.035em", overflowWrap: "anywhere" }}>
+        {words.slice(0, format === "SHORT" ? 12 : 18).map((word, i) => <span key={i} style={{ display: "inline-block", marginRight: ".18em", color: i >= Math.max(0, words.length - 3) ? titleColor : "#171614" }}>{word}</span>)}
       </div>
-      <div style={{ position: "relative", maxWidth: "100%", transform: `translateY(${(1 - progress) * 28}px)`, opacity: Math.min(1, frame / 10 + 0.15) }}>
-        <div style={{ width: 92, height: 6, background: "#f0b44d", marginBottom: 34, boxShadow: "0 0 24px rgba(240,180,77,.35)" }} />
-        <div style={{ fontFamily: "Arial, sans-serif", fontSize: size, lineHeight: 1.12, fontWeight: 900, letterSpacing: "-0.045em", color: "white", textTransform: "uppercase", textShadow: "0 8px 34px rgba(0,0,0,.4)", overflowWrap: "anywhere" }}>
-          {words.map((word, i) => <span key={i} style={{ color: i >= emphasisIndex ? "#f0b44d" : "white", display: "inline-block", marginRight: "0.22em" }}>{word}</span>)}
-        </div>
+      <div style={{ position: "absolute", right: format === "SHORT" ? "4%" : "7%", bottom: "4%", width: format === "SHORT" ? "48%" : "40%", height: "78%", transform: `translateX(${drift * 8}px)` }}>
+        <KuroSilhouette frame={frame} speaking={speaking && Boolean(activeWord)} word={activeWord} />
       </div>
       <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, right: format === "SHORT" ? 88 : 150, bottom: format === "SHORT" ? 150 : 100 }}>
-        <div style={{ height: 2, background: "rgba(255,255,255,.18)", overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${Math.max(3, progress * 100)}%`, background: "#f0b44d" }} />
+        <div style={{ height: 2, background: "rgba(23,22,20,.2)", overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${Math.max(3, progress * 100)}%`, background: "#a87935" }} />
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18, color: "rgba(220,235,255,.62)", fontFamily: "Arial, sans-serif", fontSize: 17, letterSpacing: "0.12em" }}>
-          <span>ILLUSTRATIVE MOTION GRAPHIC</span><span>KURO / FREE ENGINE</span>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 16, color: "rgba(23,22,20,.58)", fontFamily: "Arial, sans-serif", fontSize: 16, letterSpacing: ".12em" }}>
+          <span>VISUAL STORYTELLING</span><span>KURO</span>
         </div>
       </div>
     </AbsoluteFill>
@@ -260,7 +280,7 @@ function SceneView({
       ) : scene.imageSrc ? (
         <KenBurns src={scene.imageSrc} index={index} />
       ) : (
-        <PromptVisual narration={scene.narrationText ?? scene.visualPrompt ?? ""} index={index} format={format} />
+        <PromptVisual narration={scene.narrationText ?? scene.visualPrompt ?? ""} index={index} format={format} scene={scene} />
       )}
       <AbsoluteFill
         style={{
@@ -274,7 +294,7 @@ function SceneView({
           <Audio src={resolveSrc(scene.audioSrc)} />
         </Sequence>
       ) : null}
-      {captions && scene.words.length > 0 && (scene.videoSrc || scene.imageSrc || scene.visualEngine === "threejs") ? (
+      {captions && scene.words.length > 0 ? (
         <Captions scene={scene} format={format} offsetFrames={transitionInFrames} />
       ) : null}
     </AbsoluteFill>
