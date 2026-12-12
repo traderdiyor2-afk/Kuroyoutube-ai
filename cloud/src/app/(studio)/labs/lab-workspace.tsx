@@ -11,6 +11,7 @@ import type { CreatorTool, ToolField } from "@/creator/catalog";
 import { cn } from "@/lib/utils";
 import type { ToolRun } from "@/services/creatorStudio";
 import { applyToProjectAction, prefillFromProjectAction, runToolAction } from "./actions";
+import { generateScriptLabScenesAction } from "./script-bridge-actions";
 import { Markdown } from "./markdown";
 import { ToolData } from "./tool-data";
 
@@ -71,6 +72,16 @@ export function LabWorkspace({ tools, initialTool, channels, projects }: { tools
   const run = () =>
     startRun(async () => {
       setResult(null);
+      if (tool.id === "yt-script" && projectId) {
+        const res = await generateScriptLabScenesAction(projectId);
+        if (!res.ok) return void toast.error(res.error);
+        setResult({
+          markdown: `Created a structured script and synced **${res.data.scenes} scenes** to the selected video project. The project is now ${res.data.status}. Open the project to review each scene before rendering.`,
+          data: { sceneCount: res.data.scenes, projectStatus: res.data.status },
+        });
+        router.refresh();
+        return;
+      }
       const input = Object.fromEntries(tool.fields.map((f) => [f.name, values[f.name] ?? ""]));
       const res = await runToolAction(tool.id, channelId, input);
       if (!res.ok) return void toast.error(res.error);
