@@ -10,6 +10,7 @@ import { FPS, totalFrames } from "../remotion/timeline";
 import type { RenderEvent, RenderJob, RenderJobScene } from "../src/services/renderContract";
 import { readWorkerConfig, runRender } from "../src/worker/runRender";
 
+async function main(){
 const SECRET="kuro-anime-preview-secret-at-least-32-characters";
 const PROJECT_ID="kuroanime20s00000000000000001";
 const work=await mkdtemp(path.join(os.tmpdir(),"kuro-anime-"));
@@ -70,3 +71,7 @@ try{
  if(process.env.SMOKE_KEEP_OUTPUT)await writeFile(process.env.SMOKE_KEEP_OUTPUT,await readFile(upload));
  console.log(`KURO ANIME READY ${meta.durationInSeconds}s ${(result.sizeBytes/1e6).toFixed(1)}MB`);
 }finally{server.close();await rm(work,{recursive:true,force:true});}
+
+}
+
+main().catch((error)=>{console.error(error);process.exitCode=1;});
