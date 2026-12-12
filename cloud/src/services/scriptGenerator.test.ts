@@ -110,6 +110,8 @@ describe("generateScript", () => {
     expect(request.config?.systemInstruction).toContain("VISUAL STORYTELLING IS A HARD REQUIREMENT");
     expect(request.config?.systemInstruction).toContain("Never use generic filler visuals");
     expect(request.config?.systemInstruction).toContain("Do not invent dates, numbers, quotes");
+    expect(request.config?.systemInstruction).toContain("EDITORIAL CRITIC PASS");
+    expect(request.config?.systemInstruction).toContain("ANTI-REPETITION AND PAYOFF CHECK");
     expect(request.contents).toContain("YouTube Short");
   });
 
