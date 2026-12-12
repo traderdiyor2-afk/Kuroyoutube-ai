@@ -19,7 +19,10 @@
       "lockIdentityAcrossShots": true,
       "assetRequirement": "Approved reusable character .blend with rig and actions; do not substitute a different character."
     },
-    "delivery": {"privatePreviewOnly": true, "publishToYoutube": false}
+    "delivery": {
+      "privatePreviewOnly": true,
+      "publishToYoutube": false
+    }
   },
   "editorial": {
     "lesson": "Attention is a finite part of your life; choose what receives it.",
@@ -33,16 +36,124 @@
     "captions": "word-for-word, timed to narration"
   },
   "scenes": [
-    {"id":"shot-01","startSeconds":0,"durationSeconds":5,"preferredEngine":"blender","needsCharacterRig":true,"description":"A lone ronin stands on a rainy mountain path at dusk; distant lantern-like points flicker like notifications in the mist.","visualPrompt":"Vertical cinematic anime scene, locked ronin character from approved asset: bare head, no headwear, long black ponytail with visible white and silver-grey strands, rainy Japanese mountain path at dusk, distant tiny cold lights appearing and vanishing in mist, restrained mood, no readable logos or phone UI.","camera":"Slow push from wide rear silhouette to medium rear shot.","motion":"Rain, wind moving haori and hair, distant lights pulse softly.","sound":["rain","mountain wind","single low bell"]},
-    {"id":"shot-02","startSeconds":5,"durationSeconds":5,"preferredEngine":"blender","needsCharacterRig":true,"description":"The ronin hears many faint calls; reflections of glowing lights ripple in puddles around his feet.","visualPrompt":"Low-angle anime close-up of ronin sandals beside rain puddle, multiple abstract light reflections ripple like modern notifications, no text or brand marks.","camera":"Slow lateral tracking close-up.","motion":"Raindrops disturb reflections; foot hesitates.","sound":["soft notification-like chimes transformed into distant bells","rain"]},
-    {"id":"shot-03","startSeconds":10,"durationSeconds":6,"preferredEngine":"blender","needsCharacterRig":true,"description":"A shadow version of the ronin appears in the puddle, reaching toward the lights while the real ronin remains still.","visualPrompt":"Cinematic anime close-up of puddle reflection: same ronin face and outfit but darker shadow reflection reaching toward flickering lights, symbolic not supernatural horror.","camera":"Tilt from puddle reflection to ronin's still face.","motion":"Reflection moves a beat later than the real character; rain continues.","sound":["low heartbeat","water drops"]},
-    {"id":"shot-04","startSeconds":16,"durationSeconds":6,"preferredEngine":"blender","needsCharacterRig":true,"description":"The ronin closes his eyes, turns away from the lights and walks toward a quiet temple path.","visualPrompt":"Same locked ronin closes eyes, turns away from the glowing reflections and walks toward a dim temple path; warm lantern light begins to emerge.","camera":"Slow follow shot from behind, steady.","motion":"One deliberate turn, measured steps, cloth and rain respond naturally.","sound":["music begins with soft piano and shakuhachi-like original tone","footsteps"]},
-    {"id":"shot-05","startSeconds":22,"durationSeconds":7,"preferredEngine":"blender","needsCharacterRig":true,"description":"At the temple, the ronin places his phone-like glowing stone facedown and begins one deliberate sword practice movement; no modern device branding.","visualPrompt":"Quiet Japanese temple courtyard in rain, same ronin places a small unmarked glowing rectangle facedown on wooden step, then performs one controlled deliberate practice draw without unsheathing fully, contemplative anime cinematography.","camera":"Medium side shot, slow push-in.","motion":"One intentional action, droplets fall from roof, lantern flame flickers.","sound":["soft wooden tap","rain on roof","measured breath"]},
-    {"id":"shot-06","startSeconds":29,"durationSeconds":7,"preferredEngine":"blender","needsCharacterRig":true,"description":"The ronin sits facing the dawn beyond the temple; the shadow has disappeared. Final words appear clearly.","visualPrompt":"Rear wide vertical anime composition of same ronin sitting quietly at temple veranda, rain easing, pale gold dawn beyond mountain valley, shadow absent, peaceful negative space for typography.","camera":"Very slow crane back, hold final composition.","motion":"Mist drifts, rain tapers, subtle cloth movement.","sound":["original ambient piano and wind","soft bell at end"],
-      "auxiliaryLayers":[{"role":"exact_captions_and_end_card","engine":"manim","reason":"Deterministic crisp text and caption timing."}],
-      "finalText":{"startSeconds":31,"endSeconds":36,"headline":"GUARD YOUR ATTENTION.","subline":"Your life is moving while you scroll.","safeArea":true}
+    {
+      "id": "shot-01",
+      "startSeconds": 0,
+      "durationSeconds": 5,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "A lone ronin stands on a rainy mountain path at dusk; distant lantern-like points flicker like notifications in the mist.",
+      "visualPrompt": "Vertical cinematic anime scene, locked ronin character from approved asset: bare head, no headwear, long black ponytail with visible white and silver-grey strands, rainy Japanese mountain path at dusk, distant tiny cold lights appearing and vanishing in mist, restrained mood, no readable logos or phone UI.",
+      "camera": "Slow push from wide rear silhouette to medium rear shot.",
+      "motion": "Rain, wind moving haori and hair, distant lights pulse softly.",
+      "sound": [
+        "rain",
+        "mountain wind",
+        "single low bell"
+      ]
+    },
+    {
+      "id": "shot-02",
+      "startSeconds": 5,
+      "durationSeconds": 5,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "The ronin hears many faint calls; reflections of glowing lights ripple in puddles around his feet.",
+      "visualPrompt": "Canonical KURO ronin, bare head with absolutely no headwear; long deep-black hair tied back in one visible ponytail with natural white and silver-grey strands mixed through the black hair. Preserve identical hairline, ponytail placement, face and proportions. Low-angle anime close-up of ronin sandals beside rain puddle, multiple abstract light reflections ripple like modern notifications, no text or brand marks.",
+      "camera": "Slow lateral tracking close-up.",
+      "motion": "Raindrops disturb reflections; foot hesitates.",
+      "sound": [
+        "soft notification-like chimes transformed into distant bells",
+        "rain"
+      ]
+    },
+    {
+      "id": "shot-03",
+      "startSeconds": 10,
+      "durationSeconds": 6,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "A shadow version of the ronin appears in the puddle, reaching toward the lights while the real ronin remains still.",
+      "visualPrompt": "Canonical KURO ronin, bare head with absolutely no headwear; long deep-black hair tied back in one visible ponytail with natural white and silver-grey strands mixed through the black hair. Preserve identical hairline, ponytail placement, face and proportions. Cinematic anime close-up of puddle reflection: same ronin face and outfit but darker shadow reflection reaching toward flickering lights, symbolic not supernatural horror.",
+      "camera": "Tilt from puddle reflection to ronin's still face.",
+      "motion": "Reflection moves a beat later than the real character; rain continues.",
+      "sound": [
+        "low heartbeat",
+        "water drops"
+      ]
+    },
+    {
+      "id": "shot-04",
+      "startSeconds": 16,
+      "durationSeconds": 6,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "The ronin closes his eyes, turns away from the lights and walks toward a quiet temple path.",
+      "visualPrompt": "Canonical KURO ronin, bare head with absolutely no headwear; long deep-black hair tied back in one visible ponytail with natural white and silver-grey strands mixed through the black hair. Preserve identical hairline, ponytail placement, face and proportions. Same locked ronin closes eyes, turns away from the glowing reflections and walks toward a dim temple path; warm lantern light begins to emerge.",
+      "camera": "Slow follow shot from behind, steady.",
+      "motion": "One deliberate turn, measured steps, cloth and rain respond naturally.",
+      "sound": [
+        "music begins with soft piano and shakuhachi-like original tone",
+        "footsteps"
+      ]
+    },
+    {
+      "id": "shot-05",
+      "startSeconds": 22,
+      "durationSeconds": 7,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "At the temple, the ronin places his phone-like glowing stone facedown and begins one deliberate sword practice movement; no modern device branding.",
+      "visualPrompt": "Canonical KURO ronin, bare head with absolutely no headwear; long deep-black hair tied back in one visible ponytail with natural white and silver-grey strands mixed through the black hair. Preserve identical hairline, ponytail placement, face and proportions. Quiet Japanese temple courtyard in rain, same ronin places a small unmarked glowing rectangle facedown on wooden step, then performs one controlled deliberate practice draw without unsheathing fully, contemplative anime cinematography.",
+      "camera": "Medium side shot, slow push-in.",
+      "motion": "One intentional action, droplets fall from roof, lantern flame flickers.",
+      "sound": [
+        "soft wooden tap",
+        "rain on roof",
+        "measured breath"
+      ]
+    },
+    {
+      "id": "shot-06",
+      "startSeconds": 29,
+      "durationSeconds": 7,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "The ronin sits facing the dawn beyond the temple; the shadow has disappeared. Final words appear clearly.",
+      "visualPrompt": "Canonical KURO ronin, bare head with absolutely no headwear; long deep-black hair tied back in one visible ponytail with natural white and silver-grey strands mixed through the black hair. Preserve identical hairline, ponytail placement, face and proportions. Rear wide vertical anime composition of same ronin sitting quietly at temple veranda, rain easing, pale gold dawn beyond mountain valley, shadow absent, peaceful negative space for typography.",
+      "camera": "Very slow crane back, hold final composition.",
+      "motion": "Mist drifts, rain tapers, subtle cloth movement.",
+      "sound": [
+        "original ambient piano and wind",
+        "soft bell at end"
+      ],
+      "auxiliaryLayers": [
+        {
+          "role": "exact_captions_and_end_card",
+          "engine": "manim",
+          "reason": "Deterministic crisp text and caption timing."
+        }
+      ],
+      "finalText": {
+        "startSeconds": 31,
+        "endSeconds": 36,
+        "headline": "GUARD YOUR ATTENTION.",
+        "subline": "Your life is moving while you scroll.",
+        "safeArea": true
+      }
     }
   ],
-  "globalAudio":{"dialogueLanguage":"English","music":"original or properly licensed minimal ambient piano and Japanese-inspired flute; no unlicensed commercial track","mix":"narration forward, music ducked under speech, no clipping"},
-  "qualityChecks":["same ronin face, long black ponytail with white and silver-grey strands, no headwear, outfit and proportions across shots","no real brand logos or fabricated news claims","all narration captions word-for-word","one clear practical lesson","vertical 9:16, 1080x1920, 24 FPS, exactly 36 seconds","private preview only; no YouTube publish"]
+  "globalAudio": {
+    "dialogueLanguage": "English",
+    "music": "original or properly licensed minimal ambient piano and Japanese-inspired flute; no unlicensed commercial track",
+    "mix": "narration forward, music ducked under speech, no clipping"
+  },
+  "qualityChecks": [
+    "same ronin face, long black ponytail with white and silver-grey strands, no headwear, outfit and proportions across shots",
+    "no real brand logos or fabricated news claims",
+    "all narration captions word-for-word",
+    "one clear practical lesson",
+    "vertical 9:16, 1080x1920, 24 FPS, exactly 36 seconds",
+    "private preview only; no YouTube publish"
+  ]
 }
