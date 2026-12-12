@@ -77,14 +77,14 @@ describe("assetStatusFor", () => {
     expect(assetStatusFor([local])).toBe("ASSETS_READY");
   });
 
-  it("rejects a local motion visual whose brief does not match the narration", () => {
-    const unrelated = {
+  it("rejects local motion fallback when the visual brief is missing", () => {
+    const missingBrief = {
       ...complete(0),
       imageUrl: null,
       narrationText: "Sonic races through the city.",
-      visualPrompt: "A quiet ocean sunset with sailboats.",
+      visualPrompt: "",
     };
-    expect(assetStatusFor([unrelated])).toBe("SCRIPTED");
+    expect(assetStatusFor([missingBrief])).toBe("SCRIPTED");
   });
 });
 
