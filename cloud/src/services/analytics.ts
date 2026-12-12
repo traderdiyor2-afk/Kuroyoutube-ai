@@ -4,7 +4,7 @@ import { ProjectStatus } from "@/generated/prisma/enums";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { generateGeminiJson, parseJsonText, sanitizeSchema, type GeminiClient } from "./gemini";
-import { getChannelAccessToken } from "./youtube";
+import { ANALYTICS_SCOPE, getChannelAccessToken } from "./youtube";
 
 /**
  * The learning loop: once a day the autopilot reads each published video's YouTube statistics
@@ -23,6 +23,14 @@ interface VideoStats {
   viewCount: number;
   likeCount: number | null;
   commentCount: number | null;
+  youtubeVideoId?: string | null;
+  averageViewDurationSeconds?: number | null;
+  averageViewPercentage?: number | null;
+}
+
+export interface VideoRetention {
+  averageViewDurationSeconds: number | null;
+  averageViewPercentage: number | null;
 }
 
 const toInt = (value: unknown): number | null => {
@@ -51,6 +59,61 @@ export async function fetchVideoStats(videoIds: string[], accessToken: string): 
     }
   }
   return stats;
+}
+
+/**
+ * Read audience-retention metrics from YouTube Analytics. This is optional: older channel grants
+ * may not include yt-analytics.readonly, and a retention-report outage must never block publishing.
+ */
+export async function fetchVideoRetention(
+  videoIds: string[],
+  accessToken: string,
+  now: Date = new Date(),
+): Promise<Map<string, VideoRetention>> {
+  const retention = new Map<string, VideoRetention>();
+  const endDate = now.toISOString().slice(0, 10);
+  const startDate = new Date(now.getTime() - STATS_WINDOW_MS).toISOString().slice(0, 10);
+  for (let i = 0; i < videoIds.length; i += 50) {
+    const ids = videoIds.slice(i, i + 50);
+    const url = new URL("https://youtubeanalytics.googleapis.com/v2/reports");
+    url.search = new URLSearchParams({
+      ids: "channel==MINE",
+      startDate,
+      endDate,
+      metrics: "averageViewDuration,averageViewPercentage",
+      dimensions: "video",
+      filters: "video==" + ids.join(","),
+    }).toString();
+    const response = await fetch(url, {
+      headers: { Authorization: "Bearer " + accessToken },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok) {
+      throw new PipelineError(
+        "PROVIDER",
+        "YouTube audience-retention request failed (" + response.status + "): " + (await response.text().catch(() => "")).slice(0, 200),
+      );
+    }
+    const body = (await response.json()) as {
+      columnHeaders?: Array<{ name?: string }>;
+      rows?: Array<Array<string | number>>;
+    };
+    const headers = body.columnHeaders ?? [];
+    const videoIndex = headers.findIndex((header) => header.name === "video");
+    const durationIndex = headers.findIndex((header) => header.name === "averageViewDuration");
+    const percentageIndex = headers.findIndex((header) => header.name === "averageViewPercentage");
+    for (const row of body.rows ?? []) {
+      const id = videoIndex >= 0 ? String(row[videoIndex] ?? "") : "";
+      if (!id) continue;
+      const duration = durationIndex >= 0 ? Number(row[durationIndex]) : Number.NaN;
+      const percentage = percentageIndex >= 0 ? Number(row[percentageIndex]) : Number.NaN;
+      retention.set(id, {
+        averageViewDurationSeconds: Number.isFinite(duration) ? duration : null,
+        averageViewPercentage: Number.isFinite(percentage) ? percentage : null,
+      });
+    }
+  }
+  return retention;
 }
 
 /** Refresh stats for a channel's videos published in the last 90 days. Returns how many were updated. */
@@ -84,11 +147,14 @@ export interface PerformanceRow {
   viewCount: number;
   likeCount: number | null;
   commentCount: number | null;
+  youtubeVideoId?: string | null;
+  averageViewDurationSeconds?: number | null;
+  averageViewPercentage?: number | null;
 }
 
 /** Rank by views per day since publishing, so older videos don't win just by age. */
 export function rankPerformance(
-  videos: Array<{ title: string | null; topic: string; format: string; publishedAt: Date | null; viewCount: number | null; likeCount: number | null; commentCount: number | null }>,
+  videos: Array<{ title: string | null; topic: string; format: string; publishedAt: Date | null; viewCount: number | null; likeCount: number | null; commentCount: number | null; youtubeVideoId?: string | null; averageViewDurationSeconds?: number | null; averageViewPercentage?: number | null }>,
   now: Date,
 ): PerformanceRow[] {
   return videos
@@ -102,6 +168,9 @@ export function rankPerformance(
         viewCount: v.viewCount!,
         likeCount: v.likeCount,
         commentCount: v.commentCount,
+        ...(v.youtubeVideoId ? { youtubeVideoId: v.youtubeVideoId } : {}),
+        ...(v.averageViewDurationSeconds !== undefined ? { averageViewDurationSeconds: v.averageViewDurationSeconds } : {}),
+        ...(v.averageViewPercentage !== undefined ? { averageViewPercentage: v.averageViewPercentage } : {}),
       };
     })
     .sort((a, b) => b.viewsPerDay - a.viewsPerDay);
@@ -117,7 +186,11 @@ const NotesSchema = z.object({
 const NOTES_JSON_SCHEMA = sanitizeSchema(z.toJSONSchema(NotesSchema));
 
 const row = (r: PerformanceRow) =>
-  `- "${r.title}" (${r.format === "SHORT" ? "Short" : "long-form"}): ${r.viewsPerDay} views/day, ${r.viewCount} views, ${r.likeCount ?? "?"} likes, ${r.commentCount ?? "?"} comments`;
+  "- \"" + r.title + "\" (" + (r.format === "SHORT" ? "Short" : "long-form") + "): " +
+  r.viewsPerDay + " views/day, " + r.viewCount + " views, " + (r.likeCount ?? "?") + " likes, " +
+  (r.commentCount ?? "?") + " comments" +
+  (r.averageViewPercentage !== undefined && r.averageViewPercentage !== null ? ", " + r.averageViewPercentage.toFixed(1) + "% average viewed" : "") +
+  (r.averageViewDurationSeconds !== undefined && r.averageViewDurationSeconds !== null ? ", " + Math.round(r.averageViewDurationSeconds) + "s average view duration" : "");
 
 export function buildLearningPrompt(channel: Pick<Channel, "niche" | "targetAudience">, ranked: PerformanceRow[]) {
   const top = ranked.slice(0, 5);
@@ -125,7 +198,7 @@ export function buildLearningPrompt(channel: Pick<Channel, "niche" | "targetAudi
   return {
     system: [
       `You are a YouTube growth analyst for a faceless channel in the "${channel.niche}" niche.`,
-      "From the performance data, find what the stronger videos share that the weaker ones lack: subject, angle, title wording, specificity, emotional pull.",
+      "From the performance data, find what the stronger videos share that the weaker ones lack: subject, angle, title wording, specificity, emotional pull, and (when present) audience retention. Treat retention as supporting evidence, not proof of causation.",
       "Write lessons the channel's writer can apply to the next video. Be concrete; no generic advice like 'use good thumbnails'.",
       "Small numbers are noisy: state a pattern only when several videos support it.",
     ].join("\n"),
@@ -144,7 +217,7 @@ export function buildLearningPrompt(channel: Pick<Channel, "niche" | "targetAudi
  * enough data yet (fewer than 3 videos at least two days old).
  */
 export async function learnFromPerformance(
-  channel: Pick<Channel, "id" | "niche" | "targetAudience">,
+  channel: Pick<Channel, "id" | "name" | "niche" | "targetAudience" | "oauthRefreshTokenEnc" | "oauthScopes">,
   now: Date = new Date(),
   options: { client?: GeminiClient } = {},
 ): Promise<string | null> {
@@ -152,10 +225,28 @@ export async function learnFromPerformance(
     where: { channelId: channel.id, status: ProjectStatus.PUBLISHED, viewCount: { not: null } },
     orderBy: { publishedAt: "desc" },
     take: 60,
-    select: { title: true, topic: true, format: true, publishedAt: true, viewCount: true, likeCount: true, commentCount: true },
+    select: { title: true, topic: true, format: true, publishedAt: true, viewCount: true, likeCount: true, commentCount: true, youtubeVideoId: true },
   });
-  const ranked = rankPerformance(videos, now);
+  let ranked = rankPerformance(videos, now);
   if (ranked.length < MIN_VIDEOS_TO_LEARN) return null;
+
+  // Retention is an optional learning signal. Never fail the daily learning loop for older OAuth
+  // grants or a temporary Analytics API problem; views/likes/comments remain the safe baseline.
+  if (channel.oauthScopes.includes(ANALYTICS_SCOPE)) {
+    try {
+      const ids = ranked.map((video) => video.youtubeVideoId).filter((id): id is string => Boolean(id));
+      if (ids.length) {
+        const accessToken = await getChannelAccessToken(channel);
+        const retention = await fetchVideoRetention(ids, accessToken, now);
+        ranked = ranked.map((video) => ({
+          ...video,
+          ...(video.youtubeVideoId && retention.has(video.youtubeVideoId) ? retention.get(video.youtubeVideoId)! : {}),
+        }));
+      }
+    } catch {
+      // Analytics API can be unavailable or return no report for low-volume videos.
+    }
+  }
 
   const { system, prompt } = buildLearningPrompt(channel, ranked);
   const { value } = await generateGeminiJson({
