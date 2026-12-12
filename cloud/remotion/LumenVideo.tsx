@@ -182,7 +182,7 @@ function Captions({ scene, format, offsetFrames }: { scene: VideoScene; format: 
 
 /** Deterministic, topic-locked motion graphic used when every free image/stock provider is unavailable. */
 /** KURO's original editorial 2D fallback: warm paper, charcoal silhouette, symbolic moon and restrained motion. */
-function PromptVisual({ narration, index, format, scene }: { narration: string; index: number; format: VideoFormat; scene: VideoScene }) {
+function PromptVisual({ narration, index, format, scene, offsetFrames }: { narration: string; index: number; format: VideoFormat; scene: VideoScene; offsetFrames: number }) {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const progress = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 1], { extrapolateRight: "clamp" });
@@ -190,7 +190,7 @@ function PromptVisual({ narration, index, format, scene }: { narration: string; 
   const headline = (clean || "The story continues").split(/(?<=[.!?])\\s+/)[0].slice(0, format === "SHORT" ? 88 : 130);
   const words = headline.split(" ").filter(Boolean);
   const speaking = /\\b(speaking|talking|says|dialogue|addresses)\\b/i.test(scene.visualPrompt ?? "");
-  const currentMs = (frame / FPS) * 1000;
+  const currentMs = ((frame - offsetFrames) / FPS) * 1000;
   const activeWord = scene.words.find((w) => currentMs >= w.startMs && currentMs < w.endMs)?.word ?? "";
   const size = format === "SHORT" ? 70 : 62;
   const drift = (index % 2 === 0 ? 1 : -1) * progress * 2.8;
@@ -207,7 +207,7 @@ function PromptVisual({ narration, index, format, scene }: { narration: string; 
         {words.slice(0, format === "SHORT" ? 12 : 18).map((word, i) => <span key={i} style={{ display: "inline-block", marginRight: ".18em", color: i >= Math.max(0, words.length - 3) ? titleColor : "#171614" }}>{word}</span>)}
       </div>
       <div style={{ position: "absolute", right: format === "SHORT" ? "4%" : "7%", bottom: "4%", width: format === "SHORT" ? "48%" : "40%", height: "78%", transform: `translateX(${drift * 8}px)` }}>
-        <KuroSilhouette frame={frame} speaking={speaking && Boolean(activeWord)} word={activeWord} />
+        <KuroSilhouette frame={frame} speaking={speaking && Boolean(activeWord)} word={activeWord} variant={index % 3 === 0 ? "wanderer" : index % 3 === 1 ? "sage" : "thinker"} />
       </div>
       <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, right: format === "SHORT" ? 88 : 150, bottom: format === "SHORT" ? 150 : 100 }}>
         <div style={{ height: 2, background: "rgba(23,22,20,.2)", overflow: "hidden" }}>
@@ -259,7 +259,7 @@ function SceneView({
       ) : scene.imageSrc ? (
         <KenBurns src={scene.imageSrc} index={index} />
       ) : (
-        <PromptVisual narration={scene.narrationText ?? scene.visualPrompt ?? ""} index={index} format={format} scene={scene} />
+        <PromptVisual narration={scene.narrationText ?? scene.visualPrompt ?? ""} index={index} format={format} scene={scene} offsetFrames={transitionInFrames} />
       )}
       <AbsoluteFill
         style={{
