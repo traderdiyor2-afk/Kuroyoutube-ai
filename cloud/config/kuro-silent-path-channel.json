@@ -1,0 +1,107 @@
+{
+  "channel": {
+    "workingName": "KURO — THE SILENT PATH",
+    "status": "NEW_EDITORIAL_DIRECTION",
+    "language": "English",
+    "identity": "Cinematic anime philosophy stories with one recurring ronin protagonist, a consistent visual universe, and practical lessons for modern life.",
+    "publishing": {
+      "shortsPerDayTarget": 2,
+      "shortDurationSeconds": {"min": 30, "max": 45},
+      "longVideosPerWeekTarget": 1,
+      "longDurationSeconds": {"min": 180, "max": 300},
+      "publishRequiresOwnerApproval": true
+    }
+  },
+  "editorialModes": [
+    {
+      "id": "timeless-wisdom",
+      "shareTargetPercent": 50,
+      "purpose": "Evergreen lessons about discipline, patience, courage, solitude, resilience, focus and self-control.",
+      "researchMode": "evergreen",
+      "currentFactsRequired": false
+    },
+    {
+      "id": "modern-life-reflection",
+      "shareTargetPercent": 30,
+      "purpose": "Use carefully verified examples from current life: social media pressure, attention economy, AI changes, work stress, consumerism, comparison culture, loneliness, news fatigue and changing habits.",
+      "researchMode": "current_context",
+      "currentFactsRequired": true
+    },
+    {
+      "id": "story-and-character-arc",
+      "shareTargetPercent": 20,
+      "purpose": "Episodes that advance the ronin's personal story, reveal his past, or explore the shadow as a metaphor for fear, anger and former self.",
+      "researchMode": "creative_fiction",
+      "currentFactsRequired": false
+    }
+  ],
+  "modernContextRules": {
+    "verifyBeforeUse": true,
+    "preferPrimaryAndReputableSources": true,
+    "recordSourceAndPublicationDate": true,
+    "distinguishFactFromOpinion": true,
+    "neverInventStatisticsOrQuotes": true,
+    "avoidPartisanPersuasion": true,
+    "avoidExploitingTragedies": true,
+    "connectCurrentExampleToOneHumanLesson": true,
+    "doNotForceNewsIntoEveryEpisode": true,
+    "ifFactsCannotBeVerified": "Convert the idea into a timeless reflection or omit the current-events reference."
+  },
+  "creativeIdentity": {
+    "protagonist": "One recurring lone ronin/samurai with locked face, hair, outfit, proportions, voice identity and animation rig.",
+    "shadowCharacter": "An occasional visual and dialogue metaphor for the protagonist's fear, anger, doubt or former self; not a separate villain in every episode.",
+    "signatureDevices": [
+      "two-voice inner dialogue",
+      "one symbolic visual motif per lesson",
+      "story-first moral rather than lecture-first narration",
+      "optional silent challenge for viewers",
+      "recurring sound signature and original or properly licensed music"
+    ],
+    "visualWorld": ["rainy mountains", "temples", "bamboo forests", "snow paths", "dusk", "sunrise", "quiet interiors"],
+    "visualContinuity": "Reuse approved character and environment assets while varying composition, action, weather, lighting and story purpose."
+  },
+  "episodeStructure": {
+    "shorts": [
+      "0-2s: visual/emotional hook",
+      "2-10s: conflict or modern-life observation",
+      "10-28s: ronin story and/or inner dialogue",
+      "28-40s: insight and practical turn",
+      "finalSeconds": "memorable closing line or optional silent challenge"
+    ],
+    "longForm": [
+      "opening question or current-life tension",
+      "short cinematic story",
+      "two-sided inner dialogue",
+      "clear philosophical interpretation",
+      "one practical action for the viewer",
+      "quiet emotional ending"
+    ]
+  },
+  "productionPipeline": {
+    "input": "topic, optional current event/source pack, intended lesson",
+    "steps": [
+      "classify as timeless, modern-life reflection, or character-arc",
+      "if current context is used, research and verify facts with dates and source notes",
+      "write original English script and distinguish factual examples from fictional ronin scenes",
+      "split into shots and lock character continuity",
+      "route each shot to available Blender, Three.js, Manim or verified GPU workers",
+      "generate narration, captions, sound design and licensed/original music",
+      "assemble with Remotion and FFmpeg",
+      "run visual, factual, audio, duration and rights checks",
+      "save private preview for owner approval"
+    ],
+    "noSilentPaidFallback": true,
+    "youtubePublishing": "disabled_without_explicit_owner_approval"
+  },
+  "qualityGates": [
+    "one clear lesson per episode",
+    "no generic motivational filler",
+    "current claims have traceable sources and dates",
+    "facts and fictional scenes are clearly separated",
+    "consistent protagonist identity",
+    "subtitles match spoken words",
+    "music and assets are original or properly licensed",
+    "no duplicate scripts or near-identical scenes in consecutive uploads",
+    "private preview passes QC before approval"
+  ]
+}
