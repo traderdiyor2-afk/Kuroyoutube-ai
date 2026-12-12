@@ -246,3 +246,6 @@ CI now syntax-checks the import/probe scripts, checks the runner's actual Blende
 
 - [Hosted AI video providers — free-tier routing](docs/hosted-video-providers-free-tier.md): Kling, Hailuo, Runway and Pika are optional shot sources; KURO checks free eligibility and never assumes free API access.
 - [Free GPU notebook workers](docs/free-gpu-notebook-workers.md): policy-compliant finite jobs on Google Colab and Kaggle; no always-on server or quota bypass.
+
+- [Google Colab free-GPU video notebook](notebooks/kuro_colab_free_gpu_video.ipynb) — finite CogVideoX-2B text-to-video job, GPU check, MP4 validation and Drive export.
+- [Kaggle free-GPU video notebook](notebooks/kuro_kaggle_free_gpu_video.ipynb) — same reproducible job with Kaggle output handoff.
