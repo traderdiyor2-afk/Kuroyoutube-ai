@@ -17,7 +17,7 @@ describe("visual engine planning", () => {
       visualPrompt: "A cinematic 3D mechanism with interlocking gears and rotating parts.",
       stockQuery: "mechanism rotating gears",
       hasMovingClip: false,
-    })).toMatchObject({ engine: "threejs", fallbackOrder: ["blender", "remotion", "stock"] });
+    })).toMatchObject({ engine: "threejs", fallbackOrder: ["remotion", "stock"] });
   });
 
 
