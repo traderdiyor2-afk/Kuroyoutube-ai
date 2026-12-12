@@ -58,3 +58,22 @@ KURO_SCENE_SPEC='{"title":"How the event unfolded","steps":["The first signal","
 - Do not use a generic procedural object as a fake representation of a real person, game, screenshot or event.
 - A worker output is only a scene asset. The existing Remotion timeline remains the final editor and existing FFmpeg path remains the recovery renderer.
 - Three.js is active inside the final Remotion/Chromium render, not as a separate Python subprocess. Spatial scenes use real WebGL draw calls; strict CI smoke mode sets `requireWebGL: true` and fails if the browser silently falls back to CSS. The render worker installs EGL/OpenGL/GBM runtime libraries and Chromium can use its software WebGL path when no GPU is exposed.
+
+
+## VRoid and Mixamo character intake
+
+- Create an original character in VRoid Studio and export a VRM file. Keep the source project and its item/model license notes with the asset.
+- Install a compatible VRM add-on in Blender (the add-on is not bundled into Blender itself), then import and save a reusable Blender character:
+  `blender -b --python cloud/visual-workers/import_character_asset.py -- character.vrm cloud/assets/characters/kuro/kuro.blend`
+- Download a Mixamo FBX animation under the applicable Adobe/Mixamo terms, then import it with the same helper:
+  `blender -b --python cloud/visual-workers/import_character_asset.py -- run.fbx /tmp/mixamo-action.blend`
+- Retarget/bake the imported action onto the target character rig in Blender before rendering. Mixamo skeletons and VRM humanoid rigs are not guaranteed to match automatically; validate bone mapping, root motion, scale and facial animation.
+- Do not commit raw commercial assets or model weights unless redistribution is explicitly allowed.
+
+## Optional local Blender MCP bridge
+
+Blender MCP is a local development control plane, not a hosted render engine. Install a trusted Blender MCP implementation separately, connect it only to a local/private MCP client, and grant access only to the project asset directory. Never expose the MCP socket to the public internet or give it unrestricted access to personal files. CI renders remain deterministic through the Blender CLI worker; the MCP bridge is for interactive scene authoring, not a required CI dependency.
+
+## Optional finishing and distributed compute
+
+SheepIt and DaVinci Resolve Free are documented optional stages, not assumed services. Use SheepIt only for compatible Blender frame jobs after checking current project/version support and service terms; keep the local Eevee/CI render as fallback. Use Resolve Free on a desktop for human quality-control and final color/audio work; the automated pipeline continues to assemble with Remotion and FFmpeg.
