@@ -102,8 +102,8 @@ export function planVisualEngine(scene: SceneBrief): VisualPlan {
     return {
       engine: "threejs",
       intent: "spatial-3d",
-      reason: "The beat needs spatial structure, rotation, mapping or a mechanism view.",
-      fallbackOrder: ["blender", "remotion", "stock"],
+      reason: "The beat needs spatial structure, rotation, mapping or a mechanism view; render directly through Three.js/WebGL in Remotion.",
+      fallbackOrder: ["remotion", "stock"],
       requiresTopicMatch: true,
     };
   }
