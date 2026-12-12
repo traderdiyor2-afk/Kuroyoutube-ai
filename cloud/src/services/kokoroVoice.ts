@@ -4,7 +4,6 @@ import { ProjectStatus } from "@/generated/prisma/enums";
 import { PipelineError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { createSignedUpload, publicObjectUrl } from "@/lib/storage";
-import { visualBriefQuality } from "./visualPlanner";
 
 const LEASE_MS = 12 * 60 * 1000;
 const MAX_ATTEMPTS = 4;
@@ -91,7 +90,7 @@ export async function completeKokoroVoice(report: z.infer<typeof KokoroReportSch
   });
   if (count) {
     const scenes = await prisma.scene.findMany({ where: { projectId: scene.projectId }, select: { voiceAudioUrl: true, imageUrl: true, videoClipUrl: true, durationSeconds: true, narrationText: true, visualPrompt: true } });
-    const ready = scenes.length > 0 && scenes.every((s) => Boolean(s.voiceAudioUrl && (s.imageUrl || s.videoClipUrl || visualBriefQuality(s.narrationText, s.visualPrompt ?? "").ok) && s.durationSeconds > 0));
+    const ready = scenes.length > 0 && scenes.every((s) => Boolean(s.voiceAudioUrl && (s.imageUrl || s.videoClipUrl || Boolean(s.narrationText?.trim() && s.visualPrompt?.trim())) && s.durationSeconds > 0));
     await prisma.videoProject.updateMany({ where: { id: scene.projectId, status: { in: [ProjectStatus.SCRIPTED, ProjectStatus.ASSETS_READY, ProjectStatus.RENDERED, ProjectStatus.FAILED] } }, data: { status: ready ? ProjectStatus.ASSETS_READY : ProjectStatus.SCRIPTED } });
   }
   return { applied: count > 0 };
