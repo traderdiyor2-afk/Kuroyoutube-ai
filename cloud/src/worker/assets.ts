@@ -203,6 +203,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       videoDurationSeconds,
       durationSeconds: scene.durationSeconds,
       ...(scene.narrationText ? { narrationText: scene.narrationText } : {}),
+      ...(localMotionFallback ? { localVisualFallback: true } : {}),
       words: scene.words,
       ...(plan?.engine ? { visualEngine: briefCheck.ok ? plan.engine : "remotion" } : {}),
       ...(scene.visualPrompt ? { visualPrompt: scene.visualPrompt } : {}),
