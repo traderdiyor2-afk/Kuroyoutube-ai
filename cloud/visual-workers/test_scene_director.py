@@ -16,3 +16,17 @@ def test_no_engine_no_paid_fallback():
  assert m.choose({"description":"photoreal city street"},{})[0]=="unavailable"
 def test_explicit_engine():
  assert m.choose({"preferredEngine":"threejs"},{"threejs":True,"blender":True})[0]=="threejs"
+
+if __name__ == "__main__":
+    tests = [
+        test_rigged_character_prefers_blender,
+        test_diagram_prefers_manim,
+        test_portal_prefers_threejs,
+        test_photoreal_prefers_free_ai,
+        test_no_engine_no_paid_fallback,
+        test_explicit_engine,
+    ]
+    for test in tests:
+        test()
+        print("PASS:", test.__name__)
+    print(f"PASS: {len(tests)} AI Director routing tests")
