@@ -47,7 +47,7 @@ jobs:
 
       - name: Validate visual worker Python syntax
         working-directory: .
-        run: python3 -m py_compile cloud/visual-workers/blender_scene.py cloud/visual-workers/manim_scene.py cloud/visual-workers/engine_router.py cloud/visual-workers/import_character_asset.py cloud/scripts/check-creative-toolchain.py cloud/visual-workers/scene_director.py cloud/visual-workers/test_scene_director.py
+        run: python3 -m py_compile cloud/visual-workers/blender_scene.py cloud/visual-workers/manim_scene.py cloud/visual-workers/engine_router.py cloud/visual-workers/import_character_asset.py cloud/scripts/check-creative-toolchain.py cloud/visual-workers/scene_director.py cloud/visual-workers/test_scene_director.py cloud/visual-workers/project_director.py cloud/visual-workers/blender_character_worker.py cloud/scripts/test-creative-toolchain.py
 
       - name: Validate Colab and Kaggle GPU notebooks
         working-directory: .
@@ -56,6 +56,10 @@ jobs:
       - name: Test KURO AI Director engine selection
         working-directory: .
         run: python3 cloud/visual-workers/test_scene_director.py
+
+      - name: Validate unified creative helper registry
+        working-directory: .
+        run: python3 cloud/scripts/test-creative-toolchain.py
 
       - name: Lint
         run: npm run lint
@@ -132,6 +136,10 @@ jobs:
       - name: Render real Blender and Manim scene fixtures
         working-directory: cloud
         run: python scripts/test-visual-workers.py
+
+      - name: Build ONE MORE STEP scene plan from live worker probes
+        working-directory: .
+        run: python3 cloud/visual-workers/project_director.py --project cloud/projects/one-more-step/production.json --output /tmp/one-more-step-scene-plan.json
 
       - name: Smoke render (9:16 Short)
         run: npm run render:smoke
