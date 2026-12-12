@@ -8,7 +8,7 @@ describe("visual engine planning", () => {
       visualPrompt: "Animated timeline with a rising percentage chart and data labels.",
       stockQuery: "percentage growth chart",
       hasMovingClip: false,
-    })).toMatchObject({ engine: "manim", fallbackOrder: ["blender", "threejs", "manim", "remotion", "stock"] });
+    })).toMatchObject({ engine: "manim", fallbackOrder: ["blender", "remotion", "stock"] });
   });
 
   it("routes spatial maps and mechanisms to Three.js", () => {
@@ -17,7 +17,7 @@ describe("visual engine planning", () => {
       visualPrompt: "A cinematic 3D mechanism with interlocking gears and rotating parts.",
       stockQuery: "mechanism rotating gears",
       hasMovingClip: false,
-    })).toMatchObject({ engine: "threejs", fallbackOrder: ["blender", "threejs", "remotion", "manim", "stock"] });
+    })).toMatchObject({ engine: "threejs", fallbackOrder: ["blender", "remotion", "stock"] });
   });
 
 
