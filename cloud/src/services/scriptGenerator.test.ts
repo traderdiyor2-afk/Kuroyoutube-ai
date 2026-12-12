@@ -178,6 +178,11 @@ describe("generateOfflineSourceScript", () => {
     expect(result.stored.researchSources).toHaveLength(3);
   });
 
+  it("respects the configured section cap for Flow-only Shorts", () => {
+    const result = generateOfflineSourceScript({ ...REQUEST, topic: "A new film trailer", researchSources: sources, maxSections: 2 });
+    expect(result.script.sections).toHaveLength(2);
+  });
+
   it("fails closed when source evidence is missing or too thin", () => {
     expect(() => generateOfflineSourceScript(REQUEST)).toThrow(/needs at least 4 source-backed statements/);
     expect(() => generateOfflineSourceScript({ ...REQUEST, researchSources: sources.slice(0, 2) })).toThrow(/3 distinct HTTPS sources/);
