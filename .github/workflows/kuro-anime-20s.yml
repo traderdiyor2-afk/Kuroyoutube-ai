@@ -1,5 +1,6 @@
 name: KURO 20s Anime Multi-Engine Preview
 
+# Re-run after Blender 5 engine compatibility fix.
 on:
   push:
     branches:
@@ -33,8 +34,7 @@ jobs:
           sudo apt-get install --no-install-recommends -y blender ffmpeg espeak-ng libcairo2-dev libpango1.0-dev pkg-config python3-dev
       - name: Install Python animation engine
         working-directory: .
-        run: |
-          python3 -m pip install --break-system-packages manim
+        run: python3 -m pip install --break-system-packages manim
       - name: Synchronize Three.js dependency lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Install Node dependencies
