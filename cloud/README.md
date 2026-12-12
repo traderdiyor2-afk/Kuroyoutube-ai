@@ -234,3 +234,12 @@ npm run dev                   # http://localhost:3000
 ## Anime production toolchain
 
 The free-first integration map for VRoid Studio, Mixamo, Blender MCP, Manim, Three.js, ComfyUI/AnimateDiff, Eevee, SheepIt and DaVinci Resolve is documented in [the creative toolchain guide](docs/creative-toolchain-free-first.md). It distinguishes active render stages from optional desktop/local services and includes licensing and acceptance checks.
+
+
+### Anime production integrations
+
+- [Free-first creative toolchain map](docs/creative-toolchain-free-first.md)
+- [Executable visual workers and VRM/FBX intake](visual-workers/README.md)
+- [Live toolchain availability probe](scripts/check-creative-toolchain.py) — reports installed engines and only probes ComfyUI when `COMFYUI_URL` is configured.
+
+CI now syntax-checks the import/probe scripts, checks the runner's actual Blender/Manim/FFmpeg/Node availability, and renders real Blender and Manim test clips. VRoid Studio, Mixamo, Blender MCP, SheepIt and DaVinci Resolve remain optional desktop/account services; they are not falsely reported as running on GitHub Actions. Three.js remains part of the Remotion scene renderer.
