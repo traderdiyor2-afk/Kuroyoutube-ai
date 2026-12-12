@@ -57,7 +57,6 @@ function makeSfx(kind: "whoosh" | "impact" | "rise"): string {
 }
 const WHOOSH_SFX = makeSfx("whoosh");
 const IMPACT_SFX = makeSfx("impact");
-const RISE_SFX = makeSfx("rise");
 
 
 /** A stronger, eased camera move gives still artwork a deliberate editorial feel. */
