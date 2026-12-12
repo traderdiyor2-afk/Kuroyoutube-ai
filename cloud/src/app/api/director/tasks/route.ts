@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { Prisma } from "@/generated/prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
@@ -12,7 +13,7 @@ const TaskSchema = z.object({
 
 function authorized(request: Request): boolean {
   const configured = process.env.KURO_DIRECTOR_API_KEY;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
   if (!configured || !supplied) return false;
   const a = Buffer.from(configured);
   const b = Buffer.from(supplied);
@@ -57,7 +58,7 @@ export async function POST(request: Request): Promise<Response> {
     data: {
       source: parsed.data.source,
       action: parsed.data.action,
-      payload: parsed.data.payload,
+      payload: parsed.data.payload as Prisma.InputJsonObject,
       status: "PENDING_APPROVAL",
       approvalRequired: true,
     },
