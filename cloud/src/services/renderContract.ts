@@ -54,6 +54,8 @@ export interface RenderJobScene {
   words: Array<{ word: string; startMs: number; endMs: number }>;
   narrationText?: string;
   visualPrompt?: string;
+  /** Strict WebGL acceptance flag used by the renderer smoke fixture. */
+  requireWebGL?: boolean;
   stockQuery?: string;
   visualPlan?: {
     engine: "blender" | "manim" | "threejs" | "stock" | "remotion";
