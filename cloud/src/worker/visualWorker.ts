@@ -53,16 +53,16 @@ function run(command: string, args: string[], timeoutMs: number): Promise<void> 
   });
 }
 
-/** Select only executable specialist fallbacks; Three.js is currently rendered in Remotion. */
+/** Blender and Manim are subprocess specialists; Three.js renders directly in the Remotion Chromium composition. */
 export function specialistCandidates(plan: NonNullable<RenderJobScene["visualPlan"]>): Array<"blender" | "manim"> {
-  if (plan.engine !== "blender" && plan.engine !== "manim" && plan.engine !== "threejs") return [];
+  if (plan.engine !== "blender" && plan.engine !== "manim") return [];
   return [...new Set([plan.engine, ...plan.fallbackOrder])]
     .filter((engine): engine is "blender" | "manim" => engine === "blender" || engine === "manim");
 }
 
 /**
  * Try the selected specialist and its declared free specialist fallbacks in order.
- * Unsupported Three.js is skipped here because it currently runs inside Remotion.
+ * Three.js is deliberately not routed through Blender: it draws in Remotion/Chromium so CI can verify real WebGL.
  * A failed specialist never blocks the existing stock/Remotion scene path.
  */
 export async function renderSpecialistScene(
