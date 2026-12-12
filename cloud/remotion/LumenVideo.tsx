@@ -188,8 +188,8 @@ function PromptVisual({ narration, index, format }: { narration: string; index: 
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const progress = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 1], { extrapolateRight: "clamp" });
-  const clean = narration.replace(/\\s+/g, " ").trim();
-  const headline = (clean || "The story continues").split(/(?<=[.!?])\\s+/)[0].slice(0, format === "SHORT" ? 92 : 150);
+  const clean = narration.replace(/\s+/g, " ").trim();
+  const headline = (clean || "The story continues").split(/(?<=[.!?])\s+/)[0].slice(0, format === "SHORT" ? 92 : 150);
   const words = headline.split(" ").filter(Boolean);
   const emphasisIndex = Math.max(0, words.length - Math.min(3, words.length));
   const size = format === "SHORT" ? 82 : 68;
