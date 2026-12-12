@@ -154,7 +154,7 @@ async function onRendered(e: Extract<RenderEvent, { event: "rendered" }>): Promi
       where: { id: e.projectId },
       data: {
         privacy: "PRIVATE",
-        lastError: "Review required: narration-only local motion visuals were used; auto-publish is paused.",
+        lastError: "Review required: narration-only local motion visuals were used; public publishing is paused and the render is PRIVATE.",
       },
     });
     return { videoUrl, publish: null };
