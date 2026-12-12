@@ -55,6 +55,7 @@ function run(command: string, args: string[], timeoutMs: number): Promise<void> 
 
 /** Select only executable specialist fallbacks; Three.js is currently rendered in Remotion. */
 export function specialistCandidates(plan: NonNullable<RenderJobScene["visualPlan"]>): Array<"blender" | "manim"> {
+  if (plan.engine !== "blender" && plan.engine !== "manim" && plan.engine !== "threejs") return [];
   return [...new Set([plan.engine, ...plan.fallbackOrder])]
     .filter((engine): engine is "blender" | "manim" => engine === "blender" || engine === "manim");
 }
