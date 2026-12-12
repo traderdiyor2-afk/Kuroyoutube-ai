@@ -186,8 +186,12 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       }
     }
 
-    if (!video && !image) {
-      throw new Error(`Scene ${scene.sceneIndex + 1} has no usable visual asset.${videoFailure ? ` Clip failure: ${String(videoFailure)}` : ""}`);
+    const localMotionFallback = Boolean(
+      !video && !image && plan?.requiresTopicMatch && scene.narrationText && scene.visualPrompt &&
+      visualBriefQuality(scene.narrationText, scene.visualPrompt).ok,
+    );
+    if (!video && !image && !localMotionFallback) {
+      throw new Error(`Scene ${scene.sceneIndex + 1} has no usable visual asset or validated local motion brief.${videoFailure ? ` Clip failure: ${String(videoFailure)}` : ""}`);
     }
     return {
       audioSrc: path.basename(audio),
@@ -195,6 +199,7 @@ export async function prepareRenderProps(job: RenderJob, publicDir: string, opti
       videoSrc: video ? path.basename(video) : null,
       videoDurationSeconds,
       durationSeconds: scene.durationSeconds,
+      narrationText: scene.narrationText ?? "",
       words: scene.words,
       ...(plan?.engine ? { visualEngine: plan.engine } : {}),
       ...(scene.visualPrompt ? { visualPrompt: scene.visualPrompt } : {}),
