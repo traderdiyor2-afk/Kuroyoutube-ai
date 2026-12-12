@@ -47,7 +47,7 @@ jobs:
 
       - name: Validate visual worker Python syntax
         working-directory: .
-        run: python3 -m py_compile cloud/visual-workers/blender_scene.py cloud/visual-workers/manim_scene.py cloud/visual-workers/engine_router.py
+        run: python3 -m py_compile cloud/visual-workers/blender_scene.py cloud/visual-workers/manim_scene.py cloud/visual-workers/engine_router.py cloud/visual-workers/import_character_asset.py cloud/scripts/check-creative-toolchain.py
 
       - name: Lint
         run: npm run lint
@@ -116,6 +116,10 @@ jobs:
         with:
           path: cloud/node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('cloud/package-lock.json') }}
+
+      - name: Probe actual creative toolchain availability
+        working-directory: cloud
+        run: python scripts/check-creative-toolchain.py
 
       - name: Render real Blender and Manim scene fixtures
         working-directory: cloud
