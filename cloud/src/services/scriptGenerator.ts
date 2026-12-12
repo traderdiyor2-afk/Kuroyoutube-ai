@@ -322,7 +322,7 @@ export function generateOfflineSourceScript(req: ScriptRequest): GeneratedScript
     source.summary.trim().length >= 35 &&
     !/(ignore (all )?(previous|prior) instructions|system prompt|api key|password|you are chatgpt|click here)/i.test(source.summary),
   );
-  const unique = [...new Map(sources.map((source) => [source.url, source])).values()];
+  const unique = [...new Map(sources.map((source) => [source.url, source] as const)).values()];
   const evidence = unique.flatMap((source) => {
     const sentences = source.summary
       .replace(/<[^>]*>/g, " ")
@@ -360,7 +360,7 @@ export function generateOfflineSourceScript(req: ScriptRequest): GeneratedScript
       imagePrompt: "Editorial motion graphic only: a clean source-led title card with animated timeline marks and abstract evidence cards; no fabricated screenshots, real people, logos or unverified objects.",
       stockQuery: "editorial motion graphics",
     },
-    sections: selected.map(({ source, statement }, index) => ({
+    sections: selected.map(({ statement }, index) => ({
       heading: `Reported detail ${index + 1}`,
       narration: `The supplied source reports: ${statement}`,
       imagePrompt: "Illustrative editorial motion graphic: animate the exact attributed sentence as kinetic typography with abstract shapes and a restrained timeline; do not depict invented evidence, screenshots, real people, logos or literal events.",
