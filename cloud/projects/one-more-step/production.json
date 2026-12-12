@@ -1,0 +1,143 @@
+{
+  "project": {
+    "id": "one-more-step",
+    "title": "ONE MORE STEP — BIR QADAM",
+    "language": "uz",
+    "format": "SHORT",
+    "aspectRatio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "durationSeconds": 25,
+    "frameCount": 600,
+    "codec": "h264",
+    "audioCodec": "aac",
+    "audioSampleRate": 48000,
+    "colorSpace": "Rec.709 SDR",
+    "style": "anime character design, cinematic volumetric 3D mountain environment",
+    "paletteProgression": "cold blue-grey rain to warm golden sunrise",
+    "characterContinuity": {
+      "youngMan": "18-20 years old; medium-length slightly messy black hair; dark brown eyes; dark blue sports jacket; black trousers; dark athletic shoes; natural athletic build",
+      "child": "about 8 years old; simple light-coloured raincoat or jacket; no dialogue; does not look at or advise the young man",
+      "lockIdentityAcrossShots": true
+    },
+    "globalSafetyArea": {"topPercent": 10, "bottomPercent": 10, "actionCenterPercent": 65},
+    "delivery": {"privatePreviewOnly": true, "publishToYoutube": false}
+  },
+  "capabilities": {
+    "blender": true,
+    "threejs": true,
+    "manim": true,
+    "wan2gp": false,
+    "comfyui": false
+  },
+  "scenes": [
+    {
+      "id": "shot-01",
+      "startSeconds": 0,
+      "durationSeconds": 5,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "A vast stone staircase carved into a mountain rises through clouds toward a distant summit. The young man climbs from lower center, exhausted but continuing. Fine rain and wind move his jacket.",
+      "visualPrompt": "Vertical cinematic anime 3D shot, low viewpoint from the bottom of immense wet stone stairs looking upward, distant summit among clouds, young man with locked design in dark blue sports jacket, black trousers and dark shoes, subtle rain, wind tugging jacket, cold blue-grey palette, physically grounded foot contact, slow stable dolly-in, 24-28mm equivalent.",
+      "camera": "Vertical wide shot from stair base, upward angle, 24-28mm equivalent, slow stable dolly-in.",
+      "motion": "Heavy breathing, brief hand to knee, resumes walking; natural cloth and hair response to wind.",
+      "sound": ["cold wind", "distant thunder", "wet stone footsteps", "single quiet piano note"],
+      "transition": "Cut from rear approach to hands and feet."
+    },
+    {
+      "id": "shot-02",
+      "startSeconds": 5,
+      "durationSeconds": 5,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "The young man's foot slips on wet stone. He drops onto one knee and braces both palms on the stairs; water droplets splash. Close-up reveals exhaustion and hopelessness.",
+      "visualPrompt": "Same young man, same face, hair and outfit, side medium close-up on wet stone stairs, foot slips, believable center of gravity and knee/palm contact, small water splash, controlled brief handheld camera dip, close face with exhausted dark brown eyes, no gore.",
+      "camera": "Side medium close-up, camera descends with body; very brief controlled handheld shake on impact.",
+      "motion": "Slip, knee contact, palms brace, one deep breath, looks toward summit.",
+      "dialogue": {"startSeconds": 8, "endSeconds": 10, "text": "Men buni uddalay olmayman...", "delivery": "quiet, tired, natural Uzbek"},
+      "sound": ["shoe slip", "knee on stone", "palms on wet stone", "rain and breathing; music nearly stops"],
+      "transition": "Cut following his upward eyeline to the stairs."
+    },
+    {
+      "id": "shot-03",
+      "startSeconds": 10,
+      "durationSeconds": 4,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "A small child runs past the young man, slips and falls too, pauses briefly, shakes off water and dust, stands up and continues climbing. The child does not speak or look at the young man.",
+      "visualPrompt": "Low-angle medium shot on the same wet mountain stairs, small 8-year-old child in a simple light raincoat runs upward past the seated young man, slips, lands safely, pauses for a beat, shakes off water, gets up and continues; child never looks at or speaks to him; clear readable action.",
+      "camera": "Low-angle medium shot, track the child's small steps, brief tilt to the fall.",
+      "motion": "Run, slip, brief pause, brush off, stand, walk onward; grounded child proportions and safe non-violent fall.",
+      "sound": ["small footsteps", "soft fall impact", "footsteps resume", "strings slowly enter"],
+      "transition": "Match cut to the young man's eye close-up."
+    },
+    {
+      "id": "shot-04",
+      "startSeconds": 14,
+      "durationSeconds": 3,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "Close-up of the young man's eyes and face. Hopelessness becomes determination. He clenches his hands, breathes deeply and rises naturally using one knee and his palm.",
+      "visualPrompt": "Extreme close-up of same young man's dark brown eyes and consistent face; expression changes subtly from despair to resolve after watching child continue; fingers unclench then form a fist; no heroic pose, natural effort; cold light begins to warm.",
+      "camera": "Nearly locked close-up, slow push-in as gaze rises.",
+      "motion": "Subtle eye movement, deep breath, fingers steady, one knee lifts and he pushes himself up.",
+      "sound": ["deep breath", "music begins to build with pulse and strings"],
+      "transition": "Cut to shoe firmly planting on the next step."
+    },
+    {
+      "id": "shot-05",
+      "startSeconds": 17,
+      "durationSeconds": 5,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "The young man climbs again. A rhythmic tracking montage moves from feet to side medium shot to rear wide shot. Rain gradually stops and sunlight breaks through clouds. He approaches the summit without running or becoming magically energetic.",
+      "visualPrompt": "Consistent young man steadily climbing the same stone staircase, three connected camera framings: low feet close-up, side medium, rear wide; movement always upward; fatigue remains visible but steps become more rhythmic; rain fades gradually, clouds open and warm sunlight enters; cold blue-grey shifts naturally toward gold.",
+      "camera": "Dynamic but spatially clear tracking montage: low feet, side medium, rear wide; upward screen direction maintained.",
+      "motion": "Heavy first steps become steady; no sprint, no sudden power-up; wet clothes and fatigue persist.",
+      "sound": ["piano", "strings", "light percussion", "footsteps aligned to musical pulse", "wind softens"],
+      "transition": "Smooth light-matched cut as he reaches the summit."
+    },
+    {
+      "id": "shot-06",
+      "startSeconds": 22,
+      "durationSeconds": 3,
+      "preferredEngine": "blender",
+      "needsCharacterRig": true,
+      "description": "Rear wide vertical shot. The young man reaches the summit, catches his breath and looks back over the staircase. Sunrise opens the landscape; he gives a small natural smile. Final motivational text appears in safe center.",
+      "visualPrompt": "Rear wide vertical cinematic 3D anime shot of same young man at mountain summit at sunrise, looking down the long staircase he climbed, expansive clouds and golden horizon, small quiet natural smile, no victory shout, calm emotional closure, camera slowly rises behind him, hold final composition.",
+      "camera": "Rear wide vertical frame, slow crane upward, final near-static composition for one second.",
+      "motion": "Catches breath, looks back, subtle smile, stillness.",
+      "auxiliaryLayers": [
+        {"role":"precise_motivational_typography","engine":"manim","reason":"Exact Uzbek wording, crisp readable text and safe-area positioning are better handled as a deterministic overlay."}
+      ],
+      "finalText": {
+        "startSeconds": 22.3,
+        "endSeconds": 25,
+        "headline": "SENING ENG KATTA RAQIBING — KECHAGI O‘ZING.",
+        "subline": "Bugun faqat bitta qadam tashla. Ertaga yana bittasini.",
+        "safeArea": true,
+        "headlineMaxLines": 2
+      },
+      "sound": ["hopeful musical peak", "music ducks under final words", "soft fade to black", "hold last frame 0.3 seconds"]
+    }
+  ],
+  "globalAudio": {
+    "dialogueLanguage": "Uzbek",
+    "music": "original or properly licensed; piano, strings, light percussion",
+    "sfxLayers": ["wind", "rain", "wet footsteps", "slip", "knee impact", "palm impact", "child footsteps", "breathing", "cloth movement"],
+    "mix": "dialogue clear; effects never mask speech; no clipping; AAC 48 kHz"
+  },
+  "qualityChecks": [
+    "same face, hair, outfit and body proportions across every shot",
+    "believable foot contact, weight, balance and falls",
+    "child fall and recovery readable without dialogue",
+    "young man's resolve shown through expression and movement, not magical power",
+    "rain-to-sun transition gradual and continuous",
+    "camera preserves spatial orientation and action readability",
+    "exact 25.00 seconds, 600 frames, 9:16, 1080x1920, 24 FPS",
+    "final text remains inside safe area and is legible on a phone",
+    "no black gaps, broken audio, unintended jumps or clipped text",
+    "complete standalone ending; no cliffhanger"
+  ]
+}
