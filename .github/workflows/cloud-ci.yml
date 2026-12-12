@@ -63,7 +63,7 @@ jobs:
 
       - name: Validate KURO Silent Path channel strategy
         working-directory: .
-        run: python3 cloud/scripts/test-kuro-channel-strategy.py
+        run: python3 cloud/scripts/test-kuro-channel-strategy.py cloud/scripts/test-kuro-silent-path-projects.py
 
       - name: Lint
         run: npm run lint
@@ -144,6 +144,12 @@ jobs:
       - name: Build ONE MORE STEP scene plan from live worker probes
         working-directory: .
         run: python3 cloud/visual-workers/project_director.py --project cloud/projects/one-more-step/production.json --output /tmp/one-more-step-scene-plan.json
+
+      - name: Build live engine plans for both KURO Silent Path Shorts
+        working-directory: .
+        run: |
+          python3 cloud/visual-workers/project_director.py --project cloud/projects/kuro-silent-path/short-001-endless-scroll/production.json --output /tmp/kuro-short-001-plan.json
+          python3 cloud/visual-workers/project_director.py --project cloud/projects/kuro-silent-path/short-002-first-step/production.json --output /tmp/kuro-short-002-plan.json
 
       - name: Smoke render (9:16 Short)
         run: npm run render:smoke
