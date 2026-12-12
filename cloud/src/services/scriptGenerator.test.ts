@@ -267,9 +267,9 @@ describe("buildChapters", () => {
   };
 
   it("builds 0:00-anchored chapters and merges repeated headings", () => {
-    // durations: intro, p1, p1, p2, p3, cta
+    // durations: opening hook, p1, p1, p2, p3, takeaway
     expect(buildChapters(long, [12, 30, 30, 45, 60, 8])).toEqual([
-      "0:00 Intro",
+      "0:00 Opening Hook",
       "0:12 Part One",
       "1:12 Part Two",
       "1:57 Part Three",
