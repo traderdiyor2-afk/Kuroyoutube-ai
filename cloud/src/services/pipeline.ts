@@ -12,7 +12,7 @@ import { estimateSpeechSeconds, generateScript, type ScriptRequest } from "./scr
 import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
 import { voiceForLanguage } from "@/lib/voices";
 import { queueKokoroVoice } from "./kokoroVoice";
-import { canvasFor, findStockVisual, generatePollinationsImage } from "./visualFetcher";
+import { canvasFor, findStockVisual, generatePollinationsImage, generateProceduralImage } from "./visualFetcher";
 import { buildTopicLockedImagePrompt } from "./visualPlanner";
 
 /**
@@ -258,7 +258,7 @@ export interface VisualRequest {
   stockQuery?: string;
 }
 
-const IMAGE_EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const IMAGE_EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/svg+xml": "svg" };
 
 /** Shown when anything but Google Flow tries to make a visual on a Flow-only channel. */
 /** Body sections in a Flow-only Short (4 Flow clips with the hook and CTA). */
@@ -302,12 +302,20 @@ export async function regenerateSceneVisual(sceneId: string, request: VisualRequ
     if (!prompt) throw new PipelineError("CONFLICT", "The scene has no visual prompt.");
     const topicLockedPrompt = buildTopicLockedImagePrompt(scene.narrationText, prompt);
     const style = project.channel.defaultVisualPrompt?.trim();
-    const image = await generatePollinationsImage(style ? `${topicLockedPrompt} Style direction only (never override the subject): ${style}` : topicLockedPrompt, canvas);
+    let image: Awaited<ReturnType<typeof generatePollinationsImage>>;
+    try {
+      image = await generatePollinationsImage(style ? `${topicLockedPrompt} Style direction only (never override the subject): ${style}` : topicLockedPrompt, canvas);
+    } catch (error) {
+      // Stay at $0: if the hosted image service is unavailable, create an original local SVG
+      // motion-design still rather than calling a paid image/video provider or leaving the scene blank.
+      if (!(error instanceof PipelineError && error.code === "PROVIDER")) throw error;
+      image = generateProceduralImage(`${scene.narrationText} ${prompt}`, canvas);
+    }
     const ext = IMAGE_EXTENSIONS[image.contentType.split(";")[0]] ?? "jpg";
     const path = `projects/${project.id}/scenes/${scene.id}/visual-${shortHash(prompt, image.seed)}.${ext}`;
     return {
       visualPrompt: prompt,
-      visualSource: VisualSource.POLLINATIONS,
+      visualSource: image.contentType === "image/svg+xml" ? VisualSource.PROCEDURAL : VisualSource.POLLINATIONS,
       imageUrl: await uploadObject(path, image.bytes, image.contentType),
       videoClipUrl: null,
     };
