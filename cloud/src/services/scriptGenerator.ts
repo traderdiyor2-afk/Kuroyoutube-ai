@@ -142,7 +142,7 @@ function formatTimestamp(totalSeconds: number): string {
 export function buildChapters(script: VideoScript, sceneDurations: number[]): string[] {
   const chapters: Array<{ title: string; start: number }> = [];
   let cursor = 0;
-  const titles = ["Intro", ...script.sections.map((s) => s.heading)];
+  const titles = ["Opening Hook", ...script.sections.map((s) => s.heading)];
   titles.forEach((title, i) => {
     const last = chapters.at(-1);
     // Beats sharing a heading form one chapter; a chapter under 10s absorbs the next beat.
@@ -151,7 +151,7 @@ export function buildChapters(script: VideoScript, sceneDurations: number[]): st
     }
     cursor += sceneDurations[i] ?? 0;
   });
-  cursor += sceneDurations[titles.length] ?? 0; // CTA belongs to the final chapter
+  cursor += sceneDurations[titles.length] ?? 0; // The final takeaway belongs to the last chapter
   const last = chapters.at(-1);
   if (last && chapters.length > 1 && cursor - last.start < 10) chapters.pop();
   return chapters.length >= 3 ? chapters.map((c) => `${formatTimestamp(c.start)} ${c.title}`) : [];
@@ -200,6 +200,7 @@ export function buildSystemInstruction(req: ScriptRequest): string {
     req.channelPrompt?.trim() ? `Channel style guide from the operator:\n${req.channelPrompt.trim()}` : "",
     req.performanceNotes?.trim() ? `Lessons from this channel's YouTube performance (apply them):\n${req.performanceNotes.trim()}` : "",
     req.growth?.trim() ?? "",
+    "FINAL KURO FORMAT OVERRIDE (non-negotiable): the very first frame is the hook, with no channel avatar, logo, branding card or intro. The final beat is a concise story meaning / lesson, with no subscribe, follow, like, comment, or watch-next request. Never add a promotional outro.",
   ]
     .filter(Boolean)
     .join("\n");
