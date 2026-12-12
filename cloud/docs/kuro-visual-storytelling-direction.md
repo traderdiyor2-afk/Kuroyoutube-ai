@@ -32,7 +32,7 @@ Motion should clarify the idea and guide attention, not exist merely to make eve
 
 **Preferred motion:** camera drift, parallax, silhouette walk/turn/gesture, simple mouth shapes for direct dialogue, blinking when a face is visible, object reveals, diagrams building step by step, animated lines/arrows, light/shadow changes, particles and transitions motivated by the narration.
 
-**Lip-sync:** When a character is visibly speaking, derive mouth cues from the actual narration/audio timing. Use a small reusable 2D viseme set (closed, open, wide, rounded, teeth/soft-open) with timing from phoneme/word alignment where available. If reliable alignment is unavailable, use restrained phrase-level mouth movement rather than claiming exact phoneme sync. Narration over a silent silhouette does not require lip-sync.
+**Lip-sync:** When a character is visibly speaking, derive mouth cues from actual word timing and use a reusable 2D mouth-shape set (closed, open, wide, rounded). Current implementation uses word-level timing cues, not phoneme-perfect alignment; only claim phoneme-level sync after a real alignment engine is connected and tested. Narration over a silent silhouette does not require lip-sync.
 
 **Character acting:** Map emotional intent to a limited library of readable poses and gestures (calm, uncertain, determined, warning, grief, curiosity). Do not promise complex acting that the chosen renderer cannot produce.
 
@@ -41,7 +41,8 @@ Motion should clarify the idea and guide attention, not exist merely to make eve
 ### Shorts (initial production target)
 - 30–60 seconds, 9:16, 1080x1920.
 - Usually 5–8 purposeful shots, adjusted to the script rather than forced.
-- First 1–2 seconds: clear visual or verbal hook.
+- First frame: immediate topic-specific hook; no channel avatar, logo card, greeting or intro. First 1–2 seconds must create a clear curiosity gap.
+- Final beat: the actual meaning or lesson of the Short in one memorable line; never a forced subscribe/follow/like/comment CTA and no promotional outro card.
 - One central idea, story or lesson per Short.
 - Narration-led, with concise on-screen phrases and a memorable ending.
 - No filler CTA; use a natural next-step prompt only when it serves the story.
@@ -91,7 +92,8 @@ The existing cloud renderer, database, scheduler, job state, storage, YouTube OA
 ## 8. Quality checklist
 
 A render is eligible for review only when:
-- The opening communicates a clear hook.
+- The first rendered frame is the story hook; no avatar/logo intro is present.
+- The final beat is a meaningful takeaway, not a subscription CTA or branded outro.
 - Every scene supports the narration and the central idea.
 - Visual style, palette, typography and recurring silhouettes are consistent.
 - Motion is smooth, purposeful and not distracting.
