@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "project": "KURO unified creative toolchain",
+  "tools": {
+    "vroid": {"role":"character_source","mode":"desktop_asset_export","format":["vrm"],"required":false},
+    "mixamo": {"role":"motion_library","mode":"account_asset_download","format":["fbx"],"required":false},
+    "blender": {"role":"character_and_environment_renderer","mode":"cli_worker","required":true,"worker":"cloud/visual-workers/blender_character_worker.py"},
+    "blender_mcp": {"role":"interactive_scene_authoring","mode":"local_mcp_only","required":false,"network":"localhost_only"},
+    "eevee": {"role":"blender_render_engine","mode":"embedded","required":true},
+    "manim": {"role":"precise_typography_and_diagrams","mode":"cli_worker","required":false},
+    "threejs": {"role":"procedural_3d_effects","mode":"remotion_component","required":false,"worker":"cloud/remotion/ThreeScene.tsx"},
+    "comfyui": {"role":"generative_video_workflow","mode":"external_gpu_worker","required":false},
+    "animatediff": {"role":"comfyui_motion_workflow","mode":"optional_model_and_nodes","required":false},
+    "wan2gp": {"role":"generative_video_worker","mode":"finite_gpu_job","required":false},
+    "ltx_video": {"role":"generative_video_model","mode":"optional_gpu_worker","required":false},
+    "colab": {"role":"finite_gpu_execution","mode":"user_started_notebook","required":false},
+    "kaggle": {"role":"finite_gpu_execution","mode":"user_started_notebook","required":false},
+    "sheepit": {"role":"distributed_blender_render","mode":"optional_external_queue","required":false},
+    "resolve": {"role":"manual_finishing_and_qc","mode":"desktop_optional","required":false},
+    "remotion": {"role":"timeline_composition","mode":"final_editor","required":true},
+    "ffmpeg": {"role":"encode_and_media_validation","mode":"cli_worker","required":true}
+  },
+  "policies": {
+    "no_silent_paid_fallback": true,
+    "no_public_blender_mcp_socket": true,
+    "no_publishing_without_explicit_approval": true,
+    "keep_asset_licenses_and_provenance": true
+  }
+}
