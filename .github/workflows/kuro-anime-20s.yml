@@ -1,0 +1,62 @@
+name: KURO 20s Anime Multi-Engine Preview
+
+on:
+  push:
+    branches:
+      - rei/kuro-20s-anime-short
+    paths:
+      - "cloud/scripts/kuro-20s-blender.py"
+      - "cloud/scripts/kuro-awakening-manim.py"
+      - "cloud/scripts/render-kuro-anime-20s.ts"
+      - ".github/workflows/kuro-anime-20s.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloud/package-lock.json
+      - name: Install system render engines
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y blender ffmpeg espeak-ng libcairo2-dev libpango1.0-dev pkg-config python3-dev
+      - name: Install Python animation engine
+        working-directory: .
+        run: |
+          python3 -m pip install --break-system-packages manim
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Render original 3D character with Blender
+        working-directory: .
+        run: blender -b --python cloud/scripts/kuro-20s-blender.py
+      - name: Render power awakening graphics with Manim
+        run: |
+          manim -ql --disable_caching scripts/kuro-awakening-manim.py KuroAwakening
+          mkdir -p /tmp/kuro-assets
+          find media -name 'KuroAwakening.mp4' -exec cp {} /tmp/kuro-assets/kuro-manim.mp4 \;
+          cp /tmp/kuro-blender.mp4 /tmp/kuro-assets/kuro-blender.mp4
+      - name: Render final 20-second short with Three.js and Remotion
+        run: npx tsx scripts/render-kuro-anime-20s.ts
+        env:
+          KURO_BLENDER_MP4: /tmp/kuro-assets/kuro-blender.mp4
+          KURO_MANIM_MP4: /tmp/kuro-assets/kuro-manim.mp4
+          SMOKE_KEEP_OUTPUT: /tmp/kuro-anime-20s.mp4
+      - name: Upload private preview
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kuro-anime-20s-private
+          path: /tmp/kuro-anime-20s.mp4
+          if-no-files-found: error
+          retention-days: 7
