@@ -428,6 +428,7 @@ export async function fillSceneAssets(sceneId: string, options: { visualSource?:
     } catch (error) {
       if (hasLocalMotionVisual(scene)) {
         result.generated.push("local motion visual");
+        await refreshAssetStatus(scene.projectId);
       } else {
         fail("Visual", error);
       }
