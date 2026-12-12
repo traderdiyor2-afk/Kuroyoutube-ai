@@ -6,7 +6,7 @@ import { toActionResult, type ActionResult } from "@/lib/action";
 import { requireOperator } from "@/lib/auth";
 import { generateProjectScript } from "@/services/pipeline";
 
-const Id = z.string().regex(/^[a-z0-9]{20,30}$/i);
+const Id = z.string().regex(/^[a-z0-9]{20,40}$/);
 export async function generateScriptLabScenesAction(
   projectId: string,
 ): Promise<ActionResult<{ title: string | null; scenes: number; status: string }>> {
