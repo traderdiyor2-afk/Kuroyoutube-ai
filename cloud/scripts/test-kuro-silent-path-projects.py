@@ -9,6 +9,12 @@ projects = [
     ROOT / "projects/kuro-silent-path/short-002-first-step/production.json",
 ]
 manifest = json.loads((ROOT / "projects/kuro-silent-path/channel-production.json").read_text(encoding="utf-8"))
+character = json.loads((ROOT / "projects/kuro-silent-path/character-design.json").read_text(encoding="utf-8"))
+assert character["status"] == "CANONICAL_LOCKED_DESIGN"
+assert "no hat" in character["visualPromptPrefix"].lower()
+assert "ponytail" in character["visualPromptPrefix"].lower()
+assert "white" in character["visualPromptPrefix"].lower() and "silver-grey" in character["visualPromptPrefix"].lower()
+assert character["qualityGate"]["rejectIfAnyHeadwearAppears"] is True
 assert manifest["dailyShortsTarget"] == 2
 assert manifest["weeklyLongFormTarget"] == 1
 assert manifest["productionPolicy"]["publishToYoutube"] is False
@@ -40,6 +46,12 @@ for path in projects:
     assert scenes[-1].get("finalText", {}).get("headline"), f"{path}: missing end card"
     assert project["characterContinuity"]["lockIdentityAcrossShots"] is True
     assert project["characterContinuity"]["assetRequirement"]
+    protagonist = project["characterContinuity"]["protagonist"].lower()
+    assert "no hat" in protagonist and "no headwear" in protagonist
+    assert "ponytail" in protagonist and "white" in protagonist and "silver-grey" in protagonist
+    for scene in scenes:
+        prompt = scene.get("visualPrompt", "").lower()
+        assert "no headwear" in prompt and "ponytail" in prompt and "silver-grey" in prompt, f"{path}: missing canonical character lock in {scene['id']}"
     mode = data["editorial"]["sourcePackRequired"]
     if data["project"]["editorialMode"] == "modern-life-reflection":
         assert "currentContext" in data["editorial"]
