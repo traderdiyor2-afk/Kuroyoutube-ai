@@ -47,11 +47,15 @@ jobs:
 
       - name: Validate visual worker Python syntax
         working-directory: .
-        run: python3 -m py_compile cloud/visual-workers/blender_scene.py cloud/visual-workers/manim_scene.py cloud/visual-workers/engine_router.py cloud/visual-workers/import_character_asset.py cloud/scripts/check-creative-toolchain.py
+        run: python3 -m py_compile cloud/visual-workers/blender_scene.py cloud/visual-workers/manim_scene.py cloud/visual-workers/engine_router.py cloud/visual-workers/import_character_asset.py cloud/scripts/check-creative-toolchain.py cloud/visual-workers/scene_director.py cloud/visual-workers/test_scene_director.py
 
       - name: Validate Colab and Kaggle GPU notebooks
         working-directory: .
         run: python3 cloud/scripts/validate-gpu-notebooks.py
+
+      - name: Test KURO AI Director engine selection
+        working-directory: .
+        run: python3 -m unittest cloud/visual-workers/test_scene_director.py
 
       - name: Lint
         run: npm run lint
