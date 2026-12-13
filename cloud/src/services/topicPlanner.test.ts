@@ -45,6 +45,27 @@ describe("topic planner", () => {
     expect(() => parseTopic(JSON.stringify({ topic: "Minecraft 1.21 sneak peek", angle: "x" }), [], { stoicOnly: true })).toThrow(/outside TrendKuro/);
   });
 
+  it("enforces the Stoic-only gate inside proposeTopic and skips trend research", async () => {
+    const generateContent = vi.fn().mockResolvedValue({
+      text: JSON.stringify({ topic: "Minecraft 1.21 sneak peek", angle: "x" }),
+    });
+    const client = { models: { generateContent } } as unknown as GeminiClient;
+    const trendFetcher = vi.fn<typeof fetch>();
+    await expect(proposeTopic({
+      niche: "Stoicism, philosophical storytelling and self-mastery",
+      language: "en",
+      format: "SHORT",
+      channelPrompt: "Stoic stories only",
+      recentTopics: [],
+    }, { client, models: ["m"], retryDelayMs: 0, trendFetcher })).rejects.toThrow(/outside TrendKuro/);
+    expect(trendFetcher).not.toHaveBeenCalled();
+  });
+
+  it("accepts a relevant Stoic topic through the proposal parser", () => {
+    expect(parseTopic(JSON.stringify({ topic: "The discipline of keeping one promise", angle: "x" }), [], { stoicOnly: true }))
+      .toBe("The discipline of keeping one promise");
+  });
+
   it("retries when Gemini repeats itself", async () => {
     const generateContent = vi
       .fn()
