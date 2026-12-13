@@ -63,30 +63,22 @@ def call_tool(name, args):
     if name in {"import_vrm","retarget_mixamo_fbx"}:
         output = _inside_workspace(args["output_blend"])
         output.parent.mkdir(parents=True, exist_ok=True)
-        job = dict(args)
-        if name == "import_vrm":
-            job = {"action":"import_vrm","path":str(_inside_workspace(args["vrm_path"]))}
-            script = ROOT / "blender_character_pipeline.py"
-            command = ["-b","--python",str(script),"--"]
-            with tempfile.TemporaryDirectory(prefix="kuro-mcp-") as tmp:
-                jobfile = Path(tmp)/"job.json"; jobfile.write_text(json.dumps(job),encoding="utf-8")
-                _run(command+[str(jobfile)])
-                # Character import is repeated in a clean Blender invocation and saved as .blend.
-                save_script = Path(tmp)/"save.py"
-                save_script.write_text("import bpy,sys; p=sys.argv[sys.argv.index('--')+1]; bpy.ops.wm.save_as_mainfile(filepath=p)",encoding="utf-8")
-                _run(["-b","--python",str(script),"--",str(jobfile)])
-                _run(["-b","--python",str(save_script),"--",str(output)])
-        else:
-            blend = _inside_workspace(args["blend_path"])
-            vrm = _inside_workspace(args["vrm_path"])
-            fbx = _inside_workspace(args["fbx_path"])
-            job = {"action":"import_and_retarget","vrm_path":str(vrm),"fbx_path":str(fbx)}
-            with tempfile.TemporaryDirectory(prefix="kuro-mcp-") as tmp:
-                jobfile=Path(tmp)/"job.json"; jobfile.write_text(json.dumps(job),encoding="utf-8")
-                save_script=Path(tmp)/"run_save.py"
-                save_script.write_text("import bpy,runpy,sys; runpy.run_path(sys.argv[sys.argv.index('--')+1],run_name='__main__'); bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index('--')+2])",encoding="utf-8")
-                _run(["-b",str(blend),"-P",str(save_script),"--",str(ROOT/"blender_character_pipeline.py"),str(output)])
-        return {"output_blend":str(output)}
+        with tempfile.TemporaryDirectory(prefix="kuro-mcp-") as tmp:
+            jobfile=Path(tmp)/"job.json"
+            if name == "import_vrm":
+                job={"action":"import_vrm","path":str(_inside_workspace(args["vrm_path"]))}
+                jobfile.write_text(json.dumps(job),encoding="utf-8")
+                _run(["-b","--python",str(ROOT/"blender_character_job.py"),"--",str(jobfile),str(output)])
+            else:
+                blend=_inside_workspace(args["blend_path"])
+                vrm=_inside_workspace(args["vrm_path"])
+                fbx=_inside_workspace(args["fbx_path"])
+                job={"action":"import_and_retarget","vrm_path":str(vrm),"fbx_path":str(fbx)}
+                jobfile.write_text(json.dumps(job),encoding="utf-8")
+                _run(["-b",str(blend),"--python",str(ROOT/"blender_character_job.py"),"--",str(jobfile),str(output)])
+        if not output.is_file() or output.stat().st_size < 1000:
+            raise RuntimeError("Blender did not save a valid .blend character scene.")
+        return {"output_blend":str(output),"bytes":output.stat().st_size}
     raise ValueError("Unknown or disallowed Blender MCP tool.")
 
 def respond(message):
