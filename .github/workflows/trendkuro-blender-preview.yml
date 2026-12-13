@@ -28,6 +28,9 @@ jobs:
           echo "$RUNNER_TEMP/blender-5.0.1-linux-x64" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" --version | head -n 1
           "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" -b --python-expr 'import bpy; s=bpy.context.scene; s.render.image_settings.media_type="VIDEO"; p=s.render.image_settings.bl_rna.properties["file_format"]; formats={x.identifier for x in p.enum_items}; print("BLENDER_FFMPEG_AVAILABLE", "FFMPEG" in formats); assert "FFMPEG" in formats; s.render.image_settings.file_format="FFMPEG"; s.render.ffmpeg.format="MPEG4"; s.render.ffmpeg.codec="H264"; print("BLENDER_H264_CONFIG_OK")'
+      - name: Confirm Blender native video encoder mode
+        run: |
+          "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" -b --python-expr 'import bpy; s=bpy.context.scene; s.render.image_settings.media_type="VIDEO"; p=s.render.image_settings.bl_rna.properties["file_format"]; formats={x.identifier for x in p.enum_items}; print("BLENDER_VIDEO_FORMATS", sorted(formats)); assert "FFMPEG" in formats; s.render.image_settings.file_format="FFMPEG"; s.render.ffmpeg.format="MPEG4"; s.render.ffmpeg.codec="H264"; print("BLENDER_NATIVE_H264_READY")'
       - name: Render five-shot 25-second animatic
         env:
           TRENDKURO_OUTPUT: ${{ runner.temp }}/trendkuro
