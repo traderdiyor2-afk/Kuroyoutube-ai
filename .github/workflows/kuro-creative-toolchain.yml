@@ -100,4 +100,19 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - name: Render existing Lumen smoke project
-        run: npm run render:smoke
+        env:
+          SMOKE_KEEP_OUTPUT: render-out/kuro-render-smoke.mp4
+        run: |
+          mkdir -p render-out
+          npm run render:smoke
+          test -s render-out/kuro-render-smoke.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -show_entries format=duration -of json render-out/kuro-render-smoke.mp4
+          ffmpeg -hide_banner -nostats -i render-out/kuro-render-smoke.mp4 -vn -af volumedetect -f null -
+          ffmpeg -hide_banner -nostats -i render-out/kuro-render-smoke.mp4 -vf "blackdetect=d=2:pix_th=0.10" -an -f null -
+      - name: Upload verified smoke video
+        uses: actions/upload-artifact@v4
+        with:
+          name: kuro-render-smoke
+          path: cloud/render-out/kuro-render-smoke.mp4
+          if-no-files-found: error
+          retention-days: 7
