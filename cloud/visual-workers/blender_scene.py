@@ -47,10 +47,16 @@ def main():
     scene = bpy.context.scene
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
-    try:
-        scene.render.engine = "BLENDER_EEVEE_NEXT"
-    except TypeError:
-        scene.render.engine = "BLENDER_EEVEE"
+    render_engine = str(spec.get("renderEngine", "BLENDER_EEVEE_NEXT")).upper()
+    available_engines = {item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
+    if render_engine not in available_engines:
+        render_engine = "BLENDER_WORKBENCH" if "BLENDER_WORKBENCH" in available_engines else "BLENDER_EEVEE_NEXT"
+    scene.render.engine = render_engine
+    if render_engine == "BLENDER_WORKBENCH":
+        scene.display.shading.light = "STUDIO"
+        scene.display.shading.color_type = "MATERIAL"
+        scene.display.shading.show_shadows = True
+        scene.display.shading.show_cavity = True
     scene.render.resolution_x = int(spec.get("width", 1080))
     scene.render.resolution_y = int(spec.get("height", 1920))
     scene.render.resolution_percentage = max(10, min(100, int(spec.get("renderPercentage", 100))))
