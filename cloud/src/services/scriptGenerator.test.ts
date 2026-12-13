@@ -8,6 +8,7 @@ import {
   generateScript,
   generateManusScript,
   generateOfflineSourceScript,
+  generateOfflineStoicScript,
   parseScriptResponse,
   planScenes,
   type GeminiClient,
@@ -162,6 +163,32 @@ describe("generateScript", () => {
     expect(error).toBeInstanceOf(PipelineError);
     expect(error.code).toBe("PROVIDER");
     expect(error.message).toMatch(/a \(attempt 1\)[\s\S]*b \(attempt 2\)/);
+  });
+});
+
+
+describe("generateOfflineStoicScript", () => {
+  it("creates an original source-independent Stoic Short with a coherent visual story", () => {
+    const result = generateOfflineStoicScript({
+      topic: "What You Cannot Control",
+      niche: "English Stoic philosophy and self-mastery",
+      format: "SHORT",
+      language: "en",
+    });
+    expect(result.model).toBe("local-stoic-story-v1");
+    expect(result.script.title).toBe("What You Cannot Control");
+    expect(result.script.sections.length).toBeGreaterThanOrEqual(4);
+    expect(result.script.hook.narration).toContain("wind");
+    expect(result.script.description).toContain("not a quotation");
+    expect(result.script.sections.every((scene) => /samurai|man|pages|stones/i.test(scene.imagePrompt))).toBe(true);
+    expect(result.script.cta.narration).not.toMatch(/subscribe|follow|like|comment/i);
+    expect(result.scenes[0].startSeconds).toBe(0);
+  });
+
+  it("rejects unsupported languages instead of silently generating English", () => {
+    expect(() => generateOfflineStoicScript({
+      topic: "What You Cannot Control", niche: "Stoicism", format: "SHORT", language: "uz"
+    })).toThrow(/supports English only/);
   });
 });
 
