@@ -112,11 +112,14 @@ def main():
         result = import_mixamo_fbx(job["path"])
     elif action == "retarget_mixamo":
         result = retarget_mixamo(job["source_armature"], job["target_armature"])
-    elif action == "import_and_retarget":
-        target = import_vrm(job["vrm_path"])
+    elif action == "retarget_existing":
+        target_name = job.get("target_armature")
+        target = bpy.data.objects.get(target_name) if target_name else None
+        if target is None or target.type != "ARMATURE":
+            raise ValueError("The opened .blend must contain the named target_armature.")
         source = import_mixamo_fbx(job["fbx_path"])
-        result = {"character": target, "animation": source,
-                  "retarget": retarget_mixamo(source["armature"], target["armature"])}
+        result = {"animation": source,
+                  "retarget": retarget_mixamo(source["armature"], target.name)}
     else:
         raise ValueError("Unsupported character pipeline action.")
     print("KURO_CHARACTER_RESULT=" + json.dumps(result, ensure_ascii=False))
