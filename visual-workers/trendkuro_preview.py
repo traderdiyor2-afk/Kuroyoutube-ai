@@ -10,14 +10,24 @@ OUT = os.environ.get("TRENDKURO_OUTPUT", "/tmp/trendkuro-preview")
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
-scene.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.Scene.bl_rna.properties["render"].enum_items.keys() else "BLENDER_EEVEE"
+# Blender 4.2+ and 5.x use EEVEE_NEXT; retain a fallback for older releases.
+try:
+ scene.render.engine="BLENDER_EEVEE_NEXT"
+except Exception:
+ scene.render.engine="BLENDER_EEVEE"
 scene.render.resolution_x=540; scene.render.resolution_y=960; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format="PNG"
 scene.render.film_transparent=False
 scene.render.fps=12
 scene.world.color=(0.055,0.07,0.085)
 scene.view_settings.view_transform="Standard"
-scene.view_settings.look="AgX - Medium High Contrast" if hasattr(scene.view_settings,"look") else "Medium High Contrast"
+# Set a look only when this Blender build exposes it.
+try:
+ looks=scene.view_settings.bl_rna.properties["look"].enum_items.keys()
+ preferred="AgX - Medium High Contrast"
+ if preferred in looks: scene.view_settings.look=preferred
+except Exception:
+ pass
 
 def mat(name,color,rough=0.8,metal=0):
  m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
