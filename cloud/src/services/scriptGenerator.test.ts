@@ -181,7 +181,7 @@ describe("generateOfflineSourceScript", () => {
     expect(result.stored.researchSources).toHaveLength(3);
     expect(result.script.cta.narration).not.toMatch(/subscribe|follow|like|comment|watch next/i);
     expect(result.script.cta.narration).toMatch(/evidence|confirmed facts|speculation/i);
-    expect(result.script.sections.every((section) => section.imagePrompt.includes(section.narration.slice(0, 40)))).toBe(true);
+    expect(result.script.sections.every((section) => section.imagePrompt.includes(section.narration.replace("The supplied source reports: ", "").slice(0, 40)))).toBe(true);
   });
 
   it("respects the configured section cap for Flow-only Shorts", () => {
