@@ -16,7 +16,7 @@ Every video gives the viewer one clear idea they can apply in real life, express
 
 ## Story format
 - Shorts: 20–45 seconds, one conflict or relatable situation, one insight, one memorable closing line.
-- Long-form: 5–10 minutes initially, narrative essay with a concrete story, philosophical interpretation, practical application, and calm conclusion.
+- Long-form: exactly 1 video per week, target runtime 5–7 minutes, structured as a narrative essay with a concrete story, philosophical interpretation, practical application, and calm conclusion. This is additional to the 2 daily Shorts.
 - Never present fabricated quotations as words of Marcus Aurelius, Seneca, Epictetus, or other historical figures. Distinguish paraphrase from sourced quotation.
 - Avoid hollow claims, shame-based motivation, fake urgency, and unsupported psychological or medical claims.
 
@@ -66,5 +66,9 @@ Every video gives the viewer one clear idea they can apply in real life, express
 7. Solitude Is Not Emptiness — reflection and self-knowledge.
 8. Keep Your Word to Yourself — integrity and action.
 
-## Initial publishing strategy
-Start with 3 Shorts per week and 1 long-form video every 2 weeks. Review retention, completion, returning viewers, comments quality, and subscriber conversion after the first 10 Shorts before increasing cadence. Do not promise daily publishing until the production pipeline proves repeatable.
+## Publishing cadence
+- Daily: 2 Shorts, every day.
+- Weekly: 1 long-form video, 5–7 minutes, in addition to the daily Shorts.
+- Long-form should deepen one topic already explored in Shorts or introduce a related story with more context and practical application.
+- Track Shorts viewed-vs-swiped, average percentage viewed, completion, returning viewers, long-form impressions CTR, average view duration, retention curve and subscriber conversion.
+- Cadence is the editorial operating target. Do not lower QC standards or publish corrupted/unfinished work to hit a slot.
