@@ -92,7 +92,7 @@ export function planCreativeShot(
       authoring: /\b(character|person|hero|sage|wanderer|thinker)\b/i.test(scene.visualPrompt)
         ? "vroid-studio"
         : "none",
-      motion: /\b(walk|run|gesture|dance|fight|animate|movement)\b/i.test(scene.visualPrompt)
+      motion: /\b(walk(?:s|ing|ed)?|run(?:s|ning)?|gesture(?:s|d|ing)?|dance(?:s|d|ing)?|fight(?:s|ing)?|animat(?:e|es|ed|ing)|movement)\b/i.test(scene.visualPrompt)
         ? "mixamo"
         : "none",
       required: false,
