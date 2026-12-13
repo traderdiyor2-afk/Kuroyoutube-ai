@@ -62,13 +62,13 @@ def main():
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
     scene.render.film_transparent = False
-    scene.world.color = (0.012, 0.018, 0.035)
+    scene.world.color = (0.82, 0.79, 0.72)
     scene.view_settings.view_transform = "AgX"
 
     bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -1.2))
     floor = bpy.context.object
     floor.name = "Environment floor"
-    floor.data.materials.append(material("Environment", spec.get("environmentColor", "#101827"), 0.25, 0.72))
+    floor.data.materials.append(material("Environment", spec.get("environmentColor", "#E8E0D0"), 0.25, 0.72))
 
     for index, item in enumerate(objects):
         kind = item.get("shape", "cube")
@@ -86,7 +86,7 @@ def main():
         obj.name = str(item.get("name", f"Subject {index + 1}"))[:80]
         obj.scale = scale
         obj.rotation_euler = item.get("rotation", [0, 0, 0])
-        obj.data.materials.append(material(obj.name + " material", item.get("color", "#36A3FF"), 0.35, 0.28))
+        obj.data.materials.append(material(obj.name + " material", item.get("color", "#B99A58"), 0.35, 0.28))
         bevel = obj.modifiers.new("Edge highlights", "BEVEL")
         bevel.width = 0.08
         bevel.segments = 2
@@ -104,9 +104,9 @@ def main():
             obj.keyframe_insert(data_path="rotation_euler", frame=frames)
 
     for name, loc, power, size, color in [
-        ("Key", (5, -7, 8), 1800, 6, (0.62, 0.78, 1.0)),
-        ("Rim", (-6, 3, 5), 2200, 5, (0.2, 0.55, 1.0)),
-        ("Fill", (2, 5, 3), 900, 7, (1.0, 0.42, 0.18)),
+        ("Key", (5, -7, 8), 1500, 6, (1.0, 0.91, 0.76)),
+        ("Rim", (-6, 3, 5), 1100, 5, (0.78, 0.72, 0.58)),
+        ("Fill", (2, 5, 3), 650, 7, (0.62, 0.38, 0.28)),
     ]:
         bpy.ops.object.light_add(type="AREA", location=loc)
         light = bpy.context.object
