@@ -18,19 +18,22 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-      - name: Install Blender and FFmpeg
+      - name: Install official Blender build with built-in FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y blender ffmpeg libegl1 libgl1 libgbm1
-          blender --version | head -n 1
-          ffmpeg -version | head -n 1
+          sudo apt-get install --no-install-recommends -y curl xz-utils ffmpeg libegl1 libgl1 libgbm1 libx11-6 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0
+          BLENDER_ARCHIVE="$RUNNER_TEMP/blender-5.0.1-linux-x64.tar.xz"
+          curl -fL --retry 3 https://download.blender.org/release/Blender5.0/blender-5.0.1-linux-x64.tar.xz -o "$BLENDER_ARCHIVE"
+          tar -xJf "$BLENDER_ARCHIVE" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/blender-5.0.1-linux-x64" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" --version | head -n 1
+          "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" -b --python-expr 'import bpy; p=bpy.context.scene.render.image_settings.bl_rna.properties["file_format"]; print("BLENDER_FFMPEG_AVAILABLE", "FFMPEG" in p.enum_items); assert "FFMPEG" in p.enum_items'
       - name: Render five-shot 25-second animatic
         env:
           TRENDKURO_OUTPUT: ${{ runner.temp }}/trendkuro
         run: |
           mkdir -p "$TRENDKURO_OUTPUT"
-          blender -b -noaudio --python visual-workers/trendkuro_preview.py
-          ffmpeg -y -framerate 12 -i "$TRENDKURO_OUTPUT/frame_%04d.png" -frames:v 300 -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.mp4"
+          "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" -b -noaudio --python visual-workers/trendkuro_preview.py
           test -s "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.mp4"
           test -s "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.blend"
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.mp4"
