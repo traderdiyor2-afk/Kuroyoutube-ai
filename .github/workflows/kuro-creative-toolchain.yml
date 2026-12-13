@@ -8,6 +8,7 @@ on:
     branches:
       - master
       - main
+      - claude/epic-cannon-4u9o4s
   workflow_dispatch:
 
 jobs:
