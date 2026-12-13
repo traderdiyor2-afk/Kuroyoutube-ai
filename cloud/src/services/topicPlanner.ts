@@ -30,6 +30,14 @@ export interface TopicRequest {
 
 const normalise = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
+/** Deterministic editorial gate for TrendKuro; prompts alone are not a safety boundary. */
+export function isStoicTopic(topic: string): boolean {
+  const value = normalise(topic);
+  const disallowed = /\\b(gaming|esports|minecraft|gta|elden ring|tiktok|viral trend|creator drama|trailer|celebrity|superhero|battle|combat|magic|fantasy|gameplay|release date)\\b/i;
+  const allowed = /\\b(stoic|stoicism|philosoph|self mastery|self control|discipline|patience|resilien|solitude|attention|time|responsibility|meaning|control|anger|comparison|promise|habit|courage|fear|loss|failure|adversity|acceptance|focus|integrity|silence|ego|mortality|regret|change|uncertainty|comfort|consistency|boundaries|judg(e)?ment|letting go|inner peace|hardship|gratitude|honesty|perseverance|temptation|envy|revenge|forgiveness|purpose|character|virtue|wisdom|temperance|justice|memento mori|amor fati)\\b/i;
+  return !disallowed.test(value) && allowed.test(value);
+}
+
 export function buildTopicPrompt(req: TopicRequest): { system: string; prompt: string } {
   const stoicEditorial = /stoic|philosoph|self-mastery/i.test(req.niche) || /stoic|philosoph|self-mastery/i.test(req.channelPrompt ?? "");
   const system = [
@@ -65,11 +73,11 @@ export function buildTopicPrompt(req: TopicRequest): { system: string; prompt: s
   return { system, prompt };
 }
 
-export function parseTopic(text: string | undefined, recentTopics: string[]): string {
+export function parseTopic(text: string | undefined, recentTopics: string[], options: { stoicOnly?: boolean } = {}): string {
   const parsed = TopicSchema.safeParse(parseJsonText(text));
   if (!parsed.success) throw new Error(`Groq topic did not match the schema: ${z.prettifyError(parsed.error)}`);
   const topic = parsed.data.topic.replace(/\s+/g, " ").trim();
-  if (recentTopics.some((t) => normalise(t) === normalise(topic))) {
+  if (options.stoicOnly && !isStoicTopic(topic)) {\n    throw new Error("Topic is outside TrendKuro Stoic editorial scope: " + topic);\n  }\n  if (recentTopics.some((t) => normalise(t) === normalise(topic))) {
     throw new Error(`Groq repeated a recent topic: "${topic}"`); // retried by generateGeminiJson
   }
   return topic;
@@ -93,7 +101,7 @@ export async function proposeTopic(
     systemInstruction: system,
     prompt,
     responseJsonSchema: TOPIC_JSON_SCHEMA,
-    parse: (text) => parseTopic(text, req.recentTopics),
+    parse: (text) => parseTopic(text, req.recentTopics, { stoicOnly }),
     ...options,
   });
   return { topic: value, model, ...(trendEvidence.length ? { researchSources: trendEvidence } : {}) };
