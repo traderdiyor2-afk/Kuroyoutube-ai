@@ -1,4 +1,4 @@
-name: TrendKuro Blender blocking preview
+name: TrendKuro Blender 25-second animatic
 
 on:
   workflow_dispatch:
@@ -15,26 +15,28 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-      - name: Install Blender runtime
+      - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y blender libegl1 libgl1 libgbm1
+          sudo apt-get install --no-install-recommends -y blender ffmpeg libegl1 libgl1 libgbm1
           blender --version | head -n 1
-      - name: Render blocking frame
+          ffmpeg -version | head -n 1
+      - name: Render five-shot 25-second animatic
         env:
           TRENDKURO_OUTPUT: ${{ runner.temp }}/trendkuro
         run: |
           mkdir -p "$TRENDKURO_OUTPUT"
           blender -b -noaudio --python visual-workers/trendkuro_preview.py
-          test -s "$TRENDKURO_OUTPUT/trendkuro_blocking.png"
-          test -s "$TRENDKURO_OUTPUT/trendkuro_blocking.blend"
-      - name: Upload preview artifacts
+          test -s "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.mp4"
+          test -s "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.blend"
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.mp4"
+      - name: Upload animatic artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: trendkuro-blender-blocking-preview
+          name: trendkuro-25s-blender-animatic
           path: ${{ runner.temp }}/trendkuro/
           if-no-files-found: error
           retention-days: 7
