@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isFlowClip } from "./flowPlan";
-import { planVisualEngine } from "./visualPlanner";
+import { planCreativeShot, readCreativeCapabilities } from "./creativeDirector";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -111,12 +111,21 @@ async function onStarted(e: Extract<RenderEvent, { event: "started" }>): Promise
         narrationText: s.narrationText,
         visualPrompt: s.visualPrompt ?? "",
         stockQuery: s.stockQuery ?? "",
-        visualPlan: planVisualEngine({
-          narrationText: s.narrationText,
-          visualPrompt: s.visualPrompt ?? "",
-          stockQuery: s.stockQuery ?? "",
-          hasMovingClip: Boolean(s.videoClipUrl),
-        }),
+        visualPlan: (() => {
+          const creative = planCreativeShot({
+            narrationText: s.narrationText,
+            visualPrompt: s.visualPrompt ?? "",
+            stockQuery: s.stockQuery ?? "",
+            hasMovingClip: Boolean(s.videoClipUrl),
+          }, readCreativeCapabilities());
+          return {
+            engine: creative.primary,
+            intent: creative.intent,
+            reason: `${creative.reason} Final composition: ${creative.finalComposer}; finalization: ${creative.finalizer}. Control path: ${creative.controlPath}.`,
+            fallbackOrder: creative.fallback,
+            requiresTopicMatch: creative.requiresTopicMatch,
+          };
+        })(),
       };
     }),
     brand: project.channel.brandFrame || project.channel.name === "TrendKuro"
