@@ -403,6 +403,81 @@ export function generateOfflineSourceScript(req: ScriptRequest): GeneratedScript
   };
 }
 
+
+/**
+ * Deterministic, original Stoic story fallback for evergreen philosophy channels.
+ * It makes no historical or current-events claims, so it does not require web citations.
+ */
+export function generateOfflineStoicScript(req: ScriptRequest): GeneratedScript {
+  if (!req.topic.trim()) throw new PipelineError("CONFLICT", "The project has no topic to write about.");
+  if (!req.language || !/^(en|english)$/i.test(req.language.trim())) {
+    throw new PipelineError("PROVIDER", "Offline Stoic storytelling currently supports English only.");
+  }
+  const short = req.format === "SHORT";
+  const title = req.topic.toLowerCase().includes("cannot control")
+    ? "What You Cannot Control"
+    : req.topic.trim().replace(/\s+/g, " ").slice(0, 68);
+  const beats = [
+    {
+      heading: "The interruption",
+      narration: "At dawn, a man sat beside a quiet pond. A sudden gust scattered the pages he had carefully arranged. He reached for them, but the wind carried them farther away.",
+      imagePrompt: "Cinematic restrained 3D anime realism, Japanese-inspired garden at dawn, wooden veranda beside a still pond, contemplative samurai storyteller with long black hair tied in a ponytail and subtle white and silver-grey strands, understated charcoal clothing, loose paper pages lifted by a natural gust, medium-wide 35mm composition, soft mist, muted green and warm ivory palette, believable physics, no hat, no weapon, no combat, no text.",
+      stockQuery: "wind blowing paper garden"
+    },
+    {
+      heading: "The struggle",
+      narration: "He ran after every page, growing more frustrated with each step. The wind did not notice his anger. It did not slow down because he demanded it.",
+      imagePrompt: "Same character and garden, the man pauses on a stone path as several pages drift over the pond, profile medium shot, restrained frustration in posture, slow lateral camera drift, natural wind moving ponytail and leaves, cinematic dawn lighting, grounded realistic motion, no hat, no weapon, no combat, no text.",
+      stockQuery: "paper leaves blowing wind"
+    },
+    {
+      heading: "The choice",
+      narration: "Then he stopped. He gathered the pages within reach, let the others go, and returned to the work still in front of him. The wind had not changed. His response had.",
+      imagePrompt: "Same samurai storyteller kneels calmly on the veranda and gathers only the pages within reach while distant pages drift away across the pond, close 50mm shot on hands and paper, gentle ripples, composed posture, slow push-in, restrained natural lighting, no hat, no weapon, no combat, no text.",
+      stockQuery: "hands gathering paper pages"
+    },
+    {
+      heading: "The lesson",
+      narration: "You cannot command every outcome, every person, or every delay. You can choose your attention, your effort, and your next action. Spend your strength there.",
+      imagePrompt: "Same character stands quietly on the garden path facing the first warm light, rear three-quarter wide shot, long black ponytail with silver strands visible, dark understated clothes, pond and trees settling in the background, slow crane up and pull back, peaceful grounded atmosphere, muted charcoal green ivory palette, no hat, no weapon, no combat, no text."
+      ,stockQuery: "quiet garden sunrise silhouette"
+    }
+  ];
+  const selected = short ? beats : [...beats, {
+    heading: "Practice the distinction",
+    narration: "When something unsettles you, name what belongs to you and what does not. Your judgment belongs to you. Your preparation belongs to you. Another person's decision does not.",
+    imagePrompt: "Minimal cinematic scene of the same contemplative man placing two simple stones on a wooden table, one close to his hand and one beyond reach, warm window light, deliberate close-up, subtle camera drift, no symbols or text, no hat, no weapon.",
+    stockQuery: "hands placing stones table"
+  }];
+  const scriptData: VideoScript = normalizeMetadata({
+    title,
+    description: "A quiet story about the Stoic distinction between what happens to us and how we choose to respond. The lesson is a modern paraphrase of a Stoic principle, not a quotation attributed to an ancient philosopher.\n\n#Stoicism #SelfMastery #Discipline",
+    tags: ["Stoicism", "self mastery", "emotional control", "discipline", "inner peace", "philosophy", "patience", "personal growth"],
+    hook: {
+      narration: "The wind took what he had carefully arranged. And the harder he fought it, the more he lost.",
+      imagePrompt: "Dawn garden beside a pond, sudden gust scattering carefully arranged paper pages around a contemplative samurai storyteller with long black ponytail and silver strands, charcoal clothing, striking wide composition, natural motion, soft mist, cinematic restrained 3D realism, no hat, no weapons, no combat, no text.",
+      stockQuery: "wind scattering paper pages"
+    },
+    sections: selected,
+    cta: {
+      narration: "Master your response. Let the rest pass.",
+      imagePrompt: "Wide rear view of the same quiet storyteller beside the pond at sunrise, papers settled, trees moving gently in the breeze, slow pull-back, warm ivory light and muted green shadows, restrained cinematic 3D realism, no hat, no weapon, no combat, no text.",
+      stockQuery: "peaceful pond sunrise"
+    }
+  });
+  const scenes = planScenes(scriptData);
+  const model = "local-stoic-story-v1";
+  return {
+    model, script: scriptData, scenes,
+    stored: {
+      version: 1, model, generatedAt: new Date().toISOString(), ...scriptData,
+      timestamps: scenes.map(({ sceneIndex, kind, heading, startSeconds, endSeconds }) => ({
+        sceneIndex, kind, heading, startSeconds, endSeconds
+      }))
+    }
+  };
+}
+
 // ─────────────────────────────────────────────────────────────
 // Manus API v2 fallback
 // ─────────────────────────────────────────────────────────────
