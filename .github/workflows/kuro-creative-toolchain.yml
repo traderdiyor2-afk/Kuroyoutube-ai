@@ -32,8 +32,11 @@ jobs:
           git clone --depth 1 https://github.com/saturday06/VRM-Addon-for-Blender.git /tmp/vrm-addon
           ADDON_DIR="$(find /tmp/vrm-addon -type d -name io_scene_vrm -print -quit)"
           test -n "$ADDON_DIR"
-          export PYTHONPATH="$(dirname "$ADDON_DIR"):${PYTHONPATH:-}"
-          blender --background --python-expr "import bpy, io_scene_vrm; bpy.ops.preferences.addon_enable(module='io_scene_vrm'); assert getattr(bpy.ops.import_scene, 'vrm', None) is not None; print('KURO_VRM_ADDON=READY')"
+          BLENDER_VERSION="$(blender --version | awk 'NR==1 {print $2}' | cut -d. -f1,2)"
+          ADDON_TARGET="$HOME/.config/blender/$BLENDER_VERSION/scripts/addons/io_scene_vrm"
+          mkdir -p "$(dirname "$ADDON_TARGET")"
+          cp -a "$ADDON_DIR" "$ADDON_TARGET"
+          blender --background --python-expr "import bpy, sys; sys.path.insert(0, '$HOME/.config/blender/$BLENDER_VERSION/scripts/addons'); import io_scene_vrm; bpy.ops.preferences.addon_enable(module='io_scene_vrm'); assert getattr(bpy.ops.import_scene, 'vrm', None) is not None; print('KURO_VRM_ADDON=READY')"
           blender --background --python test_blender_character_pipeline.py | tee /tmp/kuro-retarget-test.log
           grep -q 'KURO_RETARGET_TEST=PASS' /tmp/kuro-retarget-test.log
       - name: Python syntax and MCP protocol tests
