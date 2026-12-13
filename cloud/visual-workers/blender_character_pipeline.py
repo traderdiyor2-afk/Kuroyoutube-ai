@@ -79,7 +79,7 @@ def _bone_map(armature):
             result[humanoid] = match
     return result
 
-def retarget_mixamo(source_name, target_name):
+def retarget_mixamo(source_name, target_name, bake=True):
     import bpy
     source = bpy.data.objects.get(source_name)
     target = bpy.data.objects.get(target_name)
@@ -87,11 +87,22 @@ def retarget_mixamo(source_name, target_name):
         raise ValueError("Source and target must be existing armature objects.")
     source_map, target_map = _bone_map(source), _bone_map(target)
     common = sorted(set(source_map) & set(target_map))
-    if len(common) < 5:
-        raise RuntimeError("Could not map enough humanoid bones. Expected at least 5 matching bones.")
-    # Retarget with copy-rotation constraints. This preserves the VRM rig and its rest pose.
+    required = {"hips", "spine", "head", "leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"}
+    if not required.issubset(common):
+        raise RuntimeError("Humanoid rig mapping incomplete. Missing: " + ", ".join(sorted(required - set(common))))
+    # Remove stale KURO constraints before applying a fresh retarget.
+    for pose_bone in target.pose.bones:
+        for constraint in list(pose_bone.constraints):
+            if constraint.name.startswith("KURO Mixamo "):
+                pose_bone.constraints.remove(constraint)
     bpy.context.view_layer.objects.active = target
+    bpy.ops.object.select_all(action="DESELECT")
     target.select_set(True)
+    action = source.animation_data.action if source.animation_data else None
+    if not action:
+        raise RuntimeError("The Mixamo armature has no active animation action.")
+    start = int(action.frame_range[0])
+    end = int(action.frame_range[1])
     for humanoid in common:
         constraint = target.pose.bones[target_map[humanoid]].constraints.new("COPY_ROTATION")
         constraint.name = "KURO Mixamo " + humanoid
@@ -100,7 +111,25 @@ def retarget_mixamo(source_name, target_name):
         constraint.owner_space = "LOCAL"
         constraint.target_space = "LOCAL"
         constraint.mix_mode = "REPLACE"
-    return {"mapped_bones": common, "count": len(common), "source": source.name, "target": target.name}
+    bpy.context.scene.frame_start = start
+    bpy.context.scene.frame_end = end
+    if bake:
+        # Bake evaluated constraint motion into a native target action so the source rig can be removed.
+        bpy.ops.object.mode_set(mode="POSE")
+        for bone in target.data.bones:
+            bone.select = bone.name in set(target_map.values())
+        target.data.bones.active = target.data.bones.get(target_map["hips"])
+        bpy.ops.nla.bake(frame_start=start, frame_end=end, only_selected=True,
+                         visual_keying=True, clear_constraints=True,
+                         clear_parents=False, use_current_action=True,
+                         bake_types={"POSE"})
+        bpy.ops.object.mode_set(mode="OBJECT")
+        if not target.animation_data or not target.animation_data.action:
+            raise RuntimeError("Retarget bake produced no animation action.")
+        target.animation_data.action.name = "KURO_Retarget_" + action.name
+    return {"mapped_bones": common, "count": len(common), "source": source.name,
+            "target": target.name, "frame_start": start, "frame_end": end,
+            "baked": bake, "action": target.animation_data.action.name if target.animation_data and target.animation_data.action else None}
 
 def main():
     import bpy
@@ -119,9 +148,15 @@ def main():
             raise ValueError("The opened .blend must contain the named target_armature.")
         source = import_mixamo_fbx(job["fbx_path"])
         result = {"animation": source,
-                  "retarget": retarget_mixamo(source["armature"], target.name)}
+                  "retarget": retarget_mixamo(source["armature"], target.name, bake=job.get("bake", True))}
     else:
         raise ValueError("Unsupported character pipeline action.")
+    output_blend = job.get("output_blend")
+    if output_blend:
+        destination = Path(output_blend).expanduser().resolve()
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(destination))
+        result["saved_blend"] = str(destination)
     print("KURO_CHARACTER_RESULT=" + json.dumps(result, ensure_ascii=False))
 if __name__ == "__main__":
     main()
