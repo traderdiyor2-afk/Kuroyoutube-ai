@@ -201,6 +201,15 @@ export function buildSystemInstruction(req: ScriptRequest): string {
     req.channelPrompt?.trim() ? `Channel style guide from the operator:\n${req.channelPrompt.trim()}` : "",
     req.performanceNotes?.trim() ? `Lessons from this channel's YouTube performance (apply them):\n${req.performanceNotes.trim()}` : "",
     req.growth?.trim() ?? "",
+    ...( /stoic|philosoph|self-mastery/i.test(req.niche) || /stoic|philosoph|self-mastery/i.test(req.channelPrompt ?? "") ? [
+      "TRENDKURO STOIC PRODUCTION OVERRIDE — this channel is exclusively English-language cinematic Stoic life-story animation. This rule overrides every conflicting generic KURO, mythology, book-summary, gaming, trend, and minimalist-2D instruction above.",
+      "VISUAL MEDIUM: cinematic 3D environment and restrained anime-inspired realism, not flat 2D explainer graphics. Natural dawn/dusk lighting, charcoal, muted greens, warm ivory, beige and restrained gold. Rich but grounded materials, atmospheric depth, subtle mist and deliberate camera movement.",
+      "RECURRING HOST KURO/SAMURAY: contemplative storyteller only; long black hair tied in a ponytail with a few white/silver-grey strands, no hat or helmet, understated dark charcoal clothing, calm mature demeanor. Never a fighter. No swords, combat, magic, monsters, superpowers or action spectacle.",
+      "STORY REQUIREMENT: show a believable human-scale event with a beginning, change and meaningful resolution. Translate the Stoic principle into visible behavior and a practical choice; avoid generic motivational poster imagery and empty slogans.",
+      "MOTION REQUIREMENT: describe feasible 3D movement per shot: camera dolly/track/orbit, natural breathing, hair and cloth responding to wind, water/leaves/paper movement, grounded walking only when the story calls for it. Keep character identity, hair, clothing and proportions consistent across all scenes.",
+      "AUDIO REQUIREMENT: narration is calm, warm, clear English voiceover; character stays silent unless explicitly speaking. Never fabricate a historical quotation. Use original or properly licensed minimal instrumental music and restrained natural foley only when available.",
+      "SHORT DURATION: target 20–30 seconds total for this channel's short-form stories. Use five concise scene beats where practical, with exact spoken narration and clear visual continuity."
+    ] : []),
     "FINAL KURO FORMAT OVERRIDE (non-negotiable): the very first frame is the hook, with no channel avatar, logo, branding card or intro. The final beat is a concise story meaning / lesson, with no subscribe, follow, like, comment, or watch-next request. Never add a promotional outro.",
   ]
     .filter(Boolean)
@@ -210,7 +219,7 @@ export function buildSystemInstruction(req: ScriptRequest): string {
 export function buildUserPrompt(req: ScriptRequest): string {
   return [
     `Topic: ${req.topic.trim()}`,
-    FORMAT_BRIEF[req.format],
+    (/stoic|philosoph|self-mastery/i.test(req.niche) || /stoic|philosoph|self-mastery/i.test(req.channelPrompt ?? "")) && req.format === "SHORT"\n      ? "Format: 20-30 second YouTube Short (vertical 9:16). Use a concise human-scale story, five connected cinematic beats where practical, and a clear practical Stoic takeaway."\n      : FORMAT_BRIEF[req.format],
     `Narration language: ${req.language ?? "en"}.`,
     req.targetAudience?.trim() ? `Target audience: ${req.targetAudience.trim()}.` : "",
     req.researchSources?.length
