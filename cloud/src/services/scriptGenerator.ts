@@ -368,13 +368,13 @@ export function generateOfflineSourceScript(req: ScriptRequest): GeneratedScript
     sections: selected.map(({ source, statement }, index) => ({
       heading: `Reported detail ${index + 1}`,
       narration: `The supplied source reports: ${statement}`,
-      imagePrompt: "Illustrative editorial motion graphic: animate the exact attributed sentence as kinetic typography with abstract shapes and a restrained timeline; do not depict invented evidence, screenshots, real people, logos or literal events.",
+      imagePrompt: `Editorial evidence visualization for this verified report: "${statement.slice(0, 180)}". Translate only the specific claim into a clear timeline, comparison, location-free diagram or symbolic object that accurately represents the sentence; warm ivory paper, charcoal geometry, one muted-gold accent, layered 2D composition and restrained parallax. No fabricated screenshots, real people, logos, decorative filler or on-image text.`,
       stockQuery: "editorial motion graphics",
     })),
     cta: {
-      narration: "Follow TrendKuro for clear explainers that separate sourced information from speculation.",
-      imagePrompt: "Editorial motion graphic outro with clean kinetic typography and abstract geometric movement; no logo imitation or fabricated evidence.",
-      stockQuery: "editorial motion graphics",
+      narration: "The strongest conclusion is the one the evidence can support. Keep the confirmed facts, question the gaps, and leave speculation where it belongs.",
+      imagePrompt: "A restrained editorial closing shot: verified evidence cards align into a clear, readable timeline while unsupported claims fade into the background; warm ivory paper, charcoal geometry and one muted-gold accent, slow deliberate camera pull-back, no branding, no call to action.",
+      stockQuery: "evidence timeline editorial",
     },
   });
 
