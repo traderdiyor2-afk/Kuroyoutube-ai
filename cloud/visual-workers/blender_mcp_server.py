@@ -22,8 +22,8 @@ TOOLS = [
      "inputSchema":{"type":"object","properties":{"recipe":{"type":"object"},"output":{"type":"string"}},"required":["recipe","output"],"additionalProperties":False}},
     {"name":"import_vrm","description":"Import a local VRM character asset using the installed VRM Add-on.",
      "inputSchema":{"type":"object","properties":{"vrm_path":{"type":"string"},"output_blend":{"type":"string"}},"required":["vrm_path","output_blend"],"additionalProperties":False}},
-    {"name":"retarget_mixamo_fbx","description":"Import a local Mixamo FBX and retarget it onto a local VRM character in a .blend file.",
-     "inputSchema":{"type":"object","properties":{"blend_path":{"type":"string"},"vrm_path":{"type":"string"},"fbx_path":{"type":"string"},"output_blend":{"type":"string"}},"required":["blend_path","vrm_path","fbx_path","output_blend"],"additionalProperties":False}},
+    {"name":"retarget_mixamo_fbx","description":"Import a local Mixamo FBX and retarget it onto an existing named VRM armature in a .blend file.",
+     "inputSchema":{"type":"object","properties":{"blend_path":{"type":"string"},"target_armature":{"type":"string"},"fbx_path":{"type":"string"},"output_blend":{"type":"string"}},"required":["blend_path","target_armature","fbx_path","output_blend"],"additionalProperties":False}},
 ]
 
 def _inside_workspace(value):
@@ -71,9 +71,11 @@ def call_tool(name, args):
                 _run(["-b","--python",str(ROOT/"blender_character_job.py"),"--",str(jobfile),str(output)])
             else:
                 blend=_inside_workspace(args["blend_path"])
-                vrm=_inside_workspace(args["vrm_path"])
+                target_armature=args["target_armature"]
+                if not isinstance(target_armature,str) or not target_armature.strip() or len(target_armature)>128:
+                    raise ValueError("target_armature must be a non-empty Blender object name.")
                 fbx=_inside_workspace(args["fbx_path"])
-                job={"action":"import_and_retarget","vrm_path":str(vrm),"fbx_path":str(fbx)}
+                job={"action":"retarget_existing","target_armature":target_armature,"fbx_path":str(fbx)}
                 jobfile.write_text(json.dumps(job),encoding="utf-8")
                 _run(["-b",str(blend),"--python",str(ROOT/"blender_character_job.py"),"--",str(jobfile),str(output)])
         if not output.is_file() or output.stat().st_size < 1000:
