@@ -116,8 +116,9 @@ def retarget_mixamo(source_name, target_name, bake=True):
     if bake:
         # Bake evaluated constraint motion into a native target action so the source rig can be removed.
         bpy.ops.object.mode_set(mode="POSE")
-        for bone in target.data.bones:
-            bone.select = bone.name in set(target_map.values())
+        # Blender 5.x removed Bone.select; bake all target bones. Only mapped bones
+        # carry retarget constraints; unmapped bones retain their evaluated pose.
+        bpy.ops.nla.bake(frame_start=start, frame_end=end, only_selected=False,
         target.data.bones.active = target.data.bones.get(target_map["hips"])
         bpy.ops.nla.bake(frame_start=start, frame_end=end, only_selected=True,
                          visual_keying=True, clear_constraints=True,
