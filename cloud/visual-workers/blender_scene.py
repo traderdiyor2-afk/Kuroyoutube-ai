@@ -35,6 +35,7 @@ def material(name, color, metallic=0.0, roughness=0.45):
     return mat
 
 def main():
+    global bpy
     import bpy
     spec_path, output_path = args_after_separator()
     spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
