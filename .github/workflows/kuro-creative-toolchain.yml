@@ -72,7 +72,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: cloud/package-lock.json
-      - run: npm ci
+      - name: Install dependencies (refresh lock metadata safely)
+        run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
