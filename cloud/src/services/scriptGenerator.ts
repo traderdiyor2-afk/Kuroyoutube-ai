@@ -219,7 +219,9 @@ export function buildSystemInstruction(req: ScriptRequest): string {
 export function buildUserPrompt(req: ScriptRequest): string {
   return [
     `Topic: ${req.topic.trim()}`,
-    (/stoic|philosoph|self-mastery/i.test(req.niche) || /stoic|philosoph|self-mastery/i.test(req.channelPrompt ?? "")) && req.format === "SHORT"\n      ? "Format: 20-30 second YouTube Short (vertical 9:16). Use a concise human-scale story, five connected cinematic beats where practical, and a clear practical Stoic takeaway."\n      : FORMAT_BRIEF[req.format],
+    ((/stoic|philosoph|self-mastery/i.test(req.niche) || /stoic|philosoph|self-mastery/i.test(req.channelPrompt ?? "")) && req.format === "SHORT")
+      ? "Format: 20-30 second YouTube Short (vertical 9:16). Use a concise human-scale story, five connected cinematic beats where practical, and a clear practical Stoic takeaway."
+      : FORMAT_BRIEF[req.format],
     `Narration language: ${req.language ?? "en"}.`,
     req.targetAudience?.trim() ? `Target audience: ${req.targetAudience.trim()}.` : "",
     req.researchSources?.length
