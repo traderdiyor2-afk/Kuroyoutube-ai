@@ -74,7 +74,7 @@ def _bone_map(armature):
     result = {}
     names = {_normal(b.name): b.name for b in armature.data.bones}
     for humanoid, aliases in HUMANOID_ALIASES.items():
-        match = next((names[a] for alias in aliases for a in (_normal(alias),) if a in names), None)
+        match = next((actual for alias in aliases for actual in names.values() if _normal(actual).endswith(_normal(alias))), None)
         if match:
             result[humanoid] = match
     return result
