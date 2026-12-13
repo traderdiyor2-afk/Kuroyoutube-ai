@@ -47,11 +47,20 @@ def main():
     scene = bpy.context.scene
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
-    render_engine = str(spec.get("renderEngine", "BLENDER_EEVEE_NEXT")).upper()
-    available_engines = {item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
-    if render_engine not in available_engines:
-        render_engine = "BLENDER_WORKBENCH" if "BLENDER_WORKBENCH" in available_engines else "BLENDER_EEVEE_NEXT"
-    scene.render.engine = render_engine
+    requested_engine = str(spec.get("renderEngine", "BLENDER_EEVEE")).upper()
+    # Blender's render-engine enum can be context-dependent; trust assignment, not RNA's
+    # cached enum list. Try the requested engine, then known engines supported by this build.
+    render_engine = None
+    for candidate in dict.fromkeys((requested_engine, "BLENDER_EEVEE", "BLENDER_WORKBENCH", "CYCLES")):
+        try:
+            scene.render.engine = candidate
+            render_engine = candidate
+            break
+        except TypeError:
+            continue
+    if render_engine is None:
+        raise RuntimeError("This Blender build exposes no supported render engine.")
+
     if render_engine == "BLENDER_WORKBENCH":
         scene.display.shading.light = "STUDIO"
         scene.display.shading.color_type = "MATERIAL"
