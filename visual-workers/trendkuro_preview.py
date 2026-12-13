@@ -97,7 +97,7 @@ for frame,loc in [(1,(1.0,-2.1,0.08)),(61,(0.2,-2.0,0.08)),(121,(-0.8,-2.0,0.08)
 scene.render.image_settings.media_type="VIDEO"
 file_formats = {item.identifier for item in scene.render.image_settings.bl_rna.properties["file_format"].enum_items}
 if "FFMPEG" not in file_formats:
- raise RuntimeError("This Blender build has no built-in FFmpeg video output support.")
+ raise RuntimeError("Blender video output mode did not expose its built-in FFmpeg encoder.")
 scene.render.image_settings.file_format="FFMPEG"
 scene.render.ffmpeg.format="MPEG4"
 scene.render.ffmpeg.codec="H264"
