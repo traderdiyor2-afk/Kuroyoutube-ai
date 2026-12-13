@@ -13,7 +13,7 @@ import { runOfficer } from "./officer";
 import { rescheduleOverdue } from "./overdue";
 import { findVideoToAutoPublish, publishRenderedProject } from "./publish";
 import { firstFreeSlot, formatSlot, isValidCron } from "./schedule";
-import { proposeTopic } from "./topicPlanner";
+import { isStoicTopic, proposeTopic } from "./topicPlanner";
 import { checkYouTubeVisibility } from "./youtube";
 import { SCHEDULE_GRACE_MS } from "./youtubeVisibility";
 import { CLAIM_TTL_MS, dropQueuedWan2gpClips, queueSceneClip, wan2gpWorkerStatus } from "./wan2gp";
@@ -305,7 +305,7 @@ async function nextTopic(channel: AutopilotChannel): Promise<{ topic: string; so
   const isTrendKuro = channel.name === "TrendKuro";
   // TrendKuro's backlog is now curated for Stoicism. Consume it in order; never revive legacy trend topics.
   const backlog = (channel.topicBacklog ?? "").split("\n").map((t) => t.trim()).filter(Boolean)
-    .filter((topic) => !isTrendKuro || !/gaming|minecraft|gta\s*vi|elden ring|tiktok|internet trend|viral challenge|creator|trailer|entertainment|esports/i.test(topic));
+    .filter((topic) => !isTrendKuro || isStoicTopic(topic));
   const index = backlog.findIndex(Boolean);
   if (index >= 0) {
     const topic = backlog[index];
