@@ -72,6 +72,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: cloud/package-lock.json
+      - name: Install FFmpeg
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+          ffmpeg -version | head -n 1
       - name: Install dependencies (refresh lock metadata safely)
         run: npm install --no-audit --no-fund
       - run: npm test
