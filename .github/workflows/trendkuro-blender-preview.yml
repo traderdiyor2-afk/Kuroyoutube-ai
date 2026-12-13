@@ -1,0 +1,34 @@
+name: TrendKuro Blender blocking preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Blender runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y blender libegl1 libgl1 libgbm1
+          blender --version | head -n 1
+      - name: Render blocking frame
+        env:
+          TRENDKURO_OUTPUT: ${{ runner.temp }}/trendkuro
+        run: |
+          mkdir -p "$TRENDKURO_OUTPUT"
+          blender -b -noaudio --python visual-workers/trendkuro_preview.py
+          test -s "$TRENDKURO_OUTPUT/trendkuro_blocking.png"
+          test -s "$TRENDKURO_OUTPUT/trendkuro_blocking.blend"
+      - name: Upload preview artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: trendkuro-blender-blocking-preview
+          path: ${{ runner.temp }}/trendkuro/
+          if-no-files-found: error
+          retention-days: 7
