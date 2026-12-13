@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { GeminiClient } from "./gemini";
-import { buildTopicPrompt, parseTopic, proposeTopic } from "./topicPlanner";
+import { buildTopicPrompt, isStoicTopic, parseTopic, proposeTopic } from "./topicPlanner";
 
 const REQUEST = { niche: "Personal finance", format: "SHORT" as const, recentTopics: ["Why salaries vanish by the 10th"] };
 
@@ -33,6 +33,16 @@ describe("topic planner", () => {
   it("rejects a repeat of a recent topic, ignoring case and punctuation", () => {
     expect(() => parseTopic(JSON.stringify({ topic: "why salaries VANISH by the 10th!", angle: "x" }), REQUEST.recentTopics)).toThrow(/repeated/);
     expect(parseTopic(JSON.stringify({ topic: "  Credit card   grace periods ", angle: "x" }), REQUEST.recentTopics)).toBe("Credit card grace periods");
+  });
+
+
+  it("allows grounded Stoic themes and blocks unrelated entertainment topics", () => {
+    expect(isStoicTopic("The pause before anger")).toBe(true);
+    expect(isStoicTopic("The cost of comparison")).toBe(true);
+    expect(isStoicTopic("One promise to yourself")).toBe(true);
+    expect(isStoicTopic("Minecraft 1.21 sneak peek")).toBe(false);
+    expect(isStoicTopic("A viral creator trend")).toBe(false);
+    expect(() => parseTopic(JSON.stringify({ topic: "Minecraft 1.21 sneak peek", angle: "x" }), [], { stoicOnly: true })).toThrow(/outside TrendKuro/);
   });
 
   it("retries when Gemini repeats itself", async () => {
