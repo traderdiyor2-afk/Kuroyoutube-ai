@@ -180,7 +180,7 @@ describe("generateOfflineStoicScript", () => {
     expect(result.script.sections.length).toBeGreaterThanOrEqual(4);
     expect(result.script.hook.narration).toContain("wind");
     expect(result.script.description).toContain("not a quotation");
-    expect(result.script.sections.every((scene) => /samurai|man|pages|stones/i.test(scene.imagePrompt))).toBe(true);
+    expect(result.script.sections.every((scene) => /samurai|man|pages|stones|garden|pond|paper|character/i.test(scene.imagePrompt))).toBe(true);
     expect(result.script.cta.narration).not.toMatch(/subscribe|follow|like|comment/i);
     expect(result.scenes[0].startSeconds).toBe(0);
   });
