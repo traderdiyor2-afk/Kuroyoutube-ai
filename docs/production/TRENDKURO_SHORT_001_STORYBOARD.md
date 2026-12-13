@@ -14,12 +14,12 @@ Pre-production package. This is not a rendered or approved final video. Blender 
 ## Core message
 You cannot command every event. You can choose your response.
 
-## Narration (Uzbek)
-0.0–5.0s: “Hayotda hamma narsa sen xohlagandek bo‘lmaydi.”
-5.0–10.0s: “Ba’zi narsalarni o‘zgartira olmaysan.”
-10.0–15.0s: “Ammo ularga qanday javob berishing — o‘z qo‘lingda.”
-15.0–20.0s: “Kuchingni nazorat qilolmaydigan narsalarga sarflama.”
-20.0–25.0s: “O‘zingni boshqar. Qolganini qo‘yib yubor.”
+## Narration (English — global channel master)
+0.0–5.0s: “Life will not always go your way.”
+5.0–10.0s: “Some things are beyond your control.”
+10.0–15.0s: “But how you respond is always your choice.”
+15.0–20.0s: “Stop wasting energy on what you cannot control.”
+20.0–25.0s: “Master yourself. Let the rest go.”
 
 ## Shot plan
 
@@ -36,38 +36,42 @@ You cannot command every event. You can choose your response.
 - Match cut to pond surface; one leaf lands and creates physically plausible ripples.
 - Camera: 50mm close shot, slow lateral drift; focus on leaf and ripples.
 - No impossible water behavior or exaggerated splash.
-- Narration: “Ba’zi narsalarni o‘zgartira olmaysan.”
+- Narration: “Some things are beyond your control.”
 - Sound: leaf contact, gentle water ripple; music remains below voice.
 
 ### Shot 03 — 0:10–0:15 — Choice of response
 - Return to character in medium close profile; he observes the water reflection and breathes out.
 - Camera: 65mm equivalent, slow subtle push-in; shallow but readable depth of field.
 - Hair strands move naturally; expression restrained, no exaggerated acting.
-- Narration: “Ammo ularga qanday javob berishing — o‘z qo‘lingda.”
+- Narration: “But how you respond is always your choice.”
 - Sound: breath and fabric micro-movement, barely audible.
 
 ### Shot 04 — 0:15–0:20 — Deliberate action
 - Character rises calmly and begins walking along the garden path toward the sunrise.
 - Camera: rear tracking shot, 35mm equivalent, slow stabilized follow; maintain character framing and foot contact.
 - Animation: grounded walk cycle, natural cloth secondary motion, no sliding feet.
-- Narration: “Kuchingni nazorat qilolmaydigan narsalarga sarflama.”
+- Narration: “Stop wasting energy on what you cannot control.”
 - Sound: measured wooden footsteps, cloth movement, soft garden ambience.
 
 ### Shot 05 — 0:20–0:25 — Release and resolution
 - Wide rear silhouette as the path opens into warm morning light.
 - Camera: slow crane-up/pull-back; hold final composition long enough to read.
-- Final title appears only in the last 2 seconds: “HAQIQIY KUCH — O‘ZINGNI BOSHQARISH.”
+- Final title appears only in the last 2 seconds: “TRUE STRENGTH IS SELF-MASTERY.”
 - Typography: clean, restrained, high contrast, inside vertical safe area.
-- Narration: “O‘zingni boshqar. Qolganini qo‘yib yubor.”
+- Narration: “Master yourself. Let the rest go.”
 - Music resolves gently; no trailer hit, no abrupt cutoff.
 
 ## Audio design requirements
-- Narrator: Uzbek, warm low-mid register, calm, mature, natural articulation; no imitation of a real person.
+- Narrator: English, warm low-mid register, calm, mature, natural articulation; no imitation of a real person.
 - Delivery: reflective, not shouting; pauses between sentences; target speech loudness consistent throughout.
 - Music: original instrumental underscore, minimal Japanese-inspired timbre, soft plucked strings/flute-like texture and warm sustained pad; avoid recognizable melodies or copyrighted compositions.
 - Foley: wind, distant birds, water ripple, breath, fabric, footsteps on wood/gravel.
 - Mix: narration intelligible on phone speakers; music ducked under dialogue; effects subtle and synchronized; avoid clipping and harsh high frequencies.
-- Captions: Uzbek Latin, exact narration, maximum two lines, timed to speech, no auto-generated wording errors.
+- Captions: English, exact narration, maximum two lines, timed to speech, no auto-generated wording errors.
+- Source real ambience/foley/music candidates through Openverse and verify the original page/license; prefer CC0/PDM and record attribution for CC BY.
+- Use earshot only for suitable catalogue-based designed effects; it does not generate narration or full music.
+- Use Real SFX for frame-accurate placement from a configured library once setup is verified; retain voice/music and export an SFX stem/cue report.
+- Follow `docs/production/TRENDKURO_AUDIO_ASSET_WORKFLOW.md`; include an asset/license manifest. Never use an asset whose rights are unclear.
 
 ## Blender scene breakdown
 - Scene A: garden environment, character seated, camera A.
