@@ -17,13 +17,6 @@ import { readWorkerConfig, runRender } from "../src/worker/runRender";
 
 const SECRET = "trendkuro-local-preview-secret-at-least-32-chars";
 const PROJECT_ID = "cpreviewtrendkuro0000000001";
-const BRAND = {
-  name: "TrendKuro",
-  color: "#2563EB",
-  avatarUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/channels/juumuuchannel000000000001/brand/avatar-1796765956150.jpg",
-  cta: "Follow TrendKuro for the stories behind gaming's biggest moments.",
-};
-
 const fixture = [
   {
     audioUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kokoro/cmxg1lhld000c08jxtzoyvuzn/c2d82940e020ad5a.mp3",
@@ -71,7 +64,7 @@ const fixture = [
     audioUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kokoro/cmxg1lhld000j08jxw9dnnz1f/9300fec528895d3d.mp3",
     imageUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/projects/cmxg1lcpx000a08jxe0h5ix4q/scenes/cmxg1lhld000j08jxw9dnnz1f/agnes-visual-76c5c7233d60.png",
     durationSeconds: 5.575,
-    narration: "Want daily breakdowns of the biggest creator moments? Hit subscribe and stay in the loop.",
+    narration: "The lesson is simple: trust is earned through evidence, and every record should be open to verification.",
   },
 ];
 
@@ -132,7 +125,7 @@ async function main() {
           projectId: PROJECT_ID,
           format: "SHORT",
           captions: true,
-          brand: BRAND,
+          brand: null,
           maxBytes: 50 * 1024 * 1024,
           upload: { url: `${base}/upload/video.mp4`, method: "PUT", headers: { "Content-Type": "video/mp4" } },
           scenes,
@@ -159,7 +152,7 @@ async function main() {
     }));
     if (result.outcome === "ignored") throw new Error(`Preview render unexpectedly skipped: ${result.reason}`);
     const meta = await getVideoMetadata(uploadPath);
-    const expectedSeconds = totalFrames(scenes, { ...BRAND, avatarSrc: null }) / FPS;
+    const expectedSeconds = totalFrames(scenes, null) / FPS;
     const checks: Array<[string, boolean]> = [
       ["mock webhook completed without a publish response", events.map((event) => event.event).join(",") === "started,rendered"],
       ["real project assets rendered", result.outcome === "rendered"],
