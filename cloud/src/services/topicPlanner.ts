@@ -34,7 +34,7 @@ const normalise = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/g
 export function isStoicTopic(topic: string): boolean {
   const value = normalise(topic);
   const disallowed = /\b(gaming|esports|minecraft|gta|elden ring|tiktok|viral trend|creator drama|trailer|celebrity|superhero|battle|combat|magic|fantasy|gameplay|release date)\b/i;
-  const allowed = /\b(stoic|stoicism|philosoph|self mastery|self control|discipline|patience|resilien|solitude|attention|time|responsibility|meaning|control|anger|comparison|promise|habit|watching|reality|truth|lie|choice|motivation|expectation|silence|thought|argument|win|light|day|road|path|courage|fear|loss|failure|adversity|acceptance|focus|integrity|silence|ego|mortality|regret|change|uncertainty|comfort|consistency|boundaries|judg(e)?ment|letting go|inner peace|hardship|gratitude|honesty|perseverance|temptation|envy|revenge|forgiveness|purpose|character|virtue|wisdom|temperance|justice|memento mori|amor fati)\b/i;
+  const allowed = /\b(stoic|stoicism|philosoph|self mastery|self control|discipline|patience|resilien|solitude|attention|time|responsibility|meaning|control|anger|comparison|promise|habit|watching|reality|truth|lie|choice|motivation|expectation\\w*|silence|thought\\w*|drama|argument|win|light|day|road|path|courage|fear|loss|failure|adversity|acceptance|focus|integrity|silence|ego|mortality|regret|change|uncertainty|comfort|consistency|boundaries|judg(e)?ment|letting go|inner peace|hardship|gratitude|honesty|perseverance|temptation|envy|revenge|forgiveness|purpose|character|virtue|wisdom|temperance|justice|memento mori|amor fati)\b/i;
   return !disallowed.test(value) && allowed.test(value);
 }
 
