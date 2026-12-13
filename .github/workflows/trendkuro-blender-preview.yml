@@ -2,6 +2,12 @@ name: TrendKuro Blender blocking preview
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/minimalist-2d-storytelling
+    paths:
+      - 'visual-workers/trendkuro_preview.py'
+      - '.github/workflows/trendkuro-blender-preview.yml'
 
 permissions:
   contents: read
