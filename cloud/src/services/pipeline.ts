@@ -168,13 +168,14 @@ export async function generateProjectScript(projectId: string) {
     researchSources,
   };
   // Free-only mode: try the configured LLM first. On provider exhaustion/outage, use only
-  // already-saved research summaries; the deterministic fallback fails closed without evidence.
+  // saved research for factual channels, or original source-independent Stoic storytelling for philosophy channels.
   let result: Awaited<ReturnType<typeof generateScript>>;
   try {
     result = await generateScript(scriptRequest);
   } catch (error) {
     if (!(error instanceof PipelineError) || error.code !== "PROVIDER") throw error;
-    const stoicEditorial = /stoic|philosoph|self-mastery/i.test(project.channel.niche) || /stoic|philosoph|self-mastery/i.test(project.channel.defaultScriptPrompt ?? "");\n    result = stoicEditorial ? generateOfflineStoicScript(scriptRequest) : generateOfflineSourceScript(scriptRequest);
+    const stoicEditorial = /stoic|philosoph|self-mastery/i.test(project.channel.niche) || /stoic|philosoph|self-mastery/i.test(project.channel.defaultScriptPrompt ?? "");
+    result = stoicEditorial ? generateOfflineStoicScript(scriptRequest) : generateOfflineSourceScript(scriptRequest);
   }
 
   return prisma.$transaction(async (tx) => {
