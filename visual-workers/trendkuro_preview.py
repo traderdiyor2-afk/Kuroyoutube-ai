@@ -92,9 +92,17 @@ for frame,loc in [(1,(1.0,-2.1,0.08)),(61,(0.2,-2.0,0.08)),(121,(-0.8,-2.0,0.08)
 # default keyframe interpolation here for cross-version compatibility.
 
 # Render MP4 animatic; no voice/music is embedded until real audio assets exist.
-scene.render.image_settings.file_format="PNG"
-scene.render.filepath=os.path.join(OUT,"frame_")
+# Use Blender's own FFmpeg encoder. Fail early if this Blender build lacks it.
+file_formats = scene.render.image_settings.bl_rna.properties["file_format"].enum_items
+if "FFMPEG" not in file_formats:
+ raise RuntimeError("This Blender build has no built-in FFmpeg output support; use the official Blender release build.")
+scene.render.image_settings.file_format="FFMPEG"
+scene.render.ffmpeg.format="MPEG4"
+scene.render.ffmpeg.codec="H264"
+scene.render.ffmpeg.constant_rate_factor="MEDIUM"
+scene.render.ffmpeg.ffmpeg_preset="GOOD"
+scene.render.filepath=os.path.join(OUT,"trendkuro_25s_animatic.mp4")
 scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"trendkuro_25s_animatic.blend"))
 bpy.ops.render.render(animation=True)
-print("TRENDKURO_FRAMES_OK",scene.render.filepath)
+print("TRENDKURO_ANIMATIC_OK",scene.render.filepath)
