@@ -4,12 +4,10 @@ import { generateGeminiJson, parseJsonText, sanitizeSchema, type GeminiClient } 
 import { searchTrendEvidence, type TrendEvidence } from "./trendResearch";
 
 /** Groq picks the next video for a channel when the operator's topic backlog is empty. */
-
 const TopicSchema = z.object({
   topic: z.string().min(8).max(200).describe("One specific video idea, phrased the way a viewer would search for it."),
   angle: z.string().max(300).describe("The hook or unique angle that makes this worth watching."),
 });
-
 const TOPIC_JSON_SCHEMA = sanitizeSchema(z.toJSONSchema(TopicSchema));
 
 export interface TopicRequest {
@@ -18,13 +16,9 @@ export interface TopicRequest {
   language?: string;
   format: VideoFormat;
   channelPrompt?: string | null;
-  /** AI model's lessons from the channel's YouTube stats (see analytics.ts). */
   performanceNotes?: string | null;
-  /** Growth goal brief and the Growth Lab mastermind's strategy (see growthGoal.ts). */
   growth?: string | null;
-  /** Newest first. The planner must not repeat or paraphrase these. */
   recentTopics: string[];
-  /** Optional recent source leads from Firecrawl; summaries are leads, not proof. */
   trendEvidence?: TrendEvidence[];
 }
 
@@ -34,7 +28,7 @@ const normalise = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/g
 export function isStoicTopic(topic: string): boolean {
   const value = normalise(topic);
   const disallowed = /\b(gaming|esports|minecraft|gta|elden ring|tiktok|viral trend|creator drama|trailer|celebrity|superhero|battle|combat|magic|fantasy|gameplay|release date)\b/i;
-  const allowed = /\b(stoic|stoicism|philosoph|self mastery|self control|discipline|patience|resilien|solitude|attention|time|responsibility|meaning|control|anger|comparison|promise|habit|watching|reality|truth|lie|choice|motivation|expectation\w*|silence|thought\w*|drama|argument|win|light|day|road|path|courage|fear|loss|failure|adversity|acceptance|focus|integrity|silence|ego|mortality|regret|change|uncertainty|comfort|consistency|boundaries|judg(e)?ment|letting go|inner peace|hardship|gratitude|honesty|perseverance|temptation|envy|revenge|forgiveness|purpose|character|virtue|wisdom|temperance|justice|memento mori|amor fati)\b/i;
+  const allowed = /\b(stoic|stoicism|philosoph|self mastery|self control|discipline|patience|resilien|solitude|attention|time|responsibility|meaning|control|anger|comparison|promise|habit|watching|reality|truth|lie|choice|motivation|expectation\w*|silence|thought\w*|drama|argument|win|light|day|road|path|courage|fear|loss|failure|adversity|acceptance|focus|integrity|ego|mortality|regret|change|uncertainty|comfort|consistency|boundaries|judg(e)?ment|letting go|inner peace|hardship|gratitude|honesty|perseverance|temptation|envy|revenge|forgiveness|purpose|character|virtue|wisdom|temperance|justice|memento mori|amor fati)\b/i;
   return !disallowed.test(value) && allowed.test(value);
 }
 
@@ -54,22 +48,18 @@ export function buildTopicPrompt(req: TopicRequest): { system: string; prompt: s
     req.channelPrompt?.trim() ? `Channel style guide:\n${req.channelPrompt.trim()}` : "",
     req.performanceNotes?.trim() ? `Lessons from this channel's YouTube performance (apply them):\n${req.performanceNotes.trim()}` : "",
     req.growth?.trim() ?? "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ].filter(Boolean).join("\n");
   const prompt = [
     `Format: ${req.format === "SHORT" ? "a YouTube Short under 60 seconds" : "a 6-8 minute long-form video"}.`,
     req.targetAudience?.trim() ? `Audience: ${req.targetAudience.trim()}.` : "",
     `Write the topic in language: ${req.language ?? "en"}.`,
-    req.trendEvidence?.length
+    req.trendEvidence?.length && !stoicEditorial
       ? `Recent trend leads (use only to identify timely story candidates; verify claims independently):\n${req.trendEvidence.slice(0, 10).map((item) => `- ${item.title} [${item.source}]${item.publishedAt ? ` (${item.publishedAt})` : ""}: ${item.summary} Source: ${item.url}`).join("\n")}`
       : "No live trend feed is available; choose the strongest non-repetitive topic from durable knowledge.",
     req.recentTopics.length
       ? `Already covered (do not repeat or closely paraphrase):\n${req.recentTopics.slice(0, 40).map((t) => `- ${t}`).join("\n")}`
       : "This is the channel's first video.",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ].filter(Boolean).join("\n");
   return { system, prompt };
 }
 
@@ -77,8 +67,11 @@ export function parseTopic(text: string | undefined, recentTopics: string[], opt
   const parsed = TopicSchema.safeParse(parseJsonText(text));
   if (!parsed.success) throw new Error(`Groq topic did not match the schema: ${z.prettifyError(parsed.error)}`);
   const topic = parsed.data.topic.replace(/\s+/g, " ").trim();
-  if (options.stoicOnly && !isStoicTopic(topic)) {\n    throw new Error("Topic is outside TrendKuro Stoic editorial scope: " + topic);\n  }\n  if (recentTopics.some((t) => normalise(t) === normalise(topic))) {
-    throw new Error(`Groq repeated a recent topic: "${topic}"`); // retried by generateGeminiJson
+  if (options.stoicOnly && !isStoicTopic(topic)) {
+    throw new Error("Topic is outside TrendKuro Stoic editorial scope: " + topic);
+  }
+  if (recentTopics.some((t) => normalise(t) === normalise(topic))) {
+    throw new Error(`Groq repeated a recent topic: "${topic}"`);
   }
   return topic;
 }
@@ -92,16 +85,18 @@ export async function proposeTopic(
   try {
     if (!stoicEditorial) trendEvidence = await searchTrendEvidence(req.niche, req.targetAudience, { fetcher: options.trendFetcher });
   } catch {
-    // Research outages must not stall the content factory; the LLM still gets the channel's
-    // niche, performance lessons and backlog and can choose a durable topic.
+    // Research outages must not stall the content factory; the LLM can choose a durable topic.
   }
-  const { system, prompt } = buildTopicPrompt({ ...req, trendEvidence: trendEvidence.length ? trendEvidence : req.trendEvidence });
+  const { system, prompt } = buildTopicPrompt({
+    ...req,
+    trendEvidence: stoicEditorial ? undefined : (trendEvidence.length ? trendEvidence : req.trendEvidence),
+  });
   const { model, value } = await generateGeminiJson({
     task: "Topic planning",
     systemInstruction: system,
     prompt,
     responseJsonSchema: TOPIC_JSON_SCHEMA,
-    parse: (text) => parseTopic(text, req.recentTopics, { stoicOnly }),
+    parse: (text) => parseTopic(text, req.recentTopics, { stoicOnly: stoicEditorial }),
     ...options,
   });
   return { topic: value, model, ...(trendEvidence.length ? { researchSources: trendEvidence } : {}) };
