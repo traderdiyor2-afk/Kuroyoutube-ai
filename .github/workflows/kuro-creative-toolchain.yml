@@ -26,6 +26,14 @@ jobs:
         run: |
           blender --version
           ffmpeg -version | head -n 1
+      - name: Install official VRM Add-on and test Mixamo retarget
+        working-directory: cloud/visual-workers
+        run: |
+          git clone --depth 1 https://github.com/saturday06/VRM-Addon-for-Blender.git /tmp/vrm-addon
+          export PYTHONPATH="/tmp/vrm-addon/src:${PYTHONPATH:-}"
+          blender --background --python-expr "import bpy, io_scene_vrm; bpy.ops.preferences.addon_enable(module='io_scene_vrm'); assert getattr(bpy.ops.import_scene, 'vrm', None) is not None; print('KURO_VRM_ADDON=READY')"
+          blender --background --python test_blender_character_pipeline.py | tee /tmp/kuro-retarget-test.log
+          grep -q 'KURO_RETARGET_TEST=PASS' /tmp/kuro-retarget-test.log
       - name: Python syntax and MCP protocol tests
         working-directory: cloud/visual-workers
         run: |
