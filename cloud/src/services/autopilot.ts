@@ -302,7 +302,9 @@ async function findSlotsToPlan(channels: AutopilotChannel[], now: Date) {
 }
 
 async function nextTopic(channel: AutopilotChannel): Promise<{ topic: string; source: string; researchSources: Array<{ title: string; url: string; summary: string; publishedAt: string | null; source: "news" | "web" }> }> {
-  const backlog = (channel.topicBacklog ?? "").split("\n").map((t) => t.trim());
+  const isTrendKuro = channel.name === "TrendKuro";
+  // Ignore any legacy backlog on TrendKuro so old gaming/trend topics cannot leak into the new direction.
+  const backlog = isTrendKuro ? [] : (channel.topicBacklog ?? "").split("\n").map((t) => t.trim());
   const index = backlog.findIndex(Boolean);
   if (index >= 0) {
     const topic = backlog[index];
@@ -317,13 +319,26 @@ async function nextTopic(channel: AutopilotChannel): Promise<{ topic: string; so
     select: { topic: true, title: true },
   });
   const proposal = await proposeTopic({
-    niche: channel.niche,
-    targetAudience: channel.targetAudience,
-    language: channel.language,
+    niche: isTrendKuro
+      ? "Stoicism, philosophical storytelling, self-mastery and practical life lessons"
+      : channel.niche,
+    targetAudience: isTrendKuro
+      ? "Viewers seeking thoughtful, practical guidance on discipline, resilience, patience and a meaningful life"
+      : channel.targetAudience,
+    language: isTrendKuro ? "uz" : channel.language,
     format: channel.defaultFormat,
-    channelPrompt: channel.defaultScriptPrompt,
-    performanceNotes: channel.learnFromAnalytics ? channel.performanceNotes : null,
-    growth: growthBrief("topic", channel.growthGoal, channel.mastermind ? channel.mastermindNotes : null),
+    channelPrompt: isTrendKuro
+      ? [
+          "TRENDKURO IS EXCLUSIVELY a cinematic philosophical storytelling channel.",
+          "Topics: Stoicism, self-mastery, discipline, patience, resilience, solitude, attention, time, responsibility and meaning.",
+          "Every video must tell one concise human story, explain one useful idea and end with a grounded practical takeaway.",
+          "No gaming, esports, trend news, creator drama, entertainment releases, battles, superheroes, magic or fantasy action.",
+          "Visual identity: recurring calm samurai storyteller; no hat; long black ponytail with a few white/silver-grey strands; restrained charcoal clothing; natural cinematic environments.",
+          "Never invent quotations or attribute paraphrases to historical philosophers. Avoid hollow slogans and clickbait.",
+        ].join("\n")
+      : channel.defaultScriptPrompt,
+    performanceNotes: isTrendKuro ? null : channel.learnFromAnalytics ? channel.performanceNotes : null,
+    growth: isTrendKuro ? null : growthBrief("topic", channel.growthGoal, channel.mastermind ? channel.mastermindNotes : null),
     recentTopics: recent.flatMap((p) => [p.title, p.topic].filter((t): t is string => Boolean(t))),
   });
   return { topic: proposal.topic, source: proposal.researchSources?.length ? "Gemini + Firecrawl trend research" : "Gemini", researchSources: proposal.researchSources ?? [] };
