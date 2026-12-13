@@ -78,8 +78,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y ffmpeg
           ffmpeg -version | head -n 1
-      - name: Install dependencies (refresh lock metadata safely)
-        run: npm install --no-audit --no-fund
+      - name: Synchronize lockfile for Three.js
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install dependencies from lockfile
+        run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
