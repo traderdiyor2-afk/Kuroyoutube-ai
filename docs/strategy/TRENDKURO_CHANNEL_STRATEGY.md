@@ -1,10 +1,18 @@
-# TrendKuro — Channel Strategy v1.0
+# TrendKuro — Channel Strategy v1.1
 
 ## Canonical direction
 TrendKuro publishes ONLY cinematic philosophical storytelling: Stoicism, self-mastery, discipline, patience, resilience, solitude, responsibility, time, meaning, and practical life lessons. This replaces the previous gaming/trend-explainer direction for all future content planning.
 
 ## Audience promise
-Every video gives the viewer one clear idea they can apply in real life, expressed through a memorable short story rather than generic motivational slogans.
+Every video gives the viewer one clear idea they can apply in real life, expressed through a memorable short story rather than generic motivational slogans. The primary audience is global; all primary narration and on-screen captions are in clear, internationally understandable English.
+
+## Language and voice
+- Primary narration: English for every Short and long-form video.
+- Delivery: natural, calm, warm, grounded, emotionally controlled; neutral internationally intelligible accent.
+- Avoid exaggerated trailer delivery, robotic pacing, slang-heavy phrasing, and region-specific idioms that reduce global comprehension.
+- English captions must match the final spoken words exactly.
+- Scripts should use simple, vivid, globally understandable English without flattening the philosophical meaning.
+- Do not silently substitute Uzbek narration. Any additional language version must be a separate, explicitly planned localization.
 
 ## Editorial pillars
 1. Stoic practice: control vs. what cannot be controlled; judgment; emotional discipline.
@@ -30,20 +38,21 @@ Every video gives the viewer one clear idea they can apply in real life, express
 - No gaming visuals, trend-news visuals, unrelated anime inserts, generic stock montages, or unrelated channel branding.
 
 ## Audio identity
-- Original narration, consistent calm and grounded voice.
+- English narration is the primary voice track, with a consistent calm and grounded delivery.
 - Original or properly licensed music only; no unlicensed commercial tracks.
 - Purposeful foley and sound design: wind, rain, water, footsteps, fabric, room tone, birds, wood, paper.
 - No excessive whooshes, trailer booms, combat sounds, or distracting effects.
 - Narration intelligibility takes priority. Music must be ducked under speech and checked on phone speakers.
+- Free-first production: do not call paid generation endpoints or incur API charges without explicit user approval. If a genuinely free voice/audio route cannot be verified, report the limitation rather than implying assets were generated.
 
 ## Production pipeline
 1. Editorial brief and factual/source check.
-2. Script and beat sheet.
+2. English script and beat sheet.
 3. Storyboard and animatic with timing, camera, blocking, and shot continuity.
 4. Blender scene build and render; reusable character/environment assets.
 5. Blender helper tools/add-ons only where verified and useful (VRM import/rigging, Mixamo retargeting if compatible, Python automation/bridge). Do not claim an add-on or live bridge is connected until a health check passes.
-6. Voice recording/TTS, original music and foley/SFX.
-7. Edit, mix, captions, color and export using the established render pipeline.
+6. English voice recording/TTS, original music and foley/SFX.
+7. Edit, mix, English captions, color and export using the established render pipeline.
 8. QC: story clarity, character consistency, animation artifacts, frame pacing, audio clipping, speech intelligibility, captions, vertical safe areas, final file playback.
 9. Publish only after configured YouTube OAuth and explicit channel publishing authorization are confirmed.
 
