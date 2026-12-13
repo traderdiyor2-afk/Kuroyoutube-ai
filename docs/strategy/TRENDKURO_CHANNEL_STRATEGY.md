@@ -43,6 +43,9 @@ Every video gives the viewer one clear idea they can apply in real life, express
 - Purposeful foley and sound design: wind, rain, water, footsteps, fabric, room tone, birds, wood, paper.
 - No excessive whooshes, trailer booms, combat sounds, or distracting effects.
 - Narration intelligibility takes priority. Music must be ducked under speech and checked on phone speakers.
+- Default audio sourcing for every future video: Openverse for verified openly licensed recordings/music, earshot for suitable catalogue-based effects, and Real SFX for frame-accurate SFX placement/mixing once its runtime setup passes.
+- These tools do not replace one another: Openverse discovers licensed source recordings; earshot creates effects from its public-domain catalogue but does not create speech or full music; Real SFX places real recordings from a configured library and is not itself a sound library or generator.
+- Verify each Openverse source page and exact license; prefer CC0/PDM, preserve full attribution for CC BY, and reject NC assets for monetized use. Keep a per-video provenance/credits manifest.
 - Free-first production: do not call paid generation endpoints or incur API charges without explicit user approval. If a genuinely free voice/audio route cannot be verified, report the limitation rather than implying assets were generated.
 
 ## Production pipeline
@@ -54,7 +57,7 @@ Every video gives the viewer one clear idea they can apply in real life, express
 6. English voice recording/TTS, original music and foley/SFX.
 7. Edit, mix, English captions, color and export using the established render pipeline.
 8. QC: story clarity, character consistency, animation artifacts, frame pacing, audio clipping, speech intelligibility, captions, vertical safe areas, final file playback.
-9. Publish only after configured YouTube OAuth and explicit channel publishing authorization are confirmed.
+10. Publish only after configured YouTube OAuth and explicit channel publishing authorization are confirmed.
 
 ## Quality gates
 - Each shot must support the sentence being spoken.
