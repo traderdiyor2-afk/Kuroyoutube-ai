@@ -179,6 +179,9 @@ describe("generateOfflineSourceScript", () => {
     expect(result.script.sections[0].narration).toContain("The official trailer was published");
     expect(result.script.description).toContain("https://studio.example/trailer");
     expect(result.stored.researchSources).toHaveLength(3);
+    expect(result.script.cta.narration).not.toMatch(/subscribe|follow|like|comment|watch next/i);
+    expect(result.script.cta.narration).toMatch(/evidence|confirmed facts|speculation/i);
+    expect(result.script.sections.every((section) => section.imagePrompt.includes(section.narration.slice(0, 40)))).toBe(true);
   });
 
   it("respects the configured section cap for Flow-only Shorts", () => {
