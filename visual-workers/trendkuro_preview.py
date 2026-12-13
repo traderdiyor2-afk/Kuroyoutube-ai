@@ -88,10 +88,8 @@ for frame,loc in [(1,(1.0,-2.1,0.08)),(61,(0.2,-2.0,0.08)),(121,(-0.8,-2.0,0.08)
  key_loc(leaf,frame,loc)
 
 # Linear camera drift, smooth breathing.
-for obj in bpy.data.objects:
- if obj.animation_data and obj.animation_data.action:
-  for fc in obj.animation_data.action.fcurves:
-   for kp in fc.keyframe_points: kp.interpolation="BEZIER"
+# Blender 5.x stores animation curves in layered Actions; retain Blender's
+# default keyframe interpolation here for cross-version compatibility.
 
 # Render MP4 animatic; no voice/music is embedded until real audio assets exist.
 scene.render.image_settings.file_format="FFMPEG"
