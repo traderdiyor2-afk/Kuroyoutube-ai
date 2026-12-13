@@ -17,17 +17,17 @@ function blenderSpec(scene: RenderJobScene, width: number, height: number) {
   const text = `${scene.visualPrompt ?? ""} ${scene.narrationText ?? ""}`.toLowerCase();
   const objects: Array<Record<string, unknown>> = [];
   if (/planet|earth|moon|orb|sphere/.test(text)) {
-    objects.push({ name: "Primary celestial body", shape: "sphere", color: "#2878D0", location: [0, 0, 0], scale: [1.5, 1.5, 1.5], motion: { from: [0, 0, 0], to: [0.35, 0, 0.3], rotationDegrees: 90 } });
-    if (/orbit|ring|satellite/.test(text)) objects.push({ name: "Orbital path", shape: "torus", color: "#E9B44C", location: [0, 0, 0], scale: [2.4, 2.4, 0.08], motion: { from: [0, 0, 0], to: [0, 0, 0.25], rotationDegrees: 35 } });
+    objects.push({ name: "Primary celestial body", shape: "sphere", color: "#B99A58", location: [0, 0, 0], scale: [1.5, 1.5, 1.5], motion: { from: [0, 0, 0], to: [0.35, 0, 0.3], rotationDegrees: 90 } });
+    if (/orbit|ring|satellite/.test(text)) objects.push({ name: "Orbital path", shape: "torus", color: "#C5A45C", location: [0, 0, 0], scale: [2.4, 2.4, 0.08], motion: { from: [0, 0, 0], to: [0, 0, 0.25], rotationDegrees: 35 } });
   } else if (/vehicle|car|truck|bus/.test(text)) {
-    objects.push({ name: "Vehicle body", shape: "cube", color: "#2878D0", location: [0, 0, 0], scale: [2.0, 0.65, 0.55], motion: { from: [-0.5, 0, 0], to: [0.8, 0, 0.1], rotationDegrees: 0 } });
-    for (const x of [-1.25, 1.25]) objects.push({ name: "Vehicle wheel", shape: "cylinder", color: "#252A34", location: [x, 0, -0.65], scale: [0.48, 0.48, 0.22], rotation: [Math.PI / 2, 0, 0], motion: { from: [x, 0, -0.65], to: [x, 0, -0.65], rotationDegrees: 180 } });
+    objects.push({ name: "Vehicle body", shape: "cube", color: "#B99A58", location: [0, 0, 0], scale: [2.0, 0.65, 0.55], motion: { from: [-0.5, 0, 0], to: [0.8, 0, 0.1], rotationDegrees: 0 } });
+    for (const x of [-1.25, 1.25]) objects.push({ name: "Vehicle wheel", shape: "cylinder", color: "#34312E", location: [x, 0, -0.65], scale: [0.48, 0.48, 0.22], rotation: [Math.PI / 2, 0, 0], motion: { from: [x, 0, -0.65], to: [x, 0, -0.65], rotationDegrees: 180 } });
   } else if (/building|architecture|tower|skyscraper/.test(text)) {
-    objects.push({ name: "Main structure", shape: "cube", color: "#2878D0", location: [0, 0, 0], scale: [0.9, 0.9, 2.2], motion: { from: [0, 0, 0], to: [0, 0, 0.25], rotationDegrees: 8 } });
-    objects.push({ name: "Side structure", shape: "cube", color: "#E9B44C", location: [1.5, 0.4, -0.3], scale: [0.55, 0.55, 1.4], motion: { from: [1.5, 0.4, -0.3], to: [1.5, 0.4, 0], rotationDegrees: 4 } });
+    objects.push({ name: "Main structure", shape: "cube", color: "#B99A58", location: [0, 0, 0], scale: [0.9, 0.9, 2.2], motion: { from: [0, 0, 0], to: [0, 0, 0.25], rotationDegrees: 8 } });
+    objects.push({ name: "Side structure", shape: "cube", color: "#C5A45C", location: [1.5, 0.4, -0.3], scale: [0.55, 0.55, 1.4], motion: { from: [1.5, 0.4, -0.3], to: [1.5, 0.4, 0], rotationDegrees: 4 } });
   } else if (/machine|engine|motor|gear|mechanism/.test(text)) {
-    objects.push({ name: "Machine housing", shape: "cube", color: "#2878D0", location: [0, 0, 0], scale: [1.35, 0.8, 0.8], motion: { from: [0, 0, 0], to: [0.15, 0, 0.1], rotationDegrees: 12 } });
-    objects.push({ name: "Rotating mechanism", shape: "torus", color: "#E9B44C", location: [0, -0.85, 0.1], scale: [0.72, 0.72, 0.16], motion: { from: [0, -0.85, 0.1], to: [0, -0.85, 0.1], rotationDegrees: 300 } });
+    objects.push({ name: "Machine housing", shape: "cube", color: "#B99A58", location: [0, 0, 0], scale: [1.35, 0.8, 0.8], motion: { from: [0, 0, 0], to: [0.15, 0, 0.1], rotationDegrees: 12 } });
+    objects.push({ name: "Rotating mechanism", shape: "torus", color: "#C5A45C", location: [0, -0.85, 0.1], scale: [0.72, 0.72, 0.16], motion: { from: [0, -0.85, 0.1], to: [0, -0.85, 0.1], rotationDegrees: 300 } });
   }
   if (!objects.length) return null;
   return {
