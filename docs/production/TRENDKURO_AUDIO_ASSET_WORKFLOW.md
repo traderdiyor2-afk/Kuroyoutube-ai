@@ -32,16 +32,26 @@ This is the default audio sourcing and sound-design workflow for EVERY future Tr
 3. Real SFX to place and mix chosen real recordings against the video cue sheet.
 4. If none is suitable and rights cannot be verified, keep the moment quiet. Never substitute an unlicensed or misleading asset.
 
+## Selection rule — relevance over quantity
+- Do NOT use all three tools on every video just because they are available. Choose only the source/tool that solves a real audible need in that specific scene.
+- Every cue must have a storyboard reason: it reinforces the action, location, mood, or transition. If removing it makes the scene clearer or more natural, leave it out.
+- Silence and natural room tone are valid. Do not fill every gap, add a sound to every cut, or stack near-duplicate ambience layers.
+- Reject sounds that are technically available but contextually wrong, too loud, repetitive, artificial-sounding, distracting, or legally unclear.
+- Use the minimum effective number of cues. Prefer one well-matched recording over several generic layers.
+- Music is optional per video and per scene. Use it only when it supports the emotional arc without competing with narration; no music is better than unsuitable music.
+- Do not use earshot, Openverse, or Real SFX merely to show that a tool was used. Tool choice follows the scene, not the other way around.
+
 ## Per-video process
-1. Create a cue sheet from the storyboard: cue ID, shot, timecode, target frame, event, intended texture, duration, level priority, source tool, asset ID.
-2. Search Openverse once per sound family needed (wind, birds, water, footsteps, fabric, rain, paper, wood, etc.). Keep a shortlist and avoid unnecessary repeat searches.
-3. Verify every source page/license and download the selected files. Prefer CC0/PDM; capture attribution for CC BY.
-4. Use earshot only for discrete effects that its catalogue can genuinely represent (e.g. subtle paper movement, soft wooden tap, a restrained accent), not as a replacement for recorded natural ambience or music.
-5. Use Real SFX (once installed and verified) to align cues to exact frames. Preserve dialogue and music; duck effects under narration.
-6. Mix narration first, music second, SFX third. Keep narration intelligible on phone speakers; avoid hard clipping and distracting transients.
-7. Export final MP4 and a separate audio stem package. Include credits and the asset manifest with the project.
-8. Run technical checks on the EXPORTED MP4, not only source WAVs: duration, sample rate, channels, integrated loudness/true peak, clipping, silence, and audio/video sync.
-9. Provide a short listening checklist with timestamps for the user to review on headphones and phone speakers. Automated measurements do not replace human listening.
+1. Read the storyboard and create a cue sheet only for audible events that genuinely matter: cue ID, shot, timecode, target frame, event, intended texture, duration, level priority, source tool, asset ID. Mark optional cues as optional.
+2. For each required cue, choose the most appropriate route: Openverse for suitable verified real recordings/music; earshot for a suitable catalogue-generated effect; Real SFX for frame-accurate placement from a configured real-sound library. A tool may be skipped entirely.
+3. Search only for the sound families actually needed in that video. Keep a small shortlist; do not download a large generic sound pack.
+4. Verify every selected Openverse source page/license before download. Prefer CC0/PDM; capture attribution for CC BY. Reject unclear or incompatible licenses.
+5. Use earshot only when its catalogue can genuinely produce the intended effect; do not force a poor match.
+6. Use Real SFX only when installed/configured and when precise cue placement is useful. Preserve dialogue/music; duck effects under narration.
+7. Mix narration first, then optional music, then only necessary SFX. Keep narration intelligible on phone speakers; avoid hard clipping and distracting transients.
+8. Export final MP4 and only the necessary stems. Include credits and the asset manifest with the project.
+9. Run technical checks on the EXPORTED MP4: duration, sample rate, channels, loudness/true peak, clipping, silence, and audio/video sync.
+10. Provide a short listening checklist with timestamps for review on headphones and phone speakers. Automated measurements do not replace human listening.
 
 ## Licence and provenance manifest
 For every used asset, store:
