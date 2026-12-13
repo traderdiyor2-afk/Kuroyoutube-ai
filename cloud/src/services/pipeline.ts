@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { EDITABLE_STATUSES, RENDERABLE_STATUSES } from "@/lib/statuses";
 import { uploadObject } from "@/lib/storage";
 import { dispatchRenderWorkflow } from "./renderDispatcher";
-import { estimateSpeechSeconds, generateOfflineSourceScript, generateScript, type ScriptRequest } from "./scriptGenerator";
+import { estimateSpeechSeconds, generateOfflineSourceScript, generateOfflineStoicScript, generateScript, type ScriptRequest } from "./scriptGenerator";
 import { DEFAULT_VOICE, synthesizeSpeech } from "./ttsGenerator";
 import { voiceForLanguage } from "@/lib/voices";
 import { queueKokoroVoice } from "./kokoroVoice";
@@ -174,7 +174,7 @@ export async function generateProjectScript(projectId: string) {
     result = await generateScript(scriptRequest);
   } catch (error) {
     if (!(error instanceof PipelineError) || error.code !== "PROVIDER") throw error;
-    result = generateOfflineSourceScript(scriptRequest);
+    const stoicEditorial = /stoic|philosoph|self-mastery/i.test(project.channel.niche) || /stoic|philosoph|self-mastery/i.test(project.channel.defaultScriptPrompt ?? "");\n    result = stoicEditorial ? generateOfflineStoicScript(scriptRequest) : generateOfflineSourceScript(scriptRequest);
   }
 
   return prisma.$transaction(async (tx) => {
