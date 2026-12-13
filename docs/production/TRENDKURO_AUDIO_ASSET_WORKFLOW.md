@@ -16,7 +16,7 @@ This is the default audio sourcing and sound-design workflow for EVERY future Tr
 ### 2. earshot — designed/assembled sound effects
 - Repository: https://github.com/Leonxlnx/earshot
 - Use for suitable discrete effects and layered sound recipes from its public-domain recording catalogue; it is CPU-only and does not require an audio-generation API.
-- It is NOT a voice generator and NOT a music composer. It does not generate speech, singing, or full musical melodies. Use it for effects only.
+- It is NOT a voice generator or a full music composer. It does not generate speech or singing; its catalogue includes only a few short music loops, which are not the default score for TrendKuro. Use it primarily for effects.
 - It can only produce sounds represented by its catalogue/recipes. If no suitable sound exists, do not pretend it generated a realistic sound; use a verified Openverse recording or leave the moment quiet.
 - Record earshot version, recipe/query, and generated asset path in the per-video asset manifest.
 
