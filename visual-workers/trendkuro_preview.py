@@ -54,7 +54,7 @@ for i in range(3):
  strand=uv("Silver strand",(0.15+i*0.035,1.29,2.2-i*0.22),(0.018,0.025,0.36),silver); strand.rotation_euler[0]=-0.22
 # legs folded silhouette
 for x in [-0.32,0.32]:
- leg=uv("Folded leg",(x,0.82,0.55),(0.42,0.3,0.18),robe); leg.rotation_euler[1=(-0.1 if x<0 else 0.1)]
+ leg=uv("Folded leg",(x,0.82,0.55),(0.42,0.3,0.18),robe); leg.rotation_euler[1]=(-0.1 if x<0 else 0.1)
 # symbolic floating leaf
 leaf=uv("Fallen leaf",(0.8,-2.1,0.08),(0.12,0.045,0.018),leafmat)
 # camera
