@@ -189,7 +189,9 @@ function PromptVisual({ narration, index, format, scene, offsetFrames }: { narra
   const clean = narration.replace(/\s+/g, " ").trim();
   const headline = (clean || "The story continues").split(/(?<=[.!?])\s+/)[0].slice(0, format === "SHORT" ? 88 : 130);
   const words = headline.split(" ").filter(Boolean);
-  const speaking = /\b(speaking|talking|says|dialogue|addresses)\b/i.test(scene.visualPrompt ?? "");
+  const visualBrief = scene.visualPrompt ?? "";
+  const speaking = /\b(speaking|talking|says|dialogue|addresses)\b/i.test(visualBrief);
+  const depictsPerson = /\b(person|man|woman|creator|player|athlete|philosopher|warrior|king|queen|character|figure|silhouette|speaker|host|narrator)\b/i.test(visualBrief);
   const currentMs = ((frame - offsetFrames) / FPS) * 1000;
   const activeWord = scene.words.find((w) => currentMs >= w.startMs && currentMs < w.endMs)?.word ?? "";
   const size = format === "SHORT" ? 70 : 62;
@@ -200,23 +202,14 @@ function PromptVisual({ narration, index, format, scene, offsetFrames }: { narra
       <AbsoluteFill style={{ background: "radial-gradient(circle at 72% 30%, rgba(255,255,255,.82), transparent 34%)" }} />
       <div style={{ position: "absolute", width: "62%", aspectRatio: "1", right: "-18%", top: "-15%", borderRadius: "50%", background: "#c5a36d", opacity: 0.62, transform: `translateY(${drift * 10}px) scale(${0.94 + progress * 0.08})` }} />
       <div style={{ position: "absolute", inset: "8% 7%", border: "1px solid rgba(23,22,20,.18)", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 245 : 170, right: "34%", color: titleColor, fontFamily: "Arial, sans-serif", fontSize: format === "SHORT" ? 20 : 18, fontWeight: 700, letterSpacing: ".22em", textTransform: "uppercase" }}>
-        {index % 2 === 0 ? "STOICISM · KURO" : "IDEAS THAT REMAIN"}
-      </div>
       <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, right: "36%", top: "34%", transform: `translateY(${(1 - progress) * 22}px)`, opacity: Math.min(1, frame / 10 + .15), fontFamily: "Georgia, serif", fontSize: size, lineHeight: 1.08, fontWeight: 700, letterSpacing: "-.035em", overflowWrap: "anywhere" }}>
         {words.slice(0, format === "SHORT" ? 12 : 18).map((word, i) => <span key={i} style={{ display: "inline-block", marginRight: ".18em", color: i >= Math.max(0, words.length - 3) ? titleColor : "#171614" }}>{word}</span>)}
       </div>
-      <div style={{ position: "absolute", right: format === "SHORT" ? "4%" : "7%", bottom: "4%", width: format === "SHORT" ? "48%" : "40%", height: "78%", transform: `translateX(${drift * 8}px)` }}>
-        <KuroSilhouette frame={frame} speaking={speaking && Boolean(activeWord)} word={activeWord} variant={index % 3 === 0 ? "wanderer" : index % 3 === 1 ? "sage" : "thinker"} />
-      </div>
-      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, right: format === "SHORT" ? 88 : 150, bottom: format === "SHORT" ? 150 : 100 }}>
-        <div style={{ height: 2, background: "rgba(23,22,20,.2)", overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${Math.max(3, progress * 100)}%`, background: "#a87935" }} />
+      {depictsPerson ? (
+        <div style={{ position: "absolute", right: format === "SHORT" ? "4%" : "7%", bottom: "4%", width: format === "SHORT" ? "48%" : "40%", height: "78%", transform: `translateX(${drift * 8}px)` }}>
+          <KuroSilhouette frame={frame} speaking={speaking && Boolean(activeWord)} word={activeWord} variant={index % 3 === 0 ? "wanderer" : index % 3 === 1 ? "sage" : "thinker"} />
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 16, color: "rgba(23,22,20,.58)", fontFamily: "Arial, sans-serif", fontSize: 16, letterSpacing: ".12em" }}>
-          <span>VISUAL STORYTELLING</span><span>KURO</span>
-        </div>
-      </div>
+      ) : null}
     </AbsoluteFill>
   );
 }
