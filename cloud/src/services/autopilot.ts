@@ -303,8 +303,9 @@ async function findSlotsToPlan(channels: AutopilotChannel[], now: Date) {
 
 async function nextTopic(channel: AutopilotChannel): Promise<{ topic: string; source: string; researchSources: Array<{ title: string; url: string; summary: string; publishedAt: string | null; source: "news" | "web" }> }> {
   const isTrendKuro = channel.name === "TrendKuro";
-  // Ignore any legacy backlog on TrendKuro so old gaming/trend topics cannot leak into the new direction.
-  const backlog = isTrendKuro ? [] : (channel.topicBacklog ?? "").split("\n").map((t) => t.trim());
+  // TrendKuro's backlog is now curated for Stoicism. Consume it in order; never revive legacy trend topics.
+  const backlog = (channel.topicBacklog ?? "").split("\n").map((t) => t.trim()).filter(Boolean)
+    .filter((topic) => !isTrendKuro || !/gaming|minecraft|gta\s*vi|elden ring|tiktok|internet trend|viral challenge|creator|trailer|entertainment|esports/i.test(topic));
   const index = backlog.findIndex(Boolean);
   if (index >= 0) {
     const topic = backlog[index];
@@ -325,7 +326,7 @@ async function nextTopic(channel: AutopilotChannel): Promise<{ topic: string; so
     targetAudience: isTrendKuro
       ? "Viewers seeking thoughtful, practical guidance on discipline, resilience, patience and a meaningful life"
       : channel.targetAudience,
-    language: isTrendKuro ? "uz" : channel.language,
+    language: channel.language || "en",
     format: channel.defaultFormat,
     channelPrompt: isTrendKuro
       ? [
