@@ -13,7 +13,7 @@ import { runOfficer } from "./officer";
 import { rescheduleOverdue } from "./overdue";
 import { findVideoToAutoPublish, publishRenderedProject } from "./publish";
 import { firstFreeSlot, formatSlot, isValidCron } from "./schedule";
-import { proposeTopic } from "./topicPlanner";
+import { isTopicCompatibleWithNiche, proposeTopic } from "./topicPlanner";
 import { checkYouTubeVisibility } from "./youtube";
 import { SCHEDULE_GRACE_MS } from "./youtubeVisibility";
 import { CLAIM_TTL_MS, dropQueuedWan2gpClips, queueSceneClip, wan2gpWorkerStatus } from "./wan2gp";
@@ -302,7 +302,12 @@ async function findSlotsToPlan(channels: AutopilotChannel[], now: Date) {
 }
 
 async function nextTopic(channel: AutopilotChannel): Promise<{ topic: string; source: string; researchSources: Array<{ title: string; url: string; summary: string; publishedAt: string | null; source: "news" | "web" }> }> {
-  const backlog = (channel.topicBacklog ?? "").split("\n").map((t) => t.trim());
+  const rawBacklog = (channel.topicBacklog ?? "").split("\n").map((t) => t.trim()).filter(Boolean);
+  const backlog = rawBacklog.filter((topic) => isTopicCompatibleWithNiche(topic, channel.niche));
+  // Remove legacy topics from a pivoted channel's backlog before they can become projects.
+  if (backlog.length !== rawBacklog.length) {
+    await prisma.channel.update({ where: { id: channel.id }, data: { topicBacklog: backlog.join("\n") || null } });
+  }
   const index = backlog.findIndex(Boolean);
   if (index >= 0) {
     const topic = backlog[index];
