@@ -58,3 +58,8 @@ KURO_SCENE_SPEC='{"title":"How the event unfolded","steps":["The first signal","
 - Do not use a generic procedural object as a fake representation of a real person, game, screenshot or event.
 - A worker output is only a scene asset. The existing Remotion timeline remains the final editor and existing FFmpeg path remains the recovery renderer.
 - Three.js is active inside the final Remotion/Chromium render, not as a separate Python subprocess. Spatial scenes use real WebGL draw calls; strict CI smoke mode sets `requireWebGL: true` and fails if the browser silently falls back to CSS. The render worker installs EGL/OpenGL/GBM runtime libraries and Chromium can use its software WebGL path when no GPU is exposed.
+
+
+## Hosted diagnostic endpoint
+
+The Vercel Python project serves `app.py` as a small health/capability API (`/health` and `/engines`). It is not the render machine. Actual Blender, Manim and FFmpeg rendering runs on the GitHub Actions runner; `.github/workflows/render-video.yml` installs those native runtimes before calling the production render worker. Do not expect Blender to be installed in Vercel's Python serverless runtime.
