@@ -71,8 +71,8 @@ async function main() {
   });
   scenes = speeches.map((speech, sceneIndex) => ({
     sceneIndex,
-    audioUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/assets/audio-${sceneIndex}.mp3`,
-    imageUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/assets/scene-${sceneIndex}.svg`,
+    audioUrl: "",
+    imageUrl: "",
     videoClipUrl: null,
     durationSeconds: speech.durationSeconds,
     words: speech.wordTimings.length ? speech.wordTimings : timedWords(story[sceneIndex].narration, speech.durationSeconds),
@@ -135,6 +135,10 @@ async function main() {
 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  scenes.forEach((scene, index) => {
+    scene.audioUrl = `${base}/assets/audio-${index}.mp3`;
+    scene.imageUrl = `${base}/assets/scene-${index}.svg`;
+  });
 
   try {
     const result = await runRender(readWorkerConfig({
