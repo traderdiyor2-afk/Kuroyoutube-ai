@@ -40,6 +40,41 @@ jobs:
           test -s "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.mp4"
           test -s "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.blend"
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.mp4"
+      - name: Generate free English narration and burn subtitles
+        run: |
+          python3 -m pip install --user --break-system-packages edge-tts
+          python3 - <<'PY'
+          import asyncio, re
+          from pathlib import Path
+          import edge_tts
+          srt = Path("assets/captions/what-you-cannot-control.en.srt").read_text(encoding="utf-8")
+          lines = []
+          for block in re.split(r"\\n\\s*\\n", srt.strip()):
+              parts = block.splitlines()
+              if len(parts) >= 3:
+                  lines.append(" ".join(parts[2:]).strip())
+          narration = " ".join(x for x in lines if x)
+          if not narration:
+              raise SystemExit("Narration text is empty")
+          async def main():
+              communicate = edge_tts.Communicate(narration, "en-US-GuyNeural", rate="-5%", pitch="-2Hz")
+              await communicate.save("$RUNNER_TEMP/trendkuro/narration.mp3")
+          asyncio.run(main())
+          PY
+          ffmpeg -y -i "$RUNNER_TEMP/trendkuro/trendkuro_25s_animatic.mp4" -i "$RUNNER_TEMP/trendkuro/narration.mp3" -vf "subtitles=assets/captions/what-you-cannot-control.en.srt:force_style='FontName=DejaVu Sans,FontSize=18,PrimaryColour=&H00F4F1E8,OutlineColour=&H001A1A1A,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'" -map 0:v:0 -map 1:a:0 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest "$RUNNER_TEMP/trendkuro/trendkuro_25s_review.mp4"
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -show_entries format=duration -of json "$RUNNER_TEMP/trendkuro/trendkuro_25s_review.mp4" > "$RUNNER_TEMP/trendkuro/review-media-report.json"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("$RUNNER_TEMP/trendkuro/review-media-report.json")
+          d=json.loads(p.read_text())
+          streams=d.get("streams", [])
+          assert any(s.get("codec_type")=="video" and s.get("width")==540 and s.get("height")==960 for s in streams), d
+          assert any(s.get("codec_type")=="audio" for s in streams), d
+          duration=float(d["format"]["duration"])
+          assert 20 <= duration <= 30, duration
+          print("TRENDKURO_REVIEW_MEDIA_QA=PASS", duration)
+          PY
       - name: Upload animatic artifacts
         uses: actions/upload-artifact@v6
         with:
