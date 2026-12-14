@@ -7,7 +7,7 @@ const db = vi.hoisted(() => ({
   scene: { update: vi.fn(), findMany: vi.fn(async () => []), findUnique: vi.fn(async () => ({ sceneIndex: 1, visualPrompt: "a lion", narrationText: "roar", project: { channel: { mascotName: null, mascotLook: null } } })) },
 }));
 const pipeline = vi.hoisted(() => ({ dispatchCloudRender: vi.fn(), fillSceneAssets: vi.fn(), generateProjectScript: vi.fn() }));
-const planner = vi.hoisted(() => ({ proposeTopic: vi.fn() }));
+const planner = vi.hoisted(() => ({ proposeTopic: vi.fn(), isTopicCompatibleWithNiche: vi.fn(() => true) }));
 const youtube = vi.hoisted(() => ({ checkYouTubeVisibility: vi.fn() }));
 const analytics = vi.hoisted(() => ({ findChannelToAnalyze: vi.fn(), analyzeChannel: vi.fn() }));
 const labs = vi.hoisted(() => ({ findChannelForGrowthReview: vi.fn(), runGrowthReview: vi.fn(), packageProject: vi.fn() }));
