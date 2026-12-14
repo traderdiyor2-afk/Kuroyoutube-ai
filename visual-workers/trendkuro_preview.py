@@ -10,8 +10,15 @@ OUT = os.environ.get("TRENDKURO_OUTPUT", "/tmp/trendkuro-preview")
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
-try: scene.render.engine="BLENDER_EEVEE_NEXT"
-except Exception: scene.render.engine="BLENDER_EEVEE"
+# CPU-friendly Workbench preview: avoids the very slow headless Eevee lighting path.
+scene.render.engine="BLENDER_WORKBENCH"
+scene.display.shading.light="STUDIO"
+scene.display.shading.color_type="MATERIAL"
+scene.display.shading.show_shadows=True
+scene.display.shading.show_cavity=True
+scene.display.shading.cavity_type="BOTH"
+scene.display.shading.curvature_ridge_factor=1.2
+scene.display.shading.curvature_valley_factor=1.0
 scene.render.resolution_x=540; scene.render.resolution_y=960; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format="PNG"
 scene.render.fps=12
@@ -128,7 +135,7 @@ shots=[
 ]
 for idx,(fr,pos,target,lens) in enumerate(shots,1):
  bpy.ops.object.camera_add(location=pos); cam=bpy.context.object; cam.name=f"Shot {idx} Camera"; aim(cam,target); cam.data.lens=lens
- cam.data.dof.use_dof=True; cam.data.dof.focus_distance=6.0; cam.data.dof.aperture_fstop=5.6
+ cam.data.dof.use_dof=False
  scene.timeline_markers.new(f"SHOT_{idx}",frame=fr).camera=cam
  # Slow, subtle camera drift within each 5-second beat.
  cam.keyframe_insert(data_path="location",frame=fr)
