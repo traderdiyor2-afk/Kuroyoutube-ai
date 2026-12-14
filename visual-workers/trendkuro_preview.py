@@ -88,7 +88,7 @@ for fr,amount in [(1,0.15),(18,1.0),(34,0.18),(61,0.15),(78,0.95),(94,0.15),(121
  mouth.scale.z=0.009*(0.6+amount); mouth.keyframe_insert(data_path="scale",frame=fr)
 # Blinks at natural pauses; eyelid motion is represented by narrowing the eyes.
 for fr in (54,116,176,236,292):
- for eye in (eye_white,):
+ for eye in (eyeL,eyeR):
   eye.scale.z=0.035; eye.keyframe_insert(data_path="scale",frame=fr)
   eye.scale.z=0.004; eye.keyframe_insert(data_path="scale",frame=fr+2)
   eye.scale.z=0.035; eye.keyframe_insert(data_path="scale",frame=fr+4)
