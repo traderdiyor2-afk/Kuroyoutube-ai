@@ -12,18 +12,12 @@ import os from "node:os";
 import path from "node:path";
 import { getVideoMetadata } from "@remotion/renderer";
 import { FPS, totalFrames } from "../remotion/timeline";
+import { timedWords } from "../src/services/timedWords";
 import type { RenderEvent, RenderJob, RenderJobScene } from "../src/services/renderContract";
 import { readWorkerConfig, runRender } from "../src/worker/runRender";
 
 const SECRET = "trendkuro-local-preview-secret-at-least-32-chars";
 const PROJECT_ID = "cpreviewtrendkuro0000000001";
-const BRAND = {
-  name: "TrendKuro",
-  color: "#2563EB",
-  avatarUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/channels/juumuuchannel000000000001/brand/avatar-1796765956150.jpg",
-  cta: "Follow TrendKuro for the stories behind gaming's biggest moments.",
-};
-
 const story = [
   { narration: "You cannot command the storm. You can choose how you stand within it.", visual: "storm" },
   { narration: "The world will test your patience, your plans, and your peace.", visual: "rain" },
