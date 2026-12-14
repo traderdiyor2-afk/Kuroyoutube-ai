@@ -11,7 +11,7 @@ os.makedirs(OUT, exist_ok=True)
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
 # CPU-friendly Workbench preview: avoids the very slow headless Eevee lighting path.
-scene.render.engine="BLENDER_EEVEE_NEXT"
+scene.render.engine="BLENDER_EEVEE"
 scene.eevee.taa_render_samples=32
 scene.render.resolution_x=1080; scene.render.resolution_y=1920; scene.render.resolution_percentage=100
 scene.render.image_settings.color_mode="RGBA"
