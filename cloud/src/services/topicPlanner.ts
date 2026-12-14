@@ -30,6 +30,13 @@ export interface TopicRequest {
 
 const normalise = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
+/** Reject legacy gaming/trend topics when a channel has explicitly pivoted to Stoic philosophy. */
+export function isTopicCompatibleWithNiche(topic: string, niche: string): boolean {
+  if (!/stoic|stoicism|philosoph/i.test(niche)) return true;
+  const blocked = /\b(minecraft|dream(?:'s)?|elden ring|gta\s*vi|gta\s*6|among us|sonic(?: the hedgehog)?|fortnite|roblox|tiktok|twitch|discord|gaming|gamer|video game|gameplay|speedrun|viral trend|internet meme|influencer|streamer|trailer breakdown|release date|patch notes|esports)\b/i;
+  return !blocked.test(topic);
+}
+
 export function buildTopicPrompt(req: TopicRequest): { system: string; prompt: string } {
   const system = [
     `You plan videos for a faceless YouTube channel in the "${req.niche}" niche.`,
