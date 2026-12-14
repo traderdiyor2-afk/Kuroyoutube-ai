@@ -88,5 +88,8 @@ export async function proposeTopic(
     parse: (text) => parseTopic(text, req.recentTopics),
     ...options,
   });
+  if (!isTopicCompatibleWithNiche(value, req.niche)) {
+    throw new Error(`Topic is outside the channel niche and was rejected: "${value}"`);
+  }
   return { topic: value, model, ...(trendEvidence.length ? { researchSources: trendEvidence } : {}) };
 }
