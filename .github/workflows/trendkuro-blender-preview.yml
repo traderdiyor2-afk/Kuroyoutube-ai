@@ -12,8 +12,11 @@ on:
 permissions:
   contents: read
 
+# Independent work is distributed across separate GitHub-hosted runners.
+# Blender and narration run in parallel; assembly starts only after both finish.
 jobs:
-  preview:
+  blender-render:
+    name: Blender scene worker
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -27,30 +30,42 @@ jobs:
           tar -xJf "$BLENDER_ARCHIVE" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/blender-5.0.1-linux-x64" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" --version | head -n 1
-          "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" -b --python-expr 'import bpy; s=bpy.context.scene; s.render.image_settings.media_type="VIDEO"; p=s.render.image_settings.bl_rna.properties["file_format"]; formats={x.identifier for x in p.enum_items}; print("BLENDER_FFMPEG_AVAILABLE", "FFMPEG" in formats); assert "FFMPEG" in formats; s.render.image_settings.file_format="FFMPEG"; s.render.ffmpeg.format="MPEG4"; s.render.ffmpeg.codec="H264"; print("BLENDER_H264_CONFIG_OK")'
-      - name: Confirm Blender native video encoder mode
-        run: |
-          "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" -b --python-expr 'import bpy; s=bpy.context.scene; s.render.image_settings.media_type="VIDEO"; p=s.render.image_settings.bl_rna.properties["file_format"]; formats={x.identifier for x in p.enum_items}; print("BLENDER_VIDEO_FORMATS", sorted(formats)); assert "FFMPEG" in formats; s.render.image_settings.file_format="FFMPEG"; s.render.ffmpeg.format="MPEG4"; s.render.ffmpeg.codec="H264"; print("BLENDER_NATIVE_H264_READY")'
-      - name: Render five-shot 25-second animatic
+          "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" -b --python-expr 'import bpy; s=bpy.context.scene; s.render.image_settings.media_type="VIDEO"; p=s.render.image_settings.bl_rna.properties["file_format"]; formats={x.identifier for x in p.enum_items}; assert "FFMPEG" in formats; s.render.image_settings.file_format="FFMPEG"; s.render.ffmpeg.format="MPEG4"; s.render.ffmpeg.codec="H264"; print("BLENDER_H264_CONFIG_OK")'
+      - name: Render Blender scene
         env:
           TRENDKURO_OUTPUT: ${{ runner.temp }}/trendkuro
         run: |
           mkdir -p "$TRENDKURO_OUTPUT"
-          "$RUNNER_TEMP/blender-5.0.1-linux-x64/blender" -b -noaudio --python visual-workers/trendkuro_preview.py
+          blender -b -noaudio --python visual-workers/trendkuro_preview.py
           test -s "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.mp4"
           test -s "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.blend"
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$TRENDKURO_OUTPUT/trendkuro_25s_animatic.mp4"
-      - name: Generate free English narration and burn subtitles
+      - uses: actions/upload-artifact@v6
+        with:
+          name: trendkuro-blender-render
+          path: ${{ runner.temp }}/trendkuro/
+          if-no-files-found: error
+          retention-days: 7
+
+  audio-worker:
+    name: Narration and audio worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate English narration
         run: |
           python3 -m pip install --user --break-system-packages edge-tts
-          export TRENDKURO_OUT="$RUNNER_TEMP/trendkuro"
+          mkdir -p "$RUNNER_TEMP/trendkuro-audio"
+          cp assets/captions/what-you-cannot-control.en.srt "$RUNNER_TEMP/trendkuro-audio/"
+          export TRENDKURO_OUT="$RUNNER_TEMP/trendkuro-audio"
           python3 - <<'PY'
           import asyncio, os, re
           from pathlib import Path
           import edge_tts
           srt = Path("assets/captions/what-you-cannot-control.en.srt").read_text(encoding="utf-8")
           lines = []
-          for block in re.split(r"\n\s*\n", srt.strip()):
+          for block in re.split(r"\\n\\s*\\n", srt.strip()):
               parts = block.splitlines()
               if len(parts) >= 3:
                   lines.append(" ".join(parts[2:]).strip())
@@ -62,13 +77,55 @@ jobs:
               await communicate.save(str(Path(os.environ["TRENDKURO_OUT"]) / "narration.mp3"))
           asyncio.run(main())
           PY
-          ffmpeg -y -i "$RUNNER_TEMP/trendkuro/trendkuro_25s_animatic.mp4" -i "$RUNNER_TEMP/trendkuro/narration.mp3" -filter_complex "[1:a]highpass=f=85,lowpass=f=12000,acompressor=threshold=-18dB:ratio=2.2:attack=15:release=180,volume=1.10[voice];anoisesrc=color=pink:amplitude=0.12:sample_rate=48000:duration=25,lowpass=f=700,highpass=f=100,volume=0.035[amb];[voice][amb]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]" -vf "minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir,subtitles=assets/captions/what-you-cannot-control.en.srt:force_style='FontName=DejaVu Sans,FontSize=38,PrimaryColour=&H00F4F1E8,OutlineColour=&H001A1A1A,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=140'" -map 0:v:0 -map "[a]" -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 256k -t 25 "$RUNNER_TEMP/trendkuro/trendkuro_25s_review.mp4"
-          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -show_entries format=duration -of json "$RUNNER_TEMP/trendkuro/trendkuro_25s_review.mp4" > "$RUNNER_TEMP/trendkuro/review-media-report.json"
+          test -s "$RUNNER_TEMP/trendkuro-audio/narration.mp3"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: trendkuro-audio-assets
+          path: ${{ runner.temp }}/trendkuro-audio/
+          if-no-files-found: error
+          retention-days: 7
+
+  assemble-qa:
+    name: Final assembly and media QA
+    needs: [blender-render, audio-worker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+      - name: Download independent worker outputs
+        uses: actions/download-artifact@v6
+        with:
+          pattern: trendkuro-*
+          path: ${{ runner.temp }}/workers
+          merge-multiple: false
+      - name: Assemble voice, subtitles and vertical delivery
+        env:
+          WORKERS: ${{ runner.temp }}/workers
+          OUT: ${{ runner.temp }}/trendkuro-final
+        run: |
+          mkdir -p "$OUT"
+          VIDEO="$WORKERS/trendkuro-blender-render/trendkuro_25s_animatic.mp4"
+          AUDIO="$WORKERS/trendkuro-audio-assets/narration.mp3"
+          SRT="$WORKERS/trendkuro-audio-assets/what-you-cannot-control.en.srt"
+          test -s "$VIDEO"
+          test -s "$AUDIO"
+          test -s "$SRT"
+          ffmpeg -y -i "$VIDEO" -i "$AUDIO" \
+            -filter_complex "[1:a]highpass=f=85,lowpass=f=12000,acompressor=threshold=-18dB:ratio=2.2:attack=15:release=180,volume=1.05,alimiter=limit=0.95[a]" \
+            -vf "minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir,subtitles=$SRT:force_style='FontName=DejaVu Sans,FontSize=38,PrimaryColour=&H00F4F1E8,OutlineColour=&H001A1A1A,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=140'" \
+            -map 0:v:0 -map "[a]" -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 256k -t 25 "$OUT/trendkuro_25s_review.mp4"
+          cp "$VIDEO" "$OUT/trendkuro_25s_animatic.mp4"
+          cp "$WORKERS/trendkuro-blender-render/trendkuro_25s_animatic.blend" "$OUT/"
+          cp "$AUDIO" "$OUT/"
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -show_entries format=duration -of json "$OUT/trendkuro_25s_review.mp4" > "$OUT/review-media-report.json"
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          p=Path(os.environ["TRENDKURO_OUT"]) / "review-media-report.json"
-          d=json.loads(p.read_text())
+          d=json.loads((Path(os.environ["OUT"]) / "review-media-report.json").read_text())
           streams=d.get("streams", [])
           assert any(s.get("codec_type")=="video" and s.get("width")==1080 and s.get("height")==1920 and s.get("r_frame_rate")=="30/1" for s in streams), d
           assert any(s.get("codec_type")=="audio" for s in streams), d
@@ -76,10 +133,9 @@ jobs:
           assert 20 <= duration <= 30, duration
           print("TRENDKURO_REVIEW_MEDIA_QA=PASS", duration)
           PY
-      - name: Upload animatic artifacts
-        uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v6
         with:
           name: trendkuro-25s-blender-animatic
-          path: ${{ runner.temp }}/trendkuro/
+          path: ${{ runner.temp }}/trendkuro-final/
           if-no-files-found: error
           retention-days: 7
