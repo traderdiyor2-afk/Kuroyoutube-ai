@@ -24,82 +24,35 @@ const BRAND = {
   cta: "Follow TrendKuro for the stories behind gaming's biggest moments.",
 };
 
-const fixture = [
-  {
-    audioUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kokoro/cmxg1lhld000c08jxtzoyvuzn/c2d82940e020ad5a.mp3",
-    imageUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/projects/cmxg1lcpx000a08jxe0h5ix4q/scenes/cmxg1lhld000c08jxtzoyvuzn/visual-5447f44adc71.jpg",
-    durationSeconds: 4.175,
-    narration: "Dream’s speedrun scandal blew up the whole Minecraft community.",
-  },
-  {
-    audioUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kokoro/cmxg1lhld000d08jxqlbkuc7b/c2fa5c4fd7eee825.mp3",
-    imageUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/projects/cmxg1lcpx000a08jxe0h5ix4q/scenes/cmxg1lhld000d08jxqlbkuc7b/agnes-visual-ac13e4a325c3.png",
-    durationSeconds: 7.65,
-    narration: "In early 2024, data analysts posted charts showing impossible drop rates in Dream’s world record.",
-  },
-  {
-    audioUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kokoro/cmxg1lhld000e08jxj2nh1hpx/5b4051a528c64f79.mp3",
-    imageUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/projects/cmxg1lcpx000a08jxe0h5ix4q/scenes/cmxg1lhld000e08jxj2nh1hpx/agnes-visual-d7d36a8cab0c.png",
-    durationSeconds: 6.35,
-    narration: "Fans flooded Discord, demanding answers, while sponsors paused deals and Twitch pulled his streams.",
-  },
-  {
-    audioUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kokoro/cmxg1lhld000f08jxlcdiwowf/51eaa8b2c7604515.mp3",
-    imageUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/projects/cmxg1lcpx000a08jxe0h5ix4q/scenes/cmxg1lhld000f08jxlcdiwowf/agnes-visual-8d43bb378dbe.png",
-    durationSeconds: 6.225,
-    narration: "Dream admitted a mistake, said a glitch slipped in, and promised to redo the run with fresh hardware.",
-  },
-  {
-    audioUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kokoro/cmxg1lhld000g08jxpbti2m9i/fbcb52f9ae95a1b1.mp3",
-    imageUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/projects/cmxg1lcpx000a08jxe0h5ix4q/scenes/cmxg1lhld000g08jxpbti2m9i/visual-7e6a8b9711f3.jpg",
-    durationSeconds: 7.075,
-    narration: "The drama sparked a new era of transparency, with speedrunners now publishing raw data for every attempt.",
-  },
-  {
-    audioUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kokoro/cmxg1lhld000h08jxhqjfvx5b/636b5af7a38ad3fc.mp3",
-    imageUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/projects/cmxg1lcpx000a08jxe0h5ix4q/scenes/cmxg1lhld000h08jxhqjfvx5b/agnes-visual-28b00a3b2242.png",
-    durationSeconds: 6.7,
-    narration: "Other creators faced tighter scrutiny, and platforms started stricter verification for record claims.",
-  },
-  {
-    audioUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kokoro/cmxg1lhld000i08jx5h5qs604/3524625d8a647c1b.mp3",
-    imageUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/projects/cmxg1lcpx000a08jxe0h5ix4q/scenes/cmxg1lhld000i08jx5h5qs604/agnes-visual-6410c927220b.png",
-    durationSeconds: 6.75,
-    narration: "Today, the community treats any claim with a healthy dose of skepticism, keeping the competition fair.",
-  },
-  {
-    audioUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kokoro/cmxg1lhld000j08jxw9dnnz1f/9300fec528895d3d.mp3",
-    imageUrl: "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/projects/cmxg1lcpx000a08jxe0h5ix4q/scenes/cmxg1lhld000j08jxw9dnnz1f/agnes-visual-76c5c7233d60.png",
-    durationSeconds: 5.575,
-    narration: "Want daily breakdowns of the biggest creator moments? Hit subscribe and stay in the loop.",
-  },
-];
+const story = [
+  { narration: "You cannot command the storm. You can choose how you stand within it.", visual: "storm" },
+  { narration: "The world will test your patience, your plans, and your peace.", visual: "rain" },
+  { narration: "Do not spend your strength fighting what was never yours to control.", visual: "rope" },
+  { narration: "Control your actions. Guard your judgment. Keep your word.", visual: "path" },
+  { narration: "That is where your freedom begins. Follow TrendKuro for more.", visual: "sunrise" },
+] as const;
 
-function timedWords(text: string, durationSeconds: number) {
-  const tokens = text.trim().split(/\s+/);
-  const weights = tokens.map((token) => Math.max(2, token.replace(/[^\p{L}\p{N}]/gu, "").length));
-  const total = weights.reduce((sum, value) => sum + value, 0);
-  let cursor = 0;
-  return tokens.map((word, index) => {
-    const startMs = Math.round(cursor);
-    cursor += (weights[index] / total) * durationSeconds * 1000;
-    return { word, startMs, endMs: Math.round(index === tokens.length - 1 ? durationSeconds * 1000 : cursor) };
-  });
+const BRAND = {
+  name: "TrendKuro",
+  color: "#C9A96E",
+  avatarUrl: null,
+  cta: "Follow TrendKuro for practical Stoic wisdom.",
+};
+
+let scenes: RenderJobScene[] = [];
+const audioAssets = new Map<number, Buffer>();
+const imageAssets = new Map<number, string>();
+
+function sceneSvg(kind: string) {
+  const subject = {
+    storm: '<path d="M0 1120 L1080 820 L1080 1920 L0 1920Z" fill="#172638"/><path d="M0 1390 L1080 1030 L1080 1920 L0 1920Z" fill="#0B1522"/><path d="M760 1110 L760 1500" stroke="#C9A96E" stroke-width="18"/><circle cx="760" cy="1060" r="44" fill="#C9A96E"/>',
+    rain: '<rect x="0" y="1260" width="1080" height="660" fill="#101D2A"/><path d="M180 800 L900 800 L900 1280 L180 1280Z" fill="#1D3143"/><path d="M540 800 V1280 M180 1040 H900" stroke="#C9A96E" stroke-opacity=".45" stroke-width="8"/><g stroke="#86A6BC" stroke-opacity=".5" stroke-width="8"><path d="M220 300L170 470 M370 220L320 390 M520 350L470 520 M670 180L620 350 M820 320L770 490 M960 220L910 390"/></g><circle cx="540" cy="1120" r="58" fill="#C9A96E"/>',
+    rope: '<path d="M540 260 C420 520 660 720 520 980 C380 1240 650 1440 540 1700" fill="none" stroke="#C9A96E" stroke-width="26" stroke-linecap="round"/><path d="M0 1450 L1080 1120 L1080 1920 L0 1920Z" fill="#101D2A"/><path d="M0 1640 L1080 1360" stroke="#32485B" stroke-width="10"/><circle cx="540" cy="1030" r="130" fill="#D6B77D" fill-opacity=".08"/>',
+    path: '<path d="M0 1920 L330 1100 L750 1100 L1080 1920Z" fill="#24394A"/><path d="M420 1920 L500 1110 L580 1110 L660 1920Z" fill="#C9A96E" fill-opacity=".55"/><circle cx="540" cy="940" r="54" fill="#C9A96E"/><path d="M540 1000 L480 1190 L600 1190Z" fill="#0A111B"/><path d="M540 1180 L440 1400 M540 1180 L640 1400" stroke="#0A111B" stroke-width="28" stroke-linecap="round"/>',
+    sunrise: '<circle cx="540" cy="950" r="250" fill="#C9A96E" fill-opacity=".9"/><path d="M0 1280 L280 980 L470 1210 L680 880 L1080 1260 L1080 1920 L0 1920Z" fill="#26394A"/><path d="M0 1500 L300 1240 L520 1450 L780 1170 L1080 1450 L1080 1920 L0 1920Z" fill="#101D2A"/><path d="M520 1920 L540 1430 L560 1920" stroke="#C9A96E" stroke-width="18" stroke-opacity=".7"/>',
+  }[kind] ?? "";
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#172638"/><stop offset="1" stop-color="#080F18"/></linearGradient><radialGradient id="glow"><stop stop-color="#C9A96E" stop-opacity=".28"/><stop offset="1" stop-color="#C9A96E" stop-opacity="0"/></radialGradient></defs><rect width="1080" height="1920" fill="url(#g)"/><circle cx="540" cy="900" r="620" fill="url(#glow)"/>' + subject + '<path d="M90 170 H990" stroke="#C9A96E" stroke-opacity=".35" stroke-width="3"/><text x="90" y="125" fill="#C9A96E" font-family="Arial,sans-serif" font-size="30" letter-spacing="12">TRENDKURO · STOIC WISDOM</text></svg>';
 }
-
-const scenes: RenderJobScene[] = fixture.map((scene, sceneIndex) => ({
-  sceneIndex,
-  audioUrl: scene.audioUrl,
-  imageUrl: scene.imageUrl,
-  // Force one real scene through the recovery path: its existing still remains valid,
-  // while this deliberately missing clip URL must fail and fall back without touching production data.
-  videoClipUrl: sceneIndex === 1
-    ? "https://hxgaqnnhhwnbakyxjhrp.supabase.co/storage/v1/object/public/lumen-media/kuro-preview-tests/intentionally-missing-clip.mp4"
-    : null,
-  durationSeconds: scene.durationSeconds,
-  // Timing is estimated from narration length for this visual-style preview only.
-  words: timedWords(scene.narration, scene.durationSeconds),
-}));
 
 const readBody = (req: IncomingMessage) =>
   new Promise<Buffer>((resolve, reject) => {
@@ -110,6 +63,29 @@ const readBody = (req: IncomingMessage) =>
   });
 
 async function main() {
+  const { synthesizeSpeech } = await import("../src/services/ttsGenerator");
+  const speeches = await Promise.all(story.map((beat) => synthesizeSpeech(beat.narration, { voice: "en-US-ChristopherNeural", rate: "+15%" })));
+  speeches.forEach((speech, index) => {
+    audioAssets.set(index, speech.audio);
+    imageAssets.set(index, sceneSvg(story[index].visual));
+  });
+  scenes = speeches.map((speech, sceneIndex) => ({
+    sceneIndex,
+    audioUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/assets/audio-${sceneIndex}.mp3`,
+    imageUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/assets/scene-${sceneIndex}.svg`,
+    videoClipUrl: null,
+    durationSeconds: speech.durationSeconds,
+    words: speech.wordTimings.length ? speech.wordTimings : timedWords(story[sceneIndex].narration, speech.durationSeconds),
+    narrationText: story[sceneIndex].narration,
+    visualPrompt: `Cinematic symbolic Stoic scene: ${story[sceneIndex].visual}; restrained navy and antique-gold palette, dramatic light, no logos or text.`,
+  }));
+  const targetFrames = 25 * 30;
+  while (totalFrames(scenes, { ...BRAND, avatarSrc: null }) < targetFrames) {
+    scenes[scenes.length - 1].durationSeconds += 1 / 30;
+  }
+  if (totalFrames(scenes, { ...BRAND, avatarSrc: null }) !== targetFrames) {
+    throw new Error(`Narration is too long for a 25-second pilot: ${totalFrames(scenes, { ...BRAND, avatarSrc: null }) / 30}s`);
+  }
   const work = await mkdtemp(path.join(os.tmpdir(), "trendkuro-preview-"));
   const uploadPath = path.join(work, "trendkuro-real-preview.mp4");
   const events: RenderEvent[] = [];
@@ -117,6 +93,18 @@ async function main() {
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
+    const audioMatch = url.pathname.match(/^\/assets\/audio-(\d+)\.mp3$/);
+    const imageMatch = url.pathname.match(/^\/assets\/scene-(\d+)\.svg$/);
+    if (req.method === "GET" && audioMatch) {
+      const body = audioAssets.get(Number(audioMatch[1]));
+      if (!body) return void res.writeHead(404).end();
+      return void res.writeHead(200, { "content-type": "audio/mpeg" }).end(body);
+    }
+    if (req.method === "GET" && imageMatch) {
+      const body = imageAssets.get(Number(imageMatch[1]));
+      if (!body) return void res.writeHead(404).end();
+      return void res.writeHead(200, { "content-type": "image/svg+xml" }).end(body);
+    }
     if (req.method === "PUT" && url.pathname === "/upload/video.mp4") {
       await writeFile(uploadPath, await readBody(req));
       res.writeHead(200).end("{}");
