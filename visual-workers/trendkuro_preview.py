@@ -11,20 +11,23 @@ os.makedirs(OUT, exist_ok=True)
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
 # CPU-friendly Workbench preview: avoids the very slow headless Eevee lighting path.
-scene.render.engine="BLENDER_WORKBENCH"
-scene.display.shading.light="STUDIO"
-scene.display.shading.color_type="MATERIAL"
-scene.display.shading.show_shadows=True
-scene.display.shading.show_cavity=True
-scene.display.shading.cavity_type="BOTH"
-scene.display.shading.curvature_ridge_factor=1.2
-scene.display.shading.curvature_valley_factor=1.0
-scene.render.resolution_x=540; scene.render.resolution_y=960; scene.render.resolution_percentage=100
+scene.render.engine="BLENDER_EEVEE_NEXT"
+scene.eevee.taa_render_samples=32
+scene.render.resolution_x=1080; scene.render.resolution_y=1920; scene.render.resolution_percentage=100
+scene.render.image_settings.color_mode="RGBA"
+scene.render.film_transparent=False
+scene.render.use_motion_blur=True
+scene.render.image_settings.compression=20
+scene.render.resolution_percentage=100
 scene.render.image_settings.file_format="PNG"
-scene.render.fps=12
+scene.render.fps=12  # 25s blocking timeline; delivery stage converts to 30fps
 scene.frame_start=1; scene.frame_end=300
 scene.world.color=(0.055,0.07,0.085)
-scene.view_settings.view_transform="Standard"
+scene.world.use_nodes=True
+scene.world.node_tree.nodes["Background"].inputs["Color"].default_value=(0.035,0.045,0.065,1)
+scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.28
+scene.view_settings.view_transform="AgX"
+scene.view_settings.look="AgX - Medium High Contrast"
 
 def mat(name,color,rough=0.8,metal=0):
  m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
@@ -66,6 +69,29 @@ def pose(o,frame,loc,rot=None):
  if rot is not None: o.keyframe_insert(data_path="rotation_euler",frame=frame)
 torso=limb("Samurai torso",(0,1.0,1.55),(0.43,0.30,0.67),robe)
 head=limb("Samurai head",(0,0.98,2.38),(0.25,0.24,0.31),skin)
+# Readable anime-inspired face: eye whites, irises, brows, nose and a mouth
+# placed on the forward (-Y) plane. Facial elements are separate controls.
+eye_white=mat("Warm ivory eyes",(0.88,0.84,0.72),0.45)
+iris=mat("Deep umber iris",(0.10,0.075,0.055),0.35)
+ink=mat("Facial ink",(0.018,0.014,0.013),0.55)
+eyeL=limb("Left eye white",(-0.105,0.755,2.405),(0.067,0.035,0.035),eye_white)
+eyeR=limb("Right eye white",(0.105,0.755,2.405),(0.067,0.035,0.035),eye_white)
+irisL=limb("Left iris",(-0.105,0.720,2.405),(0.025,0.018,0.027),iris)
+irisR=limb("Right iris",(0.105,0.720,2.405),(0.025,0.018,0.027),iris)
+browL=limb("Left eyebrow",(-0.105,0.735,2.475),(0.075,0.025,0.014),hair)
+browR=limb("Right eyebrow",(0.105,0.735,2.475),(0.075,0.025,0.014),hair)
+nose=limb("Nose bridge",(0,0.735,2.355),(0.026,0.028,0.055),skin)
+mouth=limb("Mouth phoneme control",(0,0.724,2.285),(0.045,0.018,0.009),ink)
+# Mouth scale keys are aligned to the five spoken caption beats; the subtle
+# open/close cycle is a first phoneme proxy, to be replaced by viseme analysis.
+for fr,amount in [(1,0.15),(18,1.0),(34,0.18),(61,0.15),(78,0.95),(94,0.15),(121,0.15),(139,1.0),(155,0.15),(181,0.15),(199,0.95),(215,0.15),(241,0.15),(259,1.0),(275,0.15),(300,0.15)]:
+ mouth.scale.z=0.009*(0.6+amount); mouth.keyframe_insert(data_path="scale",frame=fr)
+# Blinks at natural pauses; eyelid motion is represented by narrowing the eyes.
+for fr in (54,116,176,236,292):
+ for eye in (eye_white,):
+  eye.scale.z=0.035; eye.keyframe_insert(data_path="scale",frame=fr)
+  eye.scale.z=0.004; eye.keyframe_insert(data_path="scale",frame=fr+2)
+  eye.scale.z=0.035; eye.keyframe_insert(data_path="scale",frame=fr+4)
 haircap=limb("Black hair",(0,1.0,2.58),(0.28,0.27,0.18),hair)
 pony=limb("Long tied ponytail",(0.06,1.28,2.28),(0.105,0.14,0.58),hair)
 pony.rotation_euler[0]=-0.22
@@ -143,9 +169,12 @@ for idx,(fr,pos,target,lens) in enumerate(shots,1):
  cam.keyframe_insert(data_path="location",frame=min(fr+60,300))
  # shot 2 pond insert, shot 3 character profile, shot 4 path, shot 5 closing wide
 
+# Cinematic dawn lighting: warm key, cool fill, and a hair/shoulder rim.
+# Eevee contact shadows and high-quality area lights improve separation.
 # Soft dawn lighting
-bpy.ops.object.light_add(type="AREA",location=(-4,-3,7)); light=bpy.context.object; light.name="Warm dawn"; light.data.energy=900; light.data.shape="DISK"; light.data.size=6; aim(light,(0,0,0))
-bpy.ops.object.light_add(type="AREA",location=(3,4,4)); fill=bpy.context.object; fill.name="Cool sky fill"; fill.data.energy=260; fill.data.color=(0.62,0.72,1.0); fill.data.size=5; aim(fill,(0,1,1))
+bpy.ops.object.light_add(type="AREA",location=(-4,-3,7)); light=bpy.context.object; light.name="Warm dawn"; light.data.energy=1700; light.data.shape="DISK"; light.data.size=5; aim(light,(0,0,0))
+bpy.ops.object.light_add(type="AREA",location=(3,4,4)); fill=bpy.context.object; fill.name="Cool sky fill"; fill.data.energy=520; fill.data.color=(0.62,0.72,1.0); fill.data.size=5; aim(fill,(0,1,1))
+bpy.ops.object.light_add(type="AREA",location=(1,3,5)); rim=bpy.context.object; rim.name="Silver hair rim"; rim.data.energy=1100; rim.data.color=(0.72,0.82,1.0); rim.data.size=3; aim(rim,(0,1,2))
 
 # Secondary motion: quiet breathing, ponytail sway, and leaf drift across the pond.
 for frame,scale in [(1,1.0),(36,1.012),(72,1.0),(108,1.012),(144,1.0),(180,1.012),(216,1.0),(252,1.012),(300,1.0)]:
@@ -168,7 +197,7 @@ if "FFMPEG" not in file_formats:
 scene.render.image_settings.file_format="FFMPEG"
 scene.render.ffmpeg.format="MPEG4"
 scene.render.ffmpeg.codec="H264"
-scene.render.ffmpeg.constant_rate_factor="MEDIUM"
+scene.render.ffmpeg.constant_rate_factor="HIGH"
 scene.render.ffmpeg.ffmpeg_preset="GOOD"
 scene.render.filepath=os.path.join(OUT,"trendkuro_25s_animatic.mp4")
 scene.frame_set(1)
