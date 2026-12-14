@@ -50,7 +50,7 @@ jobs:
           import edge_tts
           srt = Path("assets/captions/what-you-cannot-control.en.srt").read_text(encoding="utf-8")
           lines = []
-          for block in re.split(r"\\n\\s*\\n", srt.strip()):
+          for block in re.split(r"\n\s*\n", srt.strip()):
               parts = block.splitlines()
               if len(parts) >= 3:
                   lines.append(" ".join(parts[2:]).strip())
