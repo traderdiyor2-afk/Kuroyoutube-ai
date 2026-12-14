@@ -62,7 +62,7 @@ jobs:
               await communicate.save(str(Path(os.environ["TRENDKURO_OUT"]) / "narration.mp3"))
           asyncio.run(main())
           PY
-          ffmpeg -y -i "$RUNNER_TEMP/trendkuro/trendkuro_25s_animatic.mp4" -i "$RUNNER_TEMP/trendkuro/narration.mp3" -vf "subtitles=assets/captions/what-you-cannot-control.en.srt:force_style='FontName=DejaVu Sans,FontSize=18,PrimaryColour=&H00F4F1E8,OutlineColour=&H001A1A1A,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'" -map 0:v:0 -map 1:a:0 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest "$RUNNER_TEMP/trendkuro/trendkuro_25s_review.mp4"
+          ffmpeg -y -i "$RUNNER_TEMP/trendkuro/trendkuro_25s_animatic.mp4" -i "$RUNNER_TEMP/trendkuro/narration.mp3" -vf "subtitles=assets/captions/what-you-cannot-control.en.srt:force_style='FontName=DejaVu Sans,FontSize=18,PrimaryColour=&H00F4F1E8,OutlineColour=&H001A1A1A,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'" -map 0:v:0 -map 1:a:0 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -af "apad=whole_dur=25" -t 25 "$RUNNER_TEMP/trendkuro/trendkuro_25s_review.mp4"
           ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -show_entries format=duration -of json "$RUNNER_TEMP/trendkuro/trendkuro_25s_review.mp4" > "$RUNNER_TEMP/trendkuro/review-media-report.json"
           python3 - <<'PY'
           import json, os
