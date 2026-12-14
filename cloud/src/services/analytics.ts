@@ -278,10 +278,19 @@ export async function findChannelToAnalyze(now: Date = new Date()) {
 /** The daily analysis step: refresh stats, then relearn. Always stamps the channel so it waits a day. */
 export async function analyzeChannel(channel: Channel, now: Date = new Date()): Promise<{ updated: number; notes: string | null }> {
   try {
-    const updated = await refreshChannelStats(channel, now);
+    let updated = 0;
+    try {
+      updated = await refreshChannelStats(channel, now);
+    } catch (error) {
+      // Analytics/YouTube API access is an optional enhancement, not a production dependency.
+      // Keep the autopilot healthy when Google's API is disabled, quota-limited or temporarily unavailable;
+      // existing cached video statistics can still inform the learning step below.
+      if (!(error instanceof PipelineError) || error.code !== "PROVIDER") throw error;
+    }
     const notes = await learnFromPerformance(channel, now);
     return { updated, notes };
   } finally {
+    // Stamp the attempt even when the optional provider is unavailable, avoiding a five-minute retry loop.
     await prisma.channel.update({ where: { id: channel.id }, data: { performanceNotesAt: now } });
   }
 }

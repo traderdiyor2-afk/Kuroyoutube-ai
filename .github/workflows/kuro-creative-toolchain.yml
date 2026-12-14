@@ -1,0 +1,118 @@
+name: KURO Creative Toolchain
+
+on:
+  push:
+    branches:
+      - feature/minimalist-2d-storytelling
+  pull_request:
+    branches:
+      - master
+      - main
+      - claude/epic-cannon-4u9o4s
+  workflow_dispatch:
+
+jobs:
+  blender-mcp-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y blender ffmpeg libegl1 libgl1 libgles2 libx11-6 libxext6 libxrender1
+          ldconfig -p | grep -E 'libEGL\.so\.1|libGL\.so\.1'
+      - name: Probe actual Blender runtime
+        run: |
+          blender --version
+          ffmpeg -version | head -n 1
+      - name: Install official VRM Add-on and test Mixamo retarget
+        working-directory: cloud/visual-workers
+        run: |
+          git clone --depth 1 https://github.com/saturday06/VRM-Addon-for-Blender.git /tmp/vrm-addon
+          ADDON_DIR="$(find /tmp/vrm-addon -type d -name io_scene_vrm -print -quit)"
+          test -n "$ADDON_DIR"
+          BLENDER_VERSION="$(blender --version | awk 'NR==1 {print $2}' | cut -d. -f1,2)"
+          ADDON_TARGET="$HOME/.config/blender/$BLENDER_VERSION/scripts/addons/io_scene_vrm"
+          mkdir -p "$(dirname "$ADDON_TARGET")"
+          cp -a "$ADDON_DIR" "$ADDON_TARGET"
+          blender --background --python-expr "import bpy, sys; sys.path.insert(0, '$HOME/.config/blender/$BLENDER_VERSION/scripts/addons'); import io_scene_vrm; bpy.ops.preferences.addon_enable(module='io_scene_vrm'); assert getattr(bpy.ops.import_scene, 'vrm', None) is not None; print('KURO_VRM_ADDON=READY')"
+          blender --background --python test_blender_character_pipeline.py | tee /tmp/kuro-retarget-test.log
+          grep -q 'KURO_RETARGET_TEST=PASS' /tmp/kuro-retarget-test.log
+      - name: Python syntax and MCP protocol tests
+        working-directory: cloud/visual-workers
+        run: |
+          python3 -m py_compile engine_router.py blender_scene.py blender_character_pipeline.py blender_mcp_server.py
+          python3 -m unittest -v test_blender_mcp.py
+      - name: Real CPU Blender render smoke test
+        working-directory: cloud
+        run: |
+          mkdir -p /tmp/kuro-toolchain
+          cat > /tmp/kuro-toolchain/scene.json <<'JSON'
+          {
+            "width": 360,
+            "height": 640,
+            "fps": 12,
+            "frames": 48,
+            "renderPercentage": 50,
+            "renderSamples": 4,
+            "renderEngine": "BLENDER_WORKBENCH",
+            "environmentColor": "#E8E0D0",
+            "objects": [
+              {"name":"Lumen symbolic sphere","shape":"sphere","color":"#34312E","location":[0,0,0],"scale":[1.2,1.2,1.2],"motion":{"from":[0,0,0],"to":[0.25,0,0.2],"rotationDegrees":90}},
+              {"name":"Lumen gold orbit","shape":"torus","color":"#B99A58","location":[0,0,0],"scale":[2,2,0.08],"motion":{"from":[0,0,0],"to":[0,0,0.15],"rotationDegrees":35}}
+            ],
+            "camera":{"location":[7,-11,6],"rotationDegrees":[62,0,32],"dolly":1.2}
+          }
+          JSON
+          blender -b --python visual-workers/blender_scene.py -- /tmp/kuro-toolchain/scene.json /tmp/kuro-toolchain/blender-lumen.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -of json /tmp/kuro-toolchain/blender-lumen.mp4
+          test -s /tmp/kuro-toolchain/blender-lumen.mp4
+      - name: Verify render artifact
+        run: |
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 /tmp/kuro-toolchain/blender-lumen.mp4
+          test "$(stat -c%s /tmp/kuro-toolchain/blender-lumen.mp4)" -gt 1000
+
+  lumen-remotion-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloud/package-lock.json
+      - name: Install FFmpeg
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+          ffmpeg -version | head -n 1
+      - name: Synchronize lockfile for Three.js
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install dependencies from lockfile
+        run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Render existing Lumen smoke project
+        env:
+          SMOKE_KEEP_OUTPUT: render-out/kuro-render-smoke.mp4
+        run: |
+          mkdir -p render-out
+          npm run render:smoke
+          test -s render-out/kuro-render-smoke.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -show_entries format=duration -of json render-out/kuro-render-smoke.mp4
+          ffmpeg -hide_banner -nostats -i render-out/kuro-render-smoke.mp4 -vn -af volumedetect -f null -
+          ffmpeg -hide_banner -nostats -i render-out/kuro-render-smoke.mp4 -vf "blackdetect=d=2:pix_th=0.10" -an -f null -
+      - name: Upload verified smoke video
+        uses: actions/upload-artifact@v4
+        with:
+          name: kuro-render-smoke
+          path: cloud/render-out/kuro-render-smoke.mp4
+          if-no-files-found: error
+          retention-days: 7

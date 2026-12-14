@@ -71,10 +71,11 @@ describe("paginateCaptions", () => {
   });
 });
 
-describe("channel branding", () => {
-  it("adds the intro and outro to the length only when the channel is branded", async () => {
-    const { INTRO_FRAMES, OUTRO_FRAMES } = await import("./timeline");
+describe("KURO hook-first timeline", () => {
+  it("starts at frame zero and adds no avatar intro or promotional outro", () => {
     const scenes = [{ durationSeconds: 2 }];
-    expect(totalFrames(scenes, { name: "K", color: "#fff", avatarSrc: null, cta: "x" }) - totalFrames(scenes)).toBe(INTRO_FRAMES + OUTRO_FRAMES);
+    const branded = totalFrames(scenes, { name: "TrendKuro", color: "#fff", avatarSrc: "avatar.png", cta: "Follow" });
+    expect(branded).toBe(totalFrames(scenes));
+    expect(branded).toBe(sceneFrames(2));
   });
 });

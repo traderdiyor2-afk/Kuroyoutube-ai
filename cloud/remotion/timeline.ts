@@ -36,8 +36,6 @@ export type LumenVideoProps = {
   brand?: VideoBrand | null;
 };
 
-export const INTRO_FRAMES = 45;
-export const OUTRO_FRAMES = 90;
 
 export function dimensionsFor(format: VideoFormat): { width: number; height: number } {
   return format === "SHORT" ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
@@ -72,10 +70,11 @@ export function sceneSlots(scenes: Pick<VideoScene, "durationSeconds">[]): Scene
   return slots;
 }
 
-export function totalFrames(scenes: Pick<VideoScene, "durationSeconds">[], brand?: VideoBrand | null): number {
+export function totalFrames(scenes: Pick<VideoScene, "durationSeconds">[], _brand?: VideoBrand | null): number {
   const slots = sceneSlots(scenes);
   const body = slots.length ? slots[slots.length - 1].from + slots[slots.length - 1].durationInFrames : 0;
-  return Math.max(1, body + (brand ? INTRO_FRAMES + OUTRO_FRAMES : 0));
+  // KURO videos open on the story hook and close on its takeaway: no avatar intro/outro cards.
+  return Math.max(1, body);
 }
 
 export type CaptionPage = { startMs: number; endMs: number; words: CaptionWord[] };

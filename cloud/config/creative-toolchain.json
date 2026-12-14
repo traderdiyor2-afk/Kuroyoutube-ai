@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "controlPlane": "kuro",
+  "visualDirector": "lumen",
+  "blenderControl": {
+    "preferred": "mcp",
+    "fallback": "python-bridge",
+    "enabledWhenConfigured": true,
+    "allowListedOperations": [
+      "health",
+      "create_scene_from_recipe",
+      "import_licensed_asset",
+      "set_camera",
+      "set_lighting",
+      "render_frames",
+      "cancel_job",
+      "get_job_status"
+    ],
+    "arbitraryShell": false
+  },
+  "engines": [
+    {
+      "id": "remotion",
+      "role": "primary-2d-composition",
+      "required": true
+    },
+    {
+      "id": "ffmpeg",
+      "role": "finalize-and-validate",
+      "required": true
+    },
+    {
+      "id": "blender",
+      "role": "specialist-2.5d-3d",
+      "required": false,
+      "trigger": [
+        "spatial-3d",
+        "physical-object",
+        "cinematic-depth"
+      ]
+    },
+    {
+      "id": "manim",
+      "role": "explanatory-diagrams",
+      "required": false,
+      "trigger": [
+        "explanatory-data",
+        "equation",
+        "timeline"
+      ]
+    },
+    {
+      "id": "threejs",
+      "role": "webgl-scenes",
+      "required": false,
+      "trigger": [
+        "interactive-3d",
+        "data-visualization"
+      ]
+    },
+    {
+      "id": "vroid-studio",
+      "role": "character-authoring",
+      "required": false,
+      "mode": "offline-asset-export"
+    },
+    {
+      "id": "mixamo",
+      "role": "humanoid-motion-library",
+      "required": false,
+      "mode": "offline-asset-retargeting"
+    },
+    {
+      "id": "comfyui",
+      "role": "optional-asset-generation",
+      "required": false
+    },
+    {
+      "id": "wan2gp",
+      "role": "optional-video-generation",
+      "required": false,
+      "enabledByDefault": false
+    },
+    {
+      "id": "ltx-video",
+      "role": "optional-video-generation",
+      "required": false,
+      "enabledByDefault": false
+    },
+    {
+      "id": "google-flow",
+      "role": "optional-video-generation",
+      "required": false,
+      "enabledByDefault": false
+    },
+    {
+      "id": "sheepit",
+      "role": "distributed-render-farm",
+      "required": false,
+      "enabledByDefault": false
+    },
+    {
+      "id": "davinci-resolve",
+      "role": "optional-human-finishing",
+      "required": false,
+      "mode": "manual"
+    }
+  ],
+  "policies": {
+    "freeFirst": true,
+    "gpuNotRequiredForBaseline": true,
+    "noPlaceholderFinals": true,
+    "noDuplicateScheduler": true,
+    "noDuplicateUploader": true,
+    "publishRequiresExistingApproval": true,
+    "shortsPerDay": 2,
+    "formats": [
+      "9:16",
+      "16:9"
+    ]
+  },
+  "lumenStyle": {
+    "palette": [
+      "warm-ivory",
+      "beige",
+      "charcoal",
+      "restrained-gold",
+      "muted-red"
+    ],
+    "opening": "immediate-hook-no-logo",
+    "ending": "meaningful-takeaway-no-subscribe-cta",
+    "motion": "purposeful-parallax-and-camera-movement",
+    "dialogueLipSync": "only-with-real-word-or-phoneme-alignment"
+  }
+}

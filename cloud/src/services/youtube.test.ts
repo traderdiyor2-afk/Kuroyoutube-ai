@@ -61,7 +61,7 @@ describe("buildYouTubeMetadata", () => {
     };
     const scenes = [12, 40, 40, 6].map((durationSeconds, sceneIndex) => ({ sceneIndex, durationSeconds }));
     const meta = buildYouTubeMetadata({ ...base, format: "LONG_FORM", script }, scenes, channel, NOW);
-    expect(meta.snippet.description).toMatch(/Chapters\n0:00 Intro\n0:12 Origins\n0:52 Today$/);
+    expect(meta.snippet.description).toMatch(/Chapters\n0:00 Opening Hook\n0:12 Origins\n0:52 Today$/);
     expect(meta.snippet.description).not.toContain("#Shorts");
 
     const edited = buildYouTubeMetadata({ ...base, format: "LONG_FORM", script }, scenes.slice(0, 3), channel, NOW);

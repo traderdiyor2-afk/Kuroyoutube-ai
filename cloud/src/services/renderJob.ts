@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isFlowClip } from "./flowPlan";
-import { planVisualEngine } from "./visualPlanner";
+import { planCreativeShot, readCreativeCapabilities } from "./creativeDirector";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { PipelineError, errorMessage } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -111,22 +111,35 @@ async function onStarted(e: Extract<RenderEvent, { event: "started" }>): Promise
         narrationText: s.narrationText,
         visualPrompt: s.visualPrompt ?? "",
         stockQuery: s.stockQuery ?? "",
-        visualPlan: planVisualEngine({
-          narrationText: s.narrationText,
-          visualPrompt: s.visualPrompt ?? "",
-          stockQuery: s.stockQuery ?? "",
-          hasMovingClip: Boolean(s.videoClipUrl),
-        }),
+        visualPlan: (() => {
+          const creative = planCreativeShot({
+            narrationText: s.narrationText,
+            visualPrompt: s.visualPrompt ?? "",
+            stockQuery: s.stockQuery ?? "",
+            hasMovingClip: Boolean(s.videoClipUrl),
+          }, readCreativeCapabilities());
+          return {
+            engine: creative.primary,
+            intent: creative.intent,
+            reason: `${creative.reason} Final composition: ${creative.finalComposer}; finalization: ${creative.finalizer}. Control path: ${creative.controlPath}.`,
+            fallbackOrder: creative.fallback,
+            requiresTopicMatch: creative.requiresTopicMatch,
+          };
+        })(),
       };
     }),
-    brand: project.channel.brandFrame || project.channel.name === "TrendKuro"
-      ? {
-          name: project.channel.name,
-          color: "#2563EB",
-          avatarUrl: project.channel.brandAssets[0]?.imageUrl ?? null,
-          cta: brandCta(project.topic),
-        }
-      : null,
+    // TrendKuro uses the story itself as the brand: no avatar card, blue frame or follow CTA.
+    // Keep legacy branded frames available for other channels that explicitly enable them.
+    brand: project.channel.name === "TrendKuro"
+      ? null
+      : project.channel.brandFrame
+        ? {
+            name: project.channel.name,
+            color: "#2563EB",
+            avatarUrl: project.channel.brandAssets[0]?.imageUrl ?? null,
+            cta: brandCta(project.topic),
+          }
+        : null,
     upload: { url: upload.url, method: upload.method, headers: upload.headers },
     maxBytes: maxObjectBytes(),
   };

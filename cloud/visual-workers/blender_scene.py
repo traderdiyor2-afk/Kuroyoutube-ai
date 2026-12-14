@@ -35,6 +35,7 @@ def material(name, color, metallic=0.0, roughness=0.45):
     return mat
 
 def main():
+    global bpy
     import bpy
     spec_path, output_path = args_after_separator()
     spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
@@ -46,10 +47,25 @@ def main():
     scene = bpy.context.scene
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
-    try:
-        scene.render.engine = "BLENDER_EEVEE_NEXT"
-    except TypeError:
-        scene.render.engine = "BLENDER_EEVEE"
+    requested_engine = str(spec.get("renderEngine", "BLENDER_EEVEE")).upper()
+    # Blender's render-engine enum can be context-dependent; trust assignment, not RNA's
+    # cached enum list. Try the requested engine, then known engines supported by this build.
+    render_engine = None
+    for candidate in dict.fromkeys((requested_engine, "BLENDER_EEVEE", "BLENDER_WORKBENCH", "CYCLES")):
+        try:
+            scene.render.engine = candidate
+            render_engine = candidate
+            break
+        except TypeError:
+            continue
+    if render_engine is None:
+        raise RuntimeError("This Blender build exposes no supported render engine.")
+
+    if render_engine == "BLENDER_WORKBENCH":
+        scene.display.shading.light = "STUDIO"
+        scene.display.shading.color_type = "MATERIAL"
+        scene.display.shading.show_shadows = True
+        scene.display.shading.show_cavity = True
     scene.render.resolution_x = int(spec.get("width", 1080))
     scene.render.resolution_y = int(spec.get("height", 1920))
     scene.render.resolution_percentage = max(10, min(100, int(spec.get("renderPercentage", 100))))
@@ -62,13 +78,13 @@ def main():
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
     scene.render.film_transparent = False
-    scene.world.color = (0.012, 0.018, 0.035)
+    scene.world.color = (0.82, 0.79, 0.72)
     scene.view_settings.view_transform = "AgX"
 
     bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -1.2))
     floor = bpy.context.object
     floor.name = "Environment floor"
-    floor.data.materials.append(material("Environment", spec.get("environmentColor", "#101827"), 0.25, 0.72))
+    floor.data.materials.append(material("Environment", spec.get("environmentColor", "#E8E0D0"), 0.25, 0.72))
 
     for index, item in enumerate(objects):
         kind = item.get("shape", "cube")
@@ -86,7 +102,7 @@ def main():
         obj.name = str(item.get("name", f"Subject {index + 1}"))[:80]
         obj.scale = scale
         obj.rotation_euler = item.get("rotation", [0, 0, 0])
-        obj.data.materials.append(material(obj.name + " material", item.get("color", "#36A3FF"), 0.35, 0.28))
+        obj.data.materials.append(material(obj.name + " material", item.get("color", "#B99A58"), 0.35, 0.28))
         bevel = obj.modifiers.new("Edge highlights", "BEVEL")
         bevel.width = 0.08
         bevel.segments = 2
@@ -104,9 +120,9 @@ def main():
             obj.keyframe_insert(data_path="rotation_euler", frame=frames)
 
     for name, loc, power, size, color in [
-        ("Key", (5, -7, 8), 1800, 6, (0.62, 0.78, 1.0)),
-        ("Rim", (-6, 3, 5), 2200, 5, (0.2, 0.55, 1.0)),
-        ("Fill", (2, 5, 3), 900, 7, (1.0, 0.42, 0.18)),
+        ("Key", (5, -7, 8), 1500, 6, (1.0, 0.91, 0.76)),
+        ("Rim", (-6, 3, 5), 1100, 5, (0.78, 0.72, 0.58)),
+        ("Fill", (2, 5, 3), 650, 7, (0.62, 0.38, 0.28)),
     ]:
         bpy.ops.object.light_add(type="AREA", location=loc)
         light = bpy.context.object

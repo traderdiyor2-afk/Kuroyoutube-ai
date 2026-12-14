@@ -68,6 +68,8 @@ export interface RenderJobScene {
 
 export interface RenderJob {
   projectId: string;
+  /** Channel identity lets the worker enforce channel-specific editorial QA. */
+  channelName?: string;
   format: "SHORT" | "LONG_FORM";
   captions: boolean;
   scenes: RenderJobScene[];

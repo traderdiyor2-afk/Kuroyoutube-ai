@@ -8,6 +8,7 @@ import {
   generateScript,
   generateManusScript,
   generateOfflineSourceScript,
+  generateOfflineStoicScript,
   parseScriptResponse,
   planScenes,
   type GeminiClient,
@@ -25,7 +26,7 @@ const SCRIPT: VideoScript = {
     { heading: "The Night Shift", ...beat("Nurses, bakers and train crews start their day when yours ends.") },
     { heading: "Power Grid", ...beat("Electricity demand drops at night, so engineers schedule repairs then.") },
   ],
-  cta: beat("Follow for more hidden systems that run your world."),
+  cta: beat("The city never sleeps because someone else is carrying the weight of the night."),
 };
 
 function fakeClient(...responses: Array<string | Error>): GeminiClient & { calls: Array<{ model: string }> } {
@@ -113,6 +114,9 @@ describe("generateScript", () => {
     expect(request.config?.systemInstruction).toContain("Do not invent dates, numbers, quotes");
     expect(request.config?.systemInstruction).toContain("EDITORIAL CRITIC PASS");
     expect(request.config?.systemInstruction).toContain("ANTI-REPETITION AND PAYOFF CHECK");
+    expect(request.config?.systemInstruction).toContain("first frame must show the topic-specific visual");
+    expect(request.config?.systemInstruction).toContain("Do not ask for a subscription");
+    expect(request.config?.systemInstruction).toContain("final takeaway");
     expect(request.contents).toContain("YouTube Short");
   });
 
@@ -162,6 +166,32 @@ describe("generateScript", () => {
   });
 });
 
+
+describe("generateOfflineStoicScript", () => {
+  it("creates an original source-independent Stoic Short with a coherent visual story", () => {
+    const result = generateOfflineStoicScript({
+      topic: "What You Cannot Control",
+      niche: "English Stoic philosophy and self-mastery",
+      format: "SHORT",
+      language: "en",
+    });
+    expect(result.model).toBe("local-stoic-story-v1");
+    expect(result.script.title).toBe("What You Cannot Control");
+    expect(result.script.sections.length).toBeGreaterThanOrEqual(4);
+    expect(result.script.hook.narration).toContain("wind");
+    expect(result.script.description).toContain("not a quotation");
+    expect(result.script.sections.every((scene) => /samurai|man|pages|stones|garden|pond|paper|character/i.test(scene.imagePrompt))).toBe(true);
+    expect(result.script.cta.narration).not.toMatch(/subscribe|follow|like|comment/i);
+    expect(result.scenes[0].startSeconds).toBe(0);
+  });
+
+  it("rejects unsupported languages instead of silently generating English", () => {
+    expect(() => generateOfflineStoicScript({
+      topic: "What You Cannot Control", niche: "Stoicism", format: "SHORT", language: "uz"
+    })).toThrow(/supports English only/);
+  });
+});
+
 describe("generateOfflineSourceScript", () => {
   const sources = [
     { title: "Official trailer", url: "https://studio.example/trailer", summary: "The official trailer was published on December 9, 2026. Its description identifies a new release planned for 2027.", publishedAt: "2026-12-09", source: "web" as const },
@@ -176,6 +206,9 @@ describe("generateOfflineSourceScript", () => {
     expect(result.script.sections[0].narration).toContain("The official trailer was published");
     expect(result.script.description).toContain("https://studio.example/trailer");
     expect(result.stored.researchSources).toHaveLength(3);
+    expect(result.script.cta.narration).not.toMatch(/subscribe|follow|like|comment|watch next/i);
+    expect(result.script.cta.narration).toMatch(/evidence|confirmed facts|speculation/i);
+    expect(result.script.sections.every((section) => section.imagePrompt.includes(section.narration.replace("The supplied source reports: ", "").slice(0, 40)))).toBe(true);
   });
 
   it("respects the configured section cap for Flow-only Shorts", () => {
@@ -264,9 +297,9 @@ describe("buildChapters", () => {
   };
 
   it("builds 0:00-anchored chapters and merges repeated headings", () => {
-    // durations: intro, p1, p1, p2, p3, cta
+    // durations: opening hook, p1, p1, p2, p3, takeaway
     expect(buildChapters(long, [12, 30, 30, 45, 60, 8])).toEqual([
-      "0:00 Intro",
+      "0:00 Opening Hook",
       "0:12 Part One",
       "1:12 Part Two",
       "1:57 Part Three",

@@ -12,14 +12,12 @@ import {
   useVideoConfig,
 } from "remotion";
 import { ThreeScene } from "./ThreeScene";
+import { KuroSilhouette } from "./kuro/SilhouetteLibrary";
 import {
   FPS,
-  INTRO_FRAMES,
-  OUTRO_FRAMES,
   paginateCaptions,
   sceneSlots,
   type LumenVideoProps,
-  type VideoBrand,
   type VideoFormat,
   type VideoScene,
 } from "./timeline";
@@ -59,7 +57,6 @@ function makeSfx(kind: "whoosh" | "impact" | "rise"): string {
 }
 const WHOOSH_SFX = makeSfx("whoosh");
 const IMPACT_SFX = makeSfx("impact");
-const RISE_SFX = makeSfx("rise");
 
 
 /** A stronger, eased camera move gives still artwork a deliberate editorial feel. */
@@ -184,43 +181,35 @@ function Captions({ scene, format, offsetFrames }: { scene: VideoScene; format: 
 }
 
 /** Deterministic, topic-locked motion graphic used when every free image/stock provider is unavailable. */
-function PromptVisual({ narration, index, format }: { narration: string; index: number; format: VideoFormat }) {
+/** KURO's original editorial 2D fallback: warm paper, charcoal silhouette, symbolic moon and restrained motion. */
+function PromptVisual({ narration, index, format, scene, offsetFrames }: { narration: string; index: number; format: VideoFormat; scene: VideoScene; offsetFrames: number }) {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const progress = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 1], { extrapolateRight: "clamp" });
   const clean = narration.replace(/\s+/g, " ").trim();
-  const headline = (clean || "The story continues").split(/(?<=[.!?])\s+/)[0].slice(0, format === "SHORT" ? 92 : 150);
+  const headline = (clean || "The story continues").split(/(?<=[.!?])\s+/)[0].slice(0, format === "SHORT" ? 88 : 130);
   const words = headline.split(" ").filter(Boolean);
-  const emphasisIndex = Math.max(0, words.length - Math.min(3, words.length));
-  const size = format === "SHORT" ? 82 : 68;
-  const drift = (index % 2 === 0 ? 1 : -1) * (1 - progress) * 5;
-  const glow = 0.18 + Math.sin(frame / 22 + index) * 0.05;
-
+  const visualBrief = scene.visualPrompt ?? "";
+  const speaking = /\b(speaking|talking|says|dialogue|addresses)\b/i.test(visualBrief);
+  const depictsPerson = /\b(person|man|woman|creator|player|athlete|philosopher|warrior|king|queen|character|figure|silhouette|speaker|host|narrator)\b/i.test(visualBrief);
+  const currentMs = ((frame - offsetFrames) / FPS) * 1000;
+  const activeWord = scene.words.find((w) => currentMs >= w.startMs && currentMs < w.endMs)?.word ?? "";
+  const size = format === "SHORT" ? 70 : 62;
+  const drift = (index % 2 === 0 ? 1 : -1) * progress * 2.8;
+  const titleColor = index % 3 === 0 ? "#a87935" : "#6e5031";
   return (
-    <AbsoluteFill style={{ overflow: "hidden", justifyContent: "center", padding: format === "SHORT" ? 88 : 150, background: "radial-gradient(ellipse at 70% 22%, #173c66 0%, #0a1729 44%, #050b14 100%)" }}>
-      <AbsoluteFill style={{ opacity: 0.22, backgroundImage: "linear-gradient(rgba(120,180,255,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(120,180,255,.16) 1px, transparent 1px)", backgroundSize: "72px 72px", transform: `translateY(${drift}%)` }} />
-      <div style={{ position: "absolute", width: "74%", aspectRatio: "1", right: "-18%", top: "-20%", border: "2px solid rgba(93,169,255,.35)", borderRadius: "50%", boxShadow: `0 0 110px rgba(43,135,255,${glow})`, transform: `rotate(${frame * 0.16}deg) scale(${0.94 + progress * 0.08})` }} />
-      <div style={{ position: "absolute", width: "48%", aspectRatio: "1", right: "-5%", top: "-3%", border: "1px solid rgba(240,180,77,.36)", borderRadius: "50%", transform: `rotate(${-frame * 0.24}deg)` }} />
-      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 250 : 170, color: "#9fc9f7", fontFamily: "Arial, sans-serif", fontSize: format === "SHORT" ? 22 : 20, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase" }}>
-        TRENDKURO · STORY VISUAL
+    <AbsoluteFill style={{ overflow: "hidden", background: "#e9dfca", color: "#171614" }}>
+      <AbsoluteFill style={{ background: "radial-gradient(circle at 72% 30%, rgba(255,255,255,.82), transparent 34%)" }} />
+      <div style={{ position: "absolute", width: "62%", aspectRatio: "1", right: "-18%", top: "-15%", borderRadius: "50%", background: "#c5a36d", opacity: 0.62, transform: `translateY(${drift * 10}px) scale(${0.94 + progress * 0.08})` }} />
+      <div style={{ position: "absolute", inset: "8% 7%", border: "1px solid rgba(23,22,20,.18)", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, right: "36%", top: "34%", transform: `translateY(${(1 - progress) * 22}px)`, opacity: Math.min(1, frame / 10 + .15), fontFamily: "Georgia, serif", fontSize: size, lineHeight: 1.08, fontWeight: 700, letterSpacing: "-.035em", overflowWrap: "anywhere" }}>
+        {words.slice(0, format === "SHORT" ? 12 : 18).map((word, i) => <span key={i} style={{ display: "inline-block", marginRight: ".18em", color: i >= Math.max(0, words.length - 3) ? titleColor : "#171614" }}>{word}</span>)}
       </div>
-      <div style={{ position: "absolute", right: format === "SHORT" ? 88 : 150, top: format === "SHORT" ? 250 : 164, color: "rgba(255,255,255,.52)", fontFamily: "Arial, sans-serif", fontSize: 20, letterSpacing: "0.16em" }}>
-        {String(index + 1).padStart(2, "0")} / MOTION
-      </div>
-      <div style={{ position: "relative", maxWidth: "100%", transform: `translateY(${(1 - progress) * 28}px)`, opacity: Math.min(1, frame / 10 + 0.15) }}>
-        <div style={{ width: 92, height: 6, background: "#f0b44d", marginBottom: 34, boxShadow: "0 0 24px rgba(240,180,77,.35)" }} />
-        <div style={{ fontFamily: "Arial, sans-serif", fontSize: size, lineHeight: 1.12, fontWeight: 900, letterSpacing: "-0.045em", color: "white", textTransform: "uppercase", textShadow: "0 8px 34px rgba(0,0,0,.4)", overflowWrap: "anywhere" }}>
-          {words.map((word, i) => <span key={i} style={{ color: i >= emphasisIndex ? "#f0b44d" : "white", display: "inline-block", marginRight: "0.22em" }}>{word}</span>)}
+      {depictsPerson ? (
+        <div style={{ position: "absolute", right: format === "SHORT" ? "4%" : "7%", bottom: "4%", width: format === "SHORT" ? "48%" : "40%", height: "78%", transform: `translateX(${drift * 8}px)` }}>
+          <KuroSilhouette frame={frame} speaking={speaking && Boolean(activeWord)} word={activeWord} variant={index % 3 === 0 ? "wanderer" : index % 3 === 1 ? "sage" : "thinker"} />
         </div>
-      </div>
-      <div style={{ position: "absolute", left: format === "SHORT" ? 88 : 150, right: format === "SHORT" ? 88 : 150, bottom: format === "SHORT" ? 150 : 100 }}>
-        <div style={{ height: 2, background: "rgba(255,255,255,.18)", overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${Math.max(3, progress * 100)}%`, background: "#f0b44d" }} />
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18, color: "rgba(220,235,255,.62)", fontFamily: "Arial, sans-serif", fontSize: 17, letterSpacing: "0.12em" }}>
-          <span>ILLUSTRATIVE MOTION GRAPHIC</span><span>KURO / FREE ENGINE</span>
-        </div>
-      </div>
+      ) : null}
     </AbsoluteFill>
   );
 }
@@ -263,7 +252,7 @@ function SceneView({
       ) : scene.imageSrc ? (
         <KenBurns src={scene.imageSrc} index={index} />
       ) : (
-        <PromptVisual narration={scene.narrationText ?? scene.visualPrompt ?? ""} index={index} format={format} />
+        <PromptVisual narration={scene.narrationText ?? scene.visualPrompt ?? ""} index={index} format={format} scene={scene} offsetFrames={transitionInFrames} />
       )}
       <AbsoluteFill
         style={{
@@ -277,86 +266,19 @@ function SceneView({
           <Audio src={resolveSrc(scene.audioSrc)} />
         </Sequence>
       ) : null}
-      {captions && scene.words.length > 0 && (scene.videoSrc || scene.imageSrc || scene.visualEngine === "threejs") ? (
+      {captions && scene.words.length > 0 ? (
         <Captions scene={scene} format={format} offsetFrames={transitionInFrames} />
       ) : null}
     </AbsoluteFill>
   );
 }
 
-const brandFont = `${CAPTION_FONT_FAMILY}, "Noto Sans Tamil", "Noto Sans Devanagari", sans-serif`;
-
-function Avatar({ brand, size }: { brand: VideoBrand; size: number }) {
-  return brand.avatarSrc ? (
-    <Img src={resolveSrc(brand.avatarSrc)} style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", border: `${Math.round(size / 18)}px solid white` }} />
-  ) : (
-    <div style={{ width: size, height: size, borderRadius: "50%", background: brand.color, border: `${Math.round(size / 18)}px solid white`, display: "grid", placeItems: "center", fontFamily: brandFont, fontWeight: 800, fontSize: size * 0.42, color: "white" }}>
-      {brand.name.slice(0, 1).toUpperCase()}
-    </div>
-  );
-}
-
-function BrandIntro({ brand, format }: { brand: VideoBrand; format: VideoFormat }) {
-  const frame = useCurrentFrame();
-  const pop = interpolate(frame, [0, 10, 16], [0.4, 1.12, 1], { extrapolateRight: "clamp" });
-  const fade = interpolate(frame, [INTRO_FRAMES - 8, INTRO_FRAMES], [1, 0], { extrapolateLeft: "clamp" });
-  const big = format === "SHORT" ? 1 : 0.8;
-  return (
-    <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 40%, white 0%, ${brand.color} 55%, #07111f 100%)`, opacity: fade, justifyContent: "center", alignItems: "center", gap: 40 * big }}>
-      <Audio src={RISE_SFX} volume={0.28} />
-      <div style={{ transform: `scale(${pop})` }}><Avatar brand={brand} size={320 * big} /></div>
-      <div style={{ transform: `scale(${pop})`, fontFamily: brandFont, fontWeight: 800, fontSize: 120 * big, color: "white", WebkitTextStroke: "10px #101827", paintOrder: "stroke fill", textAlign: "center" }}>
-        {brand.name}
-      </div>
-    </AbsoluteFill>
-  );
-}
-
-function BrandFrame({ brand, format }: { brand: VideoBrand; format: VideoFormat }) {
-  const edge = format === "SHORT" ? 18 : 14;
-  return (
-    <AbsoluteFill style={{ pointerEvents: "none" }}>
-      <AbsoluteFill style={{ border: `${edge}px solid ${brand.color}`, borderRadius: edge * 3, boxShadow: "inset 0 0 40px rgba(0,0,0,0.35)" }} />
-      <div style={{ position: "absolute", top: edge * 3, left: edge * 3, display: "flex", alignItems: "center", gap: 18, padding: "10px 28px 10px 10px", borderRadius: 999, background: "rgba(0,0,0,0.45)" }}>
-        <Avatar brand={brand} size={format === "SHORT" ? 96 : 72} />
-        <span style={{ fontFamily: brandFont, fontWeight: 800, fontSize: format === "SHORT" ? 46 : 36, color: "white" }}>{brand.name}</span>
-      </div>
-    </AbsoluteFill>
-  );
-}
-
-function BrandOutro({ brand, format }: { brand: VideoBrand; format: VideoFormat }) {
-  const frame = useCurrentFrame();
-  const rise = interpolate(frame, [0, 14], [56, 0], { extrapolateRight: "clamp" });
-  const pulse = 1 + 0.025 * Math.sin((frame / FPS) * Math.PI * 2);
-  const big = format === "SHORT" ? 1 : 0.75;
-  const initials = brand.name.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "TK";
-  return (
-    <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 28%, #17395b 0%, #091321 48%, #030712 100%)", justifyContent: "center", alignItems: "center", gap: 34 * big, transform: `translateY(${rise}px)`, paddingInline: 72 }}>
-      <Audio src={IMPACT_SFX} volume={0.24} />
-      <div style={{ width: 220 * big, height: 220 * big, borderRadius: 56 * big, display: "grid", placeItems: "center", background: `linear-gradient(145deg, ${brand.color}, #10233c)`, border: "2px solid rgba(255,255,255,0.65)", boxShadow: "0 24px 80px rgba(0,0,0,0.42), 0 0 64px rgba(37,99,235,0.22)", transform: `scale(${pulse})` }}>
-        <span style={{ fontFamily: brandFont, fontWeight: 900, fontSize: 104 * big, letterSpacing: "-0.08em", color: "white" }}>{initials}</span>
-      </div>
-      <div style={{ fontFamily: brandFont, fontWeight: 900, fontSize: 104 * big, color: "white", letterSpacing: "-0.045em", textAlign: "center" }}>{brand.name}</div>
-      <div style={{ width: 150 * big, height: 7 * big, borderRadius: 99, background: "linear-gradient(90deg, #38bdf8, #60a5fa, #fbbf24)" }} />
-      <div style={{ fontFamily: brandFont, fontWeight: 900, fontSize: 44 * big, color: "#bfdbfe", textAlign: "center", letterSpacing: "0.12em" }}>THE STORY BEHIND THE TREND</div>
-      <div style={{ fontFamily: brandFont, fontWeight: 650, fontSize: 42 * big, color: "white", textAlign: "center", lineHeight: 1.25, paddingInline: 24 }}>{brand.cta}</div>
-      <div style={{ fontFamily: brandFont, fontWeight: 800, fontSize: 34 * big, color: "#93c5fd", letterSpacing: "0.16em" }}>FOLLOW {brand.name.toUpperCase()}</div>
-    </AbsoluteFill>
-  );
-}
-
-export function LumenVideo({ format, scenes, captions, brand }: LumenVideoProps) {
+export function LumenVideo({ format, scenes, captions }: LumenVideoProps) {
   const slots = sceneSlots(scenes);
-  const offset = brand ? INTRO_FRAMES : 0;
-  const bodyEnd = offset + (slots.at(-1) ? slots.at(-1)!.from + slots.at(-1)!.durationInFrames : 0);
   return (
-    <AbsoluteFill style={{ backgroundColor: "black" }}>
-      {brand ? (
-        <Sequence from={0} durationInFrames={INTRO_FRAMES}><BrandIntro brand={brand} format={format} /></Sequence>
-      ) : null}
+    <AbsoluteFill style={{ backgroundColor: "#11100e" }}>
       {scenes.map((scene, index) => (
-        <Sequence key={index} from={offset + slots[index].from} durationInFrames={slots[index].durationInFrames} premountFor={FPS}>
+        <Sequence key={index} from={slots[index].from} durationInFrames={slots[index].durationInFrames} premountFor={FPS}>
           <SceneView
             scene={scene}
             index={index}
@@ -364,12 +286,8 @@ export function LumenVideo({ format, scenes, captions, brand }: LumenVideoProps)
             captions={captions}
             transitionInFrames={slots[index].transitionInFrames}
           />
-          {brand ? <BrandFrame brand={brand} format={format} /> : null}
         </Sequence>
       ))}
-      {brand ? (
-        <Sequence from={bodyEnd} durationInFrames={OUTRO_FRAMES}><BrandOutro brand={brand} format={format} /></Sequence>
-      ) : null}
     </AbsoluteFill>
   );
 }
