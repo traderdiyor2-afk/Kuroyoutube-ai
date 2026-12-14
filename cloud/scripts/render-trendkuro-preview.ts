@@ -12,7 +12,6 @@ import os from "node:os";
 import path from "node:path";
 import { getVideoMetadata } from "@remotion/renderer";
 import { FPS, totalFrames } from "../remotion/timeline";
-import { timedWords } from "../src/services/timedWords";
 import type { RenderEvent, RenderJob, RenderJobScene } from "../src/services/renderContract";
 import { readWorkerConfig, runRender } from "../src/worker/runRender";
 
@@ -46,6 +45,16 @@ function sceneSvg(kind: string) {
     sunrise: '<circle cx="540" cy="950" r="250" fill="#C9A96E" fill-opacity=".9"/><path d="M0 1280 L280 980 L470 1210 L680 880 L1080 1260 L1080 1920 L0 1920Z" fill="#26394A"/><path d="M0 1500 L300 1240 L520 1450 L780 1170 L1080 1450 L1080 1920 L0 1920Z" fill="#101D2A"/><path d="M520 1920 L540 1430 L560 1920" stroke="#C9A96E" stroke-width="18" stroke-opacity=".7"/>',
   }[kind] ?? "";
   return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#172638"/><stop offset="1" stop-color="#080F18"/></linearGradient><radialGradient id="glow"><stop stop-color="#C9A96E" stop-opacity=".28"/><stop offset="1" stop-color="#C9A96E" stop-opacity="0"/></radialGradient></defs><rect width="1080" height="1920" fill="url(#g)"/><circle cx="540" cy="900" r="620" fill="url(#glow)"/>' + subject + '<path d="M90 170 H990" stroke="#C9A96E" stroke-opacity=".35" stroke-width="3"/><text x="90" y="125" fill="#C9A96E" font-family="Arial,sans-serif" font-size="30" letter-spacing="12">TRENDKURO · STOIC WISDOM</text></svg>';
+}
+
+function timedWords(text: string, durationSeconds: number) {
+  const tokens = text.trim().split(/\\s+/).filter(Boolean);
+  const totalMs = Math.round(durationSeconds * 1000);
+  return tokens.map((word, index) => ({
+    word,
+    startMs: Math.round((index / tokens.length) * totalMs),
+    endMs: Math.round(((index + 1) / tokens.length) * totalMs),
+  }));
 }
 
 const readBody = (req: IncomingMessage) =>
