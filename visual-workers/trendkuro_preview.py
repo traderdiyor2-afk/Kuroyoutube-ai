@@ -81,9 +81,12 @@ blade=cube("Katana steel blade",(0.42,0.05,1.12),(0.055,0.72,0.035),silver,0.012
 leaf=uv("Fallen leaf",(0.8,-2.1,0.08),(0.12,0.045,0.018),leafmat)
 # Short walk-in, stop, turn and controlled draw gesture. Repeated keys keep the
 # figure grounded while giving the five-shot edit visible character motion.
+walk_parts=[torso,head,haircap,pony,armL,foreL,armR,foreR,legL,legR,footL,footR,scabbard,guard,blade]
+walk_base={obj:obj.location.copy() for obj in walk_parts}
 for fr,x in [(1,-1.15),(36,-0.55),(72,0.0),(120,0.0),(180,0.0),(240,0.0),(300,0.0)]:
- for obj in [torso,head,haircap,pony,armL,foreL,armR,foreR,legL,legR,footL,footR]:
-  obj.location.x += x
+ for obj in walk_parts:
+  p=walk_base[obj].copy(); p.x += x
+  obj.location=p
   obj.keyframe_insert(data_path="location",frame=fr)
 for fr,angle in [(1,-0.12),(60,0.0),(120,0.0),(180,0.38),(240,0.12),(300,0.0)]:
  torso.rotation_euler[2]=angle; torso.keyframe_insert(data_path="rotation_euler",frame=fr)
