@@ -6,6 +6,8 @@
  * change project status, call YouTube, or publish anything.
  */
 import { createServer, type IncomingMessage } from "node:http";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import type { AddressInfo } from "node:net";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -15,6 +17,7 @@ import { FPS, totalFrames } from "../remotion/timeline";
 import type { RenderEvent, RenderJob, RenderJobScene } from "../src/services/renderContract";
 import { readWorkerConfig, runRender } from "../src/worker/runRender";
 
+const execFileAsync = promisify(execFile);
 const SECRET = "trendkuro-local-preview-secret-at-least-32-chars";
 const PROJECT_ID = "cpreviewtrendkuro0000000001";
 const story = [
@@ -65,9 +68,31 @@ const readBody = (req: IncomingMessage) =>
     req.on("error", reject);
   });
 
-async function main() {
+async function synthesizePreviewSpeech(text: string, index: number) {
   const { synthesizeSpeech } = await import("../src/services/ttsGenerator");
-  const speeches = await Promise.all(story.map((beat) => synthesizeSpeech(beat.narration, { voice: "en-US-ChristopherNeural", rate: "+15%" })));
+  try {
+    return await synthesizeSpeech(text, { voice: "en-US-ChristopherNeural", rate: "+8%" });
+  } catch (error) {
+    // GitHub-hosted runners can receive HTTP 403 from Edge TTS. Use a fully local,
+    // free speech engine as a deterministic fallback; never silently skip narration.
+    const wavPath = path.join(os.tmpdir(), `trendkuro-voice-${index}.wav`);
+    const mp3Path = path.join(os.tmpdir(), `trendkuro-voice-${index}.mp3`);
+    await execFileAsync("espeak-ng", ["-v", "en-us", "-s", "145", "-w", wavPath, text]);
+    await execFileAsync("ffmpeg", ["-y", "-loglevel", "error", "-i", wavPath, "-codec:a", "libmp3lame", "-b:a", "128k", mp3Path]);
+    const audio = await readFile(mp3Path);
+    const { stdout } = await execFileAsync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", mp3Path]);
+    await Promise.all([rm(wavPath, { force: true }), rm(mp3Path, { force: true })]);
+    const durationSeconds = Number(stdout.trim());
+    if (!audio.length || !Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+      throw new Error("Local fallback TTS returned invalid audio.");
+    }
+    console.warn(`[tts] Edge TTS unavailable (${String(error)}); used local espeak-ng fallback for scene ${index + 1}.`);
+    return { audio, contentType: "audio/mpeg" as const, durationSeconds, wordTimings: [], voice: "espeak-ng:en-us" };
+  }
+}
+
+async function main() {
+  const speeches = await Promise.all(story.map((beat, index) => synthesizePreviewSpeech(beat.narration, index)));
   speeches.forEach((speech, index) => {
     audioAssets.set(index, speech.audio);
     imageAssets.set(index, sceneSvg(story[index].visual));
