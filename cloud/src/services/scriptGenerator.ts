@@ -163,8 +163,9 @@ export function buildChapters(script: VideoScript, sceneDurations: number[]): st
 
 const FORMAT_BRIEF: Record<VideoFormat, string> = {
   SHORT:
-    "Format: YouTube Short (vertical 9:16). Total narration 45-55 seconds (about 120-140 words). " +
-    "Use 4-6 sections of one or two punchy sentences each. The hook must work with the sound off as a visual too.",
+    "Format: YouTube Short (vertical 9:16). Standard channels: 45-55 seconds of narration (about 120-140 words). " +
+    "For Stoic philosophy channels: write a tightly edited 20-22 second narration (about 45-55 words), with exactly 2 short body sections, one hook and one restrained CTA. The finished branded composition should land at approximately 25 seconds. " +
+    "The hook must work with the sound off as a visual too.",
   LONG_FORM:
     "Format: long-form YouTube video (16:9). Total narration 6-8 minutes (about 900-1200 words). " +
     "Use 12-24 sections of 2-4 sentences each, grouped into a clear narrative arc with open loops that pay off later.",
@@ -180,6 +181,7 @@ export function buildSystemInstruction(req: ScriptRequest): string {
     "Never use generic filler visuals such as random laptops, anonymous dashboards, unrelated anime people, generic gamers, abstract charts, or stock-photo metaphors when the narration describes a specific event. Use those only when the narration is literally about that object or interface.",
     "For gaming topics, build a coherent original environment inspired by the named game: recognizable mechanics, world materials, first-person or cinematic in-game camera, and topic-specific props. Do not use a generic studio or unrelated computer screen.",
     "For internet-culture or creator stories, show the actual type of online event being discussed through original, legible, purpose-built visual scenes: recreated generic social interfaces, timeline evidence, creator workspace only when relevant, and community reaction. Do not invent screenshots, quotes, usernames, or platform actions.",
+    "For a Stoic philosophy or motivational life-story channel, use a grounded human-scale parable or cinematic symbolic scene about discipline, patience, emotional control, integrity, solitude, resilience or responsibility. Never use gaming, games, streamers, creators, internet trends, memes, entertainment releases or trend-news references. Keep the story practical and emotionally credible; do not fabricate quotations or attribute paraphrases to philosophers.",
     "For entertainment topics, create genre-appropriate cinematic scenes that communicate the story without copying protected frames, logos, or identifiable characters.",
     "Maintain one coherent visual world across adjacent beats. Change shot size, camera position, action, and environment with narrative purpose; do not repeat the same composition or image concept.",
     "VISUAL CONTINUITY BIBLE: treat the whole video as one directed film, not unrelated prompt outputs. Reuse the same fictional lead character identity, clothing, key props, environment materials, time of day and color palette whenever the story follows the same subject. When a new location or time is required, establish the transition in the narration and visual prompt. Never randomly change the lead's age, gender, clothing, face, game world, architecture or visual style between adjacent scenes.",
