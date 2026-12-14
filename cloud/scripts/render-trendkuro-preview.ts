@@ -21,11 +21,11 @@ const execFileAsync = promisify(execFile);
 const SECRET = "trendkuro-local-preview-secret-at-least-32-chars";
 const PROJECT_ID = "cpreviewtrendkuro0000000001";
 const story = [
-  { narration: "You cannot command the storm. You can choose how you stand within it.", visual: "storm" },
-  { narration: "The world will test your patience, your plans, and your peace.", visual: "rain" },
-  { narration: "Do not spend your strength fighting what was never yours to control.", visual: "rope" },
-  { narration: "Control your actions. Guard your judgment. Keep your word.", visual: "path" },
-  { narration: "That is where your freedom begins. Follow TrendKuro for more.", visual: "sunrise" },
+  { narration: "You cannot stop storms. Choose how you stand.", visual: "storm" },
+  { narration: "Life tests patience. Guard your peace.", visual: "rain" },
+  { narration: "Release what you cannot control.", visual: "rope" },
+  { narration: "Choose your actions. Keep your word.", visual: "path" },
+  { narration: "That is freedom. Follow TrendKuro.", visual: "sunrise" },
 ] as const;
 
 const BRAND = {
