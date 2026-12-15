@@ -18,7 +18,6 @@ jobs:
   blender-render:
     name: Blender scene worker
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Install official Blender build with built-in FFmpeg
