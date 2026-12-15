@@ -4,7 +4,7 @@
  * "gemini:<Name>" uses Gemini text-to-speech (the same voices Google Flow uses; needs GEMINI_API_KEY).
  */
 
-export const DEFAULT_VOICE = "en-US-AriaNeural";
+export const DEFAULT_VOICE = "en-US-ChristopherNeural";
 
 /** Curated voices for the studio picker. Any valid edge-tts ShortName also works. */
 export const EDGE_VOICES = [
@@ -12,7 +12,7 @@ export const EDGE_VOICES = [
   { id: "en-US-AndrewNeural", label: "Andrew (US, male)" },
   { id: "en-US-EmmaNeural", label: "Emma (US, female)" },
   { id: "en-US-BrianNeural", label: "Brian (US, male)" },
-  { id: "en-US-ChristopherNeural", label: "Christopher (US, male, documentary)" },
+  { id: "en-US-ChristopherNeural", label: "Christopher (US, male, calm documentary narrator)" },
   { id: "en-US-JennyNeural", label: "Jenny (US, female)" },
   { id: "en-GB-SoniaNeural", label: "Sonia (UK, female)" },
   { id: "en-GB-RyanNeural", label: "Ryan (UK, male)" },
