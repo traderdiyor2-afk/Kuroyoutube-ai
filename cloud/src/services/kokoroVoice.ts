@@ -16,12 +16,12 @@ export interface KokoroVoiceProfile { style: KokoroStyle; voice: string; speed: 
 export function chooseKokoroVoiceProfile(topic: string, narration: string): KokoroVoiceProfile {
   const text = `${topic} ${narration}`.toLowerCase();
   if (/\b(gaming|gameplay|esports|tournament|viral|creator|streamer|challenge|reaction|shorts|trending|meme)\b/.test(text)) {
-    return { style: "energetic", voice: "af_bella", speed: 1.07 };
+    return { style: "energetic", voice: "am_adam", speed: 1.02 };
   }
   if (/\b(mystery|mysterious|dark|secret|shocking|revealed|exposed|investigation|dramatic|scandal|controversy|disappear|haunting|legend)\b/.test(text)) {
-    return { style: "cinematic", voice: "am_fenrir", speed: 0.96 };
+    return { style: "cinematic", voice: "am_fenrir", speed: 0.94 };
   }
-  return { style: "documentary", voice: "af_heart", speed: 1.0 };
+  return { style: "documentary", voice: "am_michael", speed: 0.94 };
 }
 
 function objectPath(sceneId: string, claimedAt: Date) {
