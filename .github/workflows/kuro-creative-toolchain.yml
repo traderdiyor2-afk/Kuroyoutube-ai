@@ -30,6 +30,8 @@ jobs:
           print('KURO_MANIFEST_FAIL_CLOSED=PASS')
           print('KURO_ARTWORK_BLOCKERS=', len(report['errors']))
           PY
+      - name: Compile KURO 2D Blender compositor
+        run: python3 -m py_compile visual-workers/blender_2d_compositor.py visual-workers/kuro_2d_orchestrator.py
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
