@@ -1,0 +1,122 @@
+# TrendKuro Hero Character Bible — v1.0
+
+Status: production design specification; **not yet an approved final model**.
+Purpose: establish a repeatable anime character design before building the production model, rig, animation library, or full episodes.
+
+## 1. Non-negotiable identity
+
+- The hero is a samurai-inspired, contemplative wanderer for cinematic Stoic storytelling.
+- No hat, helmet, headband, or head-covering silhouette.
+- Long black hair tied back in a ponytail; visible white and silver-grey strands are part of the signature design, not random highlights.
+- Dark, understated clothing. Avoid ornate fantasy armor, excessive accessories, glowing effects, or a generic game-character look.
+- The character communicates discipline, restraint, patience, resolve, and empathy. He is not presented as an aggressive fighter.
+- The katana is a restrained cultural/storytelling prop. No gore, combat spectacle, or weapon-led branding.
+- The character must remain recognizable in close-up, medium, full-body, front, side, back, and three-quarter views.
+
+## 2. Visual direction
+
+Target: premium 2D anime film language, with carefully controlled linework, expressive but restrained facial acting, deliberate silhouettes, painterly backgrounds, and cinematic composition.
+
+Avoid:
+- toy-like or spherical 3D anatomy;
+- disconnected facial features or floating hair pieces;
+- generic low-poly / Workbench appearance;
+- photorealistic skin, plastic materials, or game-cinematic over-detail;
+- chibi proportions, exaggerated shonen power effects, or random costume ornament.
+
+Production approach:
+- Design and approve the character as a 2D anime model sheet first.
+- Build the production asset in separable, reusable layers/parts with a consistent line-art and color system.
+- Select the final implementation after a technical proof: 2D cut-out/mesh rig for repeatable dialogue and acting, with 3D camera/depth only where it improves the shot. Do not force the existing proxy Blender scene to become the final art style.
+- Blender may remain a layout, camera, depth, or optional 3D support tool; it is not automatically the hero-rendering solution.
+
+## 3. Shape language and proportions — proposed starting point
+
+These are art-direction targets to validate on the model sheet, not immutable canon:
+- Mature young-adult silhouette; lean, athletic, balanced proportions.
+- Narrow waist, naturally broad shoulders, long but believable limbs.
+- Face: calm, focused eyes; defined but not exaggerated jaw; readable brows; subtle nose and mouth.
+- Hair silhouette: long tied-back ponytail with a few controlled loose locks; black base with clearly placed silver/white-grey strands.
+- Clothing silhouette: layered dark kimono-inspired travel clothing, practical and quiet; fabric folds should support movement rather than obscure the body.
+- Palette: charcoal/near-black, muted indigo, cool grey, restrained off-white accents, natural skin tones. Accent colors only when story-relevant.
+
+## 4. Model-sheet deliverables (gate A)
+
+The design is not approved until all of these exist and agree:
+1. Front full-body neutral pose.
+2. Side full-body neutral pose.
+3. Back full-body neutral pose.
+4. Three-quarter full-body pose.
+5. Head turn sheet: front, 3/4, profile.
+6. Expression sheet: neutral, thoughtful, determined, concerned, gentle, restrained sadness.
+7. Mouth/viseme sheet suitable for English narration.
+8. Hair construction sheet showing ponytail tie, hair masses, loose locks, and individual silver/white-grey accents.
+9. Costume callouts and color palette with exact color values.
+10. Scale/proportion guide and clean silhouette test.
+
+All views must depict the same character: no changing hair length, face proportions, costume construction, or accessory placement between views.
+
+## 5. Production asset requirements (gate B)
+
+- Clean, named layers/parts; consistent pivots and origin points.
+- Separate deformable head, torso, pelvis, upper/lower arms, hands, upper/lower legs, and feet.
+- Face controls for brows, eyelids, eye direction, iris/pupil, mouth shapes, and subtle cheek/eyelid acting.
+- Hair split into scalp mass, front locks, side locks, ponytail base, ponytail segments, and signature silver strands.
+- Costume layers separated where overlap/deformation requires it.
+- Katana, scabbard, hands, and grip contact points aligned in a neutral pose.
+- Neutral pose, rest pose, and deformation test pose included.
+- No detached facial features; no visible seams, intersections, or broken silhouette at tested angles.
+
+## 6. Rig and animation gates
+
+### Gate C — body rig
+- Stable hierarchy or armature; correct pivots at neck, shoulders, elbows, wrists, hips, knees, and ankles.
+- Tested idle, breathing, walk cycle, stop, turn, kneel/sit, hand gesture, draw/sheathe prop actions.
+- Feet remain planted when required; no sliding or limb popping.
+
+### Gate D — face and dialogue
+- Reusable expression controls.
+- English viseme set at minimum: rest, A, E, I, O, U, FV, MBP, L, WQ, plus blink and eye direction.
+- Timing driven by narration alignment where available; do not fake phoneme lip-sync with a single scale pulse.
+- Emotion is conveyed with coordinated eyes, brows, lids, and mouth, not mouth movement alone.
+
+### Gate E — hair and cloth
+- Ponytail has controlled secondary motion with damping and no uncontrolled jitter.
+- Loose locks and silver strands follow the same head/hair motion without detaching.
+- Cloth deformation preserves silhouette and avoids body intersections.
+- Physics may be simulated or art-directed; deterministic, repeatable renders take priority over expensive unstable simulation.
+
+### Gate F — camera and cinematic animation
+- Intentional shot grammar: establishing wide, medium acting shot, close-up, insert, and transition.
+- Camera movement is motivated by story and character emotion.
+- Composition respects 9:16 safe areas and subtitle clearance.
+- Motion curves are eased and deliberate; avoid constant drifting or mechanical movement.
+- Every shot has a clear subject, eye-line, and visual focal point.
+
+## 7. Quality assurance and acceptance
+
+A gate passes only after a rendered review, not merely a successful script run.
+
+Required tests:
+- front/side/back/3-quarter consistency;
+- facial feature attachment through head turns and body movement;
+- extreme but valid expression poses;
+- full walk cycle and foot contact;
+- ponytail/loose strand follow-through;
+- katana hand contact and prop continuity;
+- 9:16 framing and subtitle-safe composition;
+- render determinism and reproducibility on the available CPU-first infrastructure.
+
+A technically successful MP4 is not proof of anime quality. A preview, animatic, proxy, or blocked render must be labeled accurately.
+
+## 8. Current state and next sequence
+
+- Existing Blender scene is a procedural proxy/animatic only. It is not the final hero character.
+- First priority: complete and review the current render bug-fix run; this validates only the proxy pipeline.
+- Next: create the complete model sheet and lock the character design.
+- Then: build the reusable production asset, body rig, face rig, hair/cloth system, animation library, and camera language.
+- Only after those gates pass: produce the complete TrendKuro episode with narration, sound design, captions, and final quality control.
+
+## 9. Approval boundary
+
+This document records confirmed constraints and proposed art-direction defaults. Unspecified details such as exact age appearance, facial identity, costume ornament, and final rendering technique remain proposals until the model sheet is reviewed. Do not publish or treat the design as final without approval.
