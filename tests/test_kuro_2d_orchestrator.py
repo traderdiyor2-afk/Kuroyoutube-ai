@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import struct
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,23 +10,28 @@ spec = importlib.util.spec_from_file_location("kuro_2d_orchestrator", MODULE_PAT
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
+def write_png(path: Path, width=1080, height=1920):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", width, height))
+
 class ManifestValidationTests(unittest.TestCase):
     def make_manifest(self, root: Path):
         layers = {}
         for name in module.REQUIRED_HERO_LAYERS:
             rel = f"assets/hero/{name}.png"
-            path = root / rel
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(b"test-layer")
+            write_png(root / rel)
             layers[name] = rel
+        write_png(root / "assets/hero/model-sheet-approved.png", 2048, 2048)
+        write_png(root / "assets/environment/background.png")
+        write_png(root / "assets/props/katana.png")
         return {
             "schema_version": 1,
             "delivery": {"width": 1080, "height": 1920, "fps": 30},
             "publish": {"enabled": False},
             "assets": {
-                "hero": {"layers": layers},
-                "environment": {"primary": "bg.png"},
-                "props": {"katana": "katana.png"}
+                "hero": {"approved_model_sheet": "assets/hero/model-sheet-approved.png", "layers": layers},
+                "environment": {"primary": "assets/environment/background.png"},
+                "props": {"katana": "assets/props/katana.png}
             },
             "shots": [{
                 "id": "S01", "start_seconds": 0, "end_seconds": 5,
@@ -34,7 +40,7 @@ class ManifestValidationTests(unittest.TestCase):
             "status": "BLOCKED"
         }
 
-    def test_valid_manifest_passes_when_assets_exist(self):
+    def test_valid_manifest_passes_when_all_assets_exist(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             data = self.make_manifest(root)
@@ -46,7 +52,7 @@ class ManifestValidationTests(unittest.TestCase):
             data = self.make_manifest(root)
             (root / data["assets"]["hero"]["layers"]["eyes"]).unlink()
             errors = module.validate_manifest(data, root)
-            self.assertTrue(any("hero layer not present yet" in e for e in errors))
+            self.assertTrue(any("asset not present yet" in e for e in errors))
 
     def test_asset_path_escape_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -63,6 +69,24 @@ class ManifestValidationTests(unittest.TestCase):
             data["publish"]["enabled"] = True
             errors = module.validate_manifest(data, root)
             self.assertIn("publishing must remain explicitly disabled", errors)
+
+    def test_wrong_layer_canvas_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = self.make_manifest(root)
+            write_png(root / data["assets"]["hero"]["layers"]["head"], 1024, 1024)
+            errors = module.validate_manifest(data, root)
+            self.assertTrue(any("hero.layers.head" in e and "1080x1920" in e for e in errors))
+
+    def test_missing_environment_and_katana_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = self.make_manifest(root)
+            (root / data["assets"]["environment"]["primary"]).unlink()
+            (root / data["assets"]["props"]["katana"]).unlink()
+            errors = module.validate_manifest(data, root)
+            self.assertTrue(any("environment.primary" in e for e in errors))
+            self.assertTrue(any("props.katana" in e for e in errors))
 
     def test_timing_overlap_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
