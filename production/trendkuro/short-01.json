@@ -16,7 +16,7 @@
   },
   "assets": {
     "hero": {
-      "approved_model_sheet": "assets/trendkuro/hero/model-sheet-approved.png",
+      "approved_model_sheet": "assets/trendkuro/hero/model-sheet-approved.webp",
       "layers": {
         "head": "assets/trendkuro/hero/layers/head.png",
         "face": "assets/trendkuro/hero/layers/face.png",
