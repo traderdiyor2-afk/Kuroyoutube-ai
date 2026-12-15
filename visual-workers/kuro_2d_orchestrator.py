@@ -1,11 +1,45 @@
 #!/usr/bin/env python3
 """Fail-closed validator for the KURO layered 2D production manifest."""
 from __future__ import annotations
-import argparse, json, sys
+import argparse, json, struct, sys
 from pathlib import Path
 
 REQUIRED_HERO_LAYERS = ("head","face","eyes","brows","mouth","beard","hair_back","hair_front","ponytail","torso","arms","hands","legs","costume")
 ALLOWED_STATUS = {"NOT_STARTED","IN_PROGRESS","BLOCKED","IMPLEMENTED","TESTED","APPROVED"}
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+CANVAS = (1080, 1920)
+
+def _asset_path(root: Path, rel: str, label: str, errors: list[str]) -> Path | None:
+    path = (root / rel).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError:
+        errors.append(f"asset path escapes project root: {label}={rel}")
+        return None
+    if not path.is_file() or path.stat().st_size == 0:
+        errors.append(f"asset not present yet: {label}={rel}")
+        return None
+    return path
+
+def _png_dimensions(path: Path) -> tuple[int, int] | None:
+    try:
+        with path.open("rb") as stream:
+            header = stream.read(24)
+        if len(header) < 24 or header[:8] != PNG_SIGNATURE or header[12:16] != b"IHDR":
+            return None
+        return struct.unpack(">II", header[16:24])
+    except OSError:
+        return None
+
+def _require_png(root: Path, rel: str, label: str, errors: list[str], canvas: tuple[int, int] | None = None) -> None:
+    path = _asset_path(root, rel, label, errors)
+    if path is None:
+        return
+    dimensions = _png_dimensions(path)
+    if dimensions is None:
+        errors.append(f"asset is not a readable PNG: {label}={rel}")
+    elif canvas and dimensions != canvas:
+        errors.append(f"asset canvas must be {canvas[0]}x{canvas[1]}: {label}={rel} is {dimensions[0]}x{dimensions[1]}")
 
 def validate_manifest(manifest: dict, root: Path) -> list[str]:
     errors = []
@@ -16,19 +50,32 @@ def validate_manifest(manifest: dict, root: Path) -> list[str]:
     assets = manifest.get("assets", {})
     for group in ("hero","environment","props"):
         if not isinstance(assets.get(group), dict): errors.append(f"missing assets.{group} map")
-    hero = assets.get("hero", {})
-    layers = hero.get("layers", {}) if isinstance(hero, dict) else {}
+    hero = assets.get("hero", {}) if isinstance(assets.get("hero"), dict) else {}
+    model_sheet = hero.get("approved_model_sheet")
+    if not model_sheet:
+        errors.append("missing approved hero model-sheet mapping")
+    else:
+        _require_png(root, model_sheet, "hero.approved_model_sheet", errors)
+    layers = hero.get("layers", {})
+    if not isinstance(layers, dict): layers = {}
     for layer in REQUIRED_HERO_LAYERS:
         rel = layers.get(layer)
         if not rel:
             errors.append(f"missing hero layer mapping: {layer}")
             continue
-        path = (root / rel).resolve()
-        try: path.relative_to(root.resolve())
-        except ValueError:
-            errors.append(f"asset path escapes project root: {rel}")
-            continue
-        if not path.is_file() or path.stat().st_size == 0: errors.append(f"hero layer not present yet: {rel}")
+        _require_png(root, rel, f"hero.layers.{layer}", errors, CANVAS)
+    environment = assets.get("environment", {}) if isinstance(assets.get("environment"), dict) else {}
+    background = environment.get("primary")
+    if not background:
+        errors.append("missing environment.primary mapping")
+    else:
+        _require_png(root, background, "environment.primary", errors, CANVAS)
+    props = assets.get("props", {}) if isinstance(assets.get("props"), dict) else {}
+    katana = props.get("katana")
+    if not katana:
+        errors.append("missing props.katana mapping")
+    else:
+        _require_png(root, katana, "props.katana", errors, CANVAS)
     shots = manifest.get("shots", [])
     if not shots: errors.append("at least one shot is required")
     previous_end = 0.0
