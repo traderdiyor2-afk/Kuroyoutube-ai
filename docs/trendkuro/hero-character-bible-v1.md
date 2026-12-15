@@ -1,11 +1,13 @@
 # TrendKuro Hero Character Bible — v1.0
 
-Status: production design specification; **not yet an approved final model**.
+Status: approved core character direction; production model and animation asset are still in development.
 Purpose: establish a repeatable anime character design before building the production model, rig, animation library, or full episodes.
 
 ## 1. Non-negotiable identity
 
 - The hero is a samurai-inspired, contemplative wanderer for cinematic Stoic storytelling.
+- Approved age appearance: approximately 25–27; mature young adult, never elderly.
+- Approved facial hair: neat, short-to-medium black beard and moustache, clearly visible but not heavy or aged-looking. Beard shape and density must stay consistent across views and animation.
 - No hat, helmet, headband, or head-covering silhouette.
 - Long black hair tied back in a ponytail; visible white and silver-grey strands are part of the signature design, not random highlights.
 - Dark, understated clothing. Avoid ornate fantasy armor, excessive accessories, glowing effects, or a generic game-character look.
@@ -33,7 +35,8 @@ Production approach:
 ## 3. Shape language and proportions — proposed starting point
 
 These are art-direction targets to validate on the model sheet, not immutable canon:
-- Mature young-adult silhouette; lean, athletic, balanced proportions.
+- Mature young-adult silhouette (approximately 25–27); lean, athletic, balanced proportions.
+- Facial hair: tidy black beard with a defined but natural outline; no grey beard or exaggerated length. Silver/white accents belong primarily to the hair, not to an aged appearance.
 - Narrow waist, naturally broad shoulders, long but believable limbs.
 - Face: calm, focused eyes; defined but not exaggerated jaw; readable brows; subtle nose and mouth.
 - Hair silhouette: long tied-back ponytail with a few controlled loose locks; black base with clearly placed silver/white-grey strands.
@@ -119,4 +122,4 @@ A technically successful MP4 is not proof of anime quality. A preview, animatic,
 
 ## 9. Approval boundary
 
-This document records confirmed constraints and proposed art-direction defaults. Unspecified details such as exact age appearance, facial identity, costume ornament, and final rendering technique remain proposals until the model sheet is reviewed. Do not publish or treat the design as final without approval.
+Confirmed by the user: the bearded 25–27-year-old appearance is the canonical direction. The generated reference sheet is a visual concept, not yet a production-ready layered model. Unspecified details such as exact facial geometry, costume ornament, and final rendering technique remain subject to model-sheet refinement. Do not publish or treat the production asset as complete without rendered approval.
