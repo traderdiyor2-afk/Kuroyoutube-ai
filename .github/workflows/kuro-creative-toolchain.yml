@@ -17,6 +17,19 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+      - name: Validate KURO 2D production manifest
+        run: |
+          python3 -m unittest -v tests/test_kuro_2d_orchestrator.py
+          python3 visual-workers/kuro_2d_orchestrator.py --manifest production/trendkuro/short-01.json --report /tmp/kuro-manifest-report.json || test $? -eq 2
+          python3 - <<'PY'
+          import json
+          report=json.load(open('/tmp/kuro-manifest-report.json'))
+          assert report['ready_to_render'] is False
+          assert report['publish_enabled'] is False
+          assert report['status'] == 'BLOCKED'
+          print('KURO_MANIFEST_FAIL_CLOSED=PASS')
+          print('KURO_ARTWORK_BLOCKERS=', len(report['errors']))
+          PY
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
