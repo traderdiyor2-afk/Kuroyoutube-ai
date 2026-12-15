@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/", label: "Dashboard", match: (p: string) => p === "/" || p.startsWith("/projects") },
+  { href: "/office", label: "Office", match: (p: string) => p.startsWith("/office") },
   { href: "/channels", label: "Channels", match: (p: string) => p.startsWith("/channels") },
   { href: "/script-lab", label: "Script Lab", match: (p: string) => p.startsWith("/script-lab") },
   { href: "/edit-lab", label: "Edit Lab", match: (p: string) => p.startsWith("/edit-lab") },
