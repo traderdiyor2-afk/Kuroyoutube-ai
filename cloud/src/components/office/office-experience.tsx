@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import {
-  Activity, ArrowUpRight, AudioLines, BookOpen, Boxes, Building2, CheckCircle2,
-  ChevronRight, Clapperboard, Clock3, Crown, Film, Headphones, LayoutDashboard,
+  Activity, ArrowUpRight, AudioLines, BookOpen, Boxes, Building2,
+  ChevronRight, Clock3, Crown, Film, LayoutDashboard,
   Map, Monitor, Search, ShieldCheck, Sparkles, Users, WandSparkles, X,
 } from "lucide-react";
 import { KURO_AGENT_ROLES } from "@/lib/agent-roles";
@@ -82,7 +82,6 @@ export function OfficeExperience() {
   }), [query, department, floor, room, mode]);
   const active = STAFF.find((person) => person.id === selected) ?? null;
   const currentFloor = FLOORS.find((item) => item.id === floor)!;
-  const selectedDepartment = DEPARTMENTS.find((item) => item.label === department);
 
   return (
     <div className="space-y-6">
