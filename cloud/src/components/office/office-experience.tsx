@@ -135,6 +135,8 @@ export function OfficeExperience() {
                 </div>
                 <div className="relative mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs text-slate-400"><span>Studio floor map · conceptual 2D navigation</span><span>Tanlang: xona → xodim → profil</span></div>
               </div>
+              {room && <RoomInterior room={room} people={STAFF.filter((person) => person.floor === floor && person.room === room)} onSelect={setSelected} onClose={() => setRoom(null)} />}
+              {!room && <div className="rounded-2xl border border-dashed border-violet-300/20 bg-violet-300/[0.03] p-5 text-sm text-slate-300"><span className="font-semibold text-violet-200">Xonani oching.</span> Xona kartasini tanlang — katta ichki sahna shu yerda ochiladi.</div>}
             </>
           ) : (
             <DirectorPanel onSelect={(id) => { setSelected(id); setMode("office"); setFloor(STAFF.find((person) => person.id === id)?.floor ?? 1); setRoom(null); }} />
@@ -233,6 +235,31 @@ function RoomScene({ room, people }: { room: string; people: typeof STAFF }) {
   </div>;
 }
 
+function RoomInterior({ room, people, onSelect, onClose }: { room: string; people: typeof STAFF; onSelect: (id: string) => void; onClose: () => void }) {
+  const lounge = /lounge|reception|break|dam/i.test(room);
+  const meeting = /conference|screening/i.test(room);
+  const audio = /audio/i.test(room);
+  const design = /story|character/i.test(room);
+  const title = lounge ? "REST & TEA LOUNGE" : meeting ? "STUDIO MEETING ROOM" : audio ? "RECORDING BOOTH" : design ? "STORYBOARD ATELIER" : "ANIMATION WORKSPACE";
+  const palette = lounge ? "#9b668f" : meeting ? "#67839a" : audio ? "#7663a5" : design ? "#a27691" : "#648ba0";
+  return <section className="overflow-hidden rounded-3xl border border-violet-300/20 bg-[#101626] shadow-2xl">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-violet-300">Immersive room view</p><h3 className="text-lg font-semibold">{room}</h3></div><button onClick={onClose} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/10">← Qavat xaritasi</button></header>
+    <div className="bg-[#182238]">
+      <svg viewBox="0 0 1000 500" role="img" aria-label={room + " anime xona interyeri"} className="block h-auto w-full">
+        <defs><linearGradient id="room-wall" x2="0" y2="1"><stop stopColor="#39415f"/><stop offset="1" stopColor="#20283c"/></linearGradient><linearGradient id="room-floor" x2="0" y2="1"><stop stopColor="#65566f"/><stop offset="1" stopColor="#252b40"/></linearGradient></defs>
+        <rect width="1000" height="355" fill="url(#room-wall)"/><path d="M0 355H1000L930 500H70Z" fill="url(#room-floor)"/><path d="M0 350H1000" stroke="#e1d4ff" strokeOpacity=".3" strokeWidth="5"/>
+        <rect x="55" y="45" width="240" height="165" rx="8" fill="#17283c" stroke="#c5d9f4" strokeOpacity=".7" strokeWidth="8"/><rect x="66" y="56" width="218" height="143" fill="#789bb9" opacity=".35"/><path d="M175 56V199M66 130H284" stroke="#d6e7ff" strokeOpacity=".4" strokeWidth="5"/>
+        <rect x="335" y="48" width="610" height="130" rx="10" fill="#171d30" stroke="#a78bfa" strokeOpacity=".35" strokeWidth="3"/><text x="365" y="82" fill="#e2d9ff" fontSize="19" letterSpacing="4">{title}</text>
+        {Array.from({length:6},(_,i)=><g key={i}><rect x={365+i*88} y="102" width="70" height="52" rx="4" fill={i%2?"#7ed6d2":"#a78bfa"} opacity=".2"/><path d="M373 142l18-18 12 9 18-21" transform={'translate('+i*88+' 0)'} stroke={palette} strokeWidth="3" fill="none"/></g>)}
+        {lounge ? <g><rect x="210" y="300" width="580" height="72" rx="22" fill="#79536f"/><rect x="235" y="280" width="530" height="60" rx="22" fill="#b57da9"/><path d="M255 310H745" stroke="#edc4df" strokeOpacity=".5" strokeWidth="3"/><rect x="425" y="390" width="150" height="15" rx="7" fill="#d4b28b"/><path d="M445 405v35m110-35v35" stroke="#d4b28b" strokeWidth="8"/><circle cx="500" cy="380" r="13" fill="#e2c6a2"/></g> : meeting ? <g><path d="M170 340Q500 270 830 340L760 420H240Z" fill="#8d7ca8"/><path d="M240 420v45m520-45v45" stroke="#bca9d4" strokeWidth="12"/></g> : <g>{[120,390,660].map((x)=><g key={x}><path d={'M'+x+' 330h230v22H'+x+'z'} fill="#9875a8"/><path d={'M'+(x+15)+' 352v82m200-82v82'} stroke="#705a7d" strokeWidth="12"/><rect x={x+55} y="235" width="125" height="85" rx="8" fill="#111a2c" stroke="#8bdde9" strokeOpacity=".8" strokeWidth="5"/><rect x={x+64} y="244" width="107" height="67" rx="3" fill="#6ac4dd" opacity=".45"/><path d={'M'+(x+72)+' 296l20-20 17 10 20-26 30 18'} stroke="#e0c7ff" strokeWidth="4" fill="none"/><rect x={x+80} y="355" width="95" height="65" rx="12" fill="#34445a"/></g>)}</g>}
+        {people.slice(0,5).map((person,i)=>{const x=lounge?290+i*105:180+i*250;const y=lounge?290:365;return <g key={person.id} onClick={()=>onSelect(person.id)} role="button" aria-label={person.name} style={{cursor:"pointer"}}><ellipse cx={x} cy={y+75} rx="42" ry="9" fill="#080d18" opacity=".45"/><path d={'M'+(x-32)+' '+(y+28)+'q0-30 32-30t32 30v28h-64z'} fill={i%2?"#34758b":"#7658a8"}/><ellipse cx={x} cy={y} rx="22" ry="27" fill="#efc29e"/><path d={'M'+(x-23)+' '+(y-4)+'q-4-32 24-33 30 0 23 35l-12-17q-17 10-26-1z'} fill={i%2?"#33251f":"#202334"}/><path d={'M'+(x-10)+' '+(y+7)+'h5m8 0h5'} stroke="#302833" strokeWidth="3" strokeLinecap="round"/><rect x={x-58} y={y+88} width="116" height="25" rx="12" fill="#101626" stroke="#a78bfa" strokeOpacity=".6"/><text x={x} y={y+105} fill="#f3efff" fontSize="13" textAnchor="middle">{person.name}</text></g>})}
+        <text x="35" y="480" fill="#d5c9f1" opacity=".75" fontSize="13">KURO STUDIO · CONCEPT ART ROOM VIEW</text>
+      </svg>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-slate-400"><span>{people.length} ta biriktirilgan rol profili</span><span className="text-amber-300">Sahna maketi · real ish telemetriyasi emas</span></div>
+    <div className="flex flex-wrap gap-2 border-t border-white/10 p-3">{people.map((person)=><button key={person.id} onClick={()=>onSelect(person.id)} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs hover:border-violet-300/50"><span className="font-semibold text-slate-100">{person.name}</span><span className="ml-2 text-slate-400">{person.role}</span></button>)}</div>
+  </section>;
+}
 function Metric({ value, label }: { value: string; label: string }) {
   return <div className="min-w-20 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-center"><p className="text-xl font-semibold tabular-nums text-white">{value}</p><p className="text-[10px] text-slate-400">{label}</p></div>;
 }
