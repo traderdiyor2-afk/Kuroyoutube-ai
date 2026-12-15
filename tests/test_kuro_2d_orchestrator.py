@@ -1,0 +1,79 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "visual-workers" / "kuro_2d_orchestrator.py"
+spec = importlib.util.spec_from_file_location("kuro_2d_orchestrator", MODULE_PATH)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+class ManifestValidationTests(unittest.TestCase):
+    def make_manifest(self, root: Path):
+        layers = {}
+        for name in module.REQUIRED_HERO_LAYERS:
+            rel = f"assets/hero/{name}.png"
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"test-layer")
+            layers[name] = rel
+        return {
+            "schema_version": 1,
+            "delivery": {"width": 1080, "height": 1920, "fps": 30},
+            "publish": {"enabled": False},
+            "assets": {
+                "hero": {"layers": layers},
+                "environment": {"primary": "bg.png"},
+                "props": {"katana": "katana.png"}
+            },
+            "shots": [{
+                "id": "S01", "start_seconds": 0, "end_seconds": 5,
+                "camera": "slow push-in", "visual_action": "subtle breathing"
+            }],
+            "status": "BLOCKED"
+        }
+
+    def test_valid_manifest_passes_when_assets_exist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = self.make_manifest(root)
+            self.assertEqual(module.validate_manifest(data, root), [])
+
+    def test_missing_layer_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = self.make_manifest(root)
+            (root / data["assets"]["hero"]["layers"]["eyes"]).unlink()
+            errors = module.validate_manifest(data, root)
+            self.assertTrue(any("hero layer not present yet" in e for e in errors))
+
+    def test_asset_path_escape_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = self.make_manifest(root)
+            data["assets"]["hero"]["layers"]["head"] = "../outside.png"
+            errors = module.validate_manifest(data, root)
+            self.assertTrue(any("escapes project root" in e for e in errors))
+
+    def test_publish_must_remain_disabled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = self.make_manifest(root)
+            data["publish"]["enabled"] = True
+            errors = module.validate_manifest(data, root)
+            self.assertIn("publishing must remain explicitly disabled", errors)
+
+    def test_timing_overlap_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = self.make_manifest(root)
+            data["shots"].append({
+                "id": "S02", "start_seconds": 4, "end_seconds": 7,
+                "camera": "cut", "visual_action": "turn"
+            })
+            errors = module.validate_manifest(data, root)
+            self.assertTrue(any("overlapping or out-of-order" in e for e in errors))
+
+if __name__ == "__main__":
+    unittest.main()
