@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Fail-closed validator for the KURO layered 2D production manifest."""
+from __future__ import annotations
+import argparse, json, sys
+from pathlib import Path
+
+REQUIRED_HERO_LAYERS = ("head","face","eyes","brows","mouth","beard","hair_back","hair_front","ponytail","torso","arms","hands","legs","costume")
+ALLOWED_STATUS = {"NOT_STARTED","IN_PROGRESS","BLOCKED","IMPLEMENTED","TESTED","APPROVED"}
+
+def validate_manifest(manifest: dict, root: Path) -> list[str]:
+    errors = []
+    if manifest.get("schema_version") != 1: errors.append("schema_version must equal 1")
+    delivery = manifest.get("delivery", {})
+    if (delivery.get("width"), delivery.get("height"), delivery.get("fps")) != (1080,1920,30): errors.append("delivery must be 1080x1920 at 30 fps")
+    if manifest.get("publish", {}).get("enabled") is not False: errors.append("publishing must remain explicitly disabled")
+    assets = manifest.get("assets", {})
+    for group in ("hero","environment","props"):
+        if not isinstance(assets.get(group), dict): errors.append(f"missing assets.{group} map")
+    hero = assets.get("hero", {})
+    layers = hero.get("layers", {}) if isinstance(hero, dict) else {}
+    for layer in REQUIRED_HERO_LAYERS:
+        rel = layers.get(layer)
+        if not rel:
+            errors.append(f"missing hero layer mapping: {layer}")
+            continue
+        path = (root / rel).resolve()
+        try: path.relative_to(root.resolve())
+        except ValueError:
+            errors.append(f"asset path escapes project root: {rel}")
+            continue
+        if not path.is_file() or path.stat().st_size == 0: errors.append(f"hero layer not present yet: {rel}")
+    shots = manifest.get("shots", [])
+    if not shots: errors.append("at least one shot is required")
+    previous_end = 0.0
+    for i, shot in enumerate(shots, 1):
+        start, end = shot.get("start_seconds"), shot.get("end_seconds")
+        if not isinstance(start,(int,float)) or not isinstance(end,(int,float)) or end <= start:
+            errors.append(f"shot {i}: invalid timing")
+            continue
+        if start < previous_end: errors.append(f"shot {i}: overlapping or out-of-order")
+        previous_end = max(previous_end, end)
+        if not shot.get("camera") or not shot.get("visual_action"): errors.append(f"shot {i}: camera and visual_action required")
+    if manifest.get("status") not in ALLOWED_STATUS: errors.append("invalid production status")
+    return errors
+
+def main() -> int:
+    p=argparse.ArgumentParser()
+    p.add_argument("--manifest",default="production/trendkuro/short-01.json")
+    p.add_argument("--root",default=".")
+    p.add_argument("--report",default="")
+    a=p.parse_args()
+    root=Path(a.root).resolve()
+    mp=(root/a.manifest).resolve()
+    try: mp.relative_to(root)
+    except ValueError:
+        print("ERROR: manifest path escapes project root",file=sys.stderr)
+        return 2
+    try: data=json.loads(mp.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"ERROR: cannot read manifest: {exc}",file=sys.stderr)
+        return 2
+    errors=validate_manifest(data,root)
+    report={"project":data.get("project"),"status":data.get("status"),"shots":len(data.get("shots",[])),"ready_to_render":not errors,"publish_enabled":data.get("publish",{}).get("enabled"),"errors":errors}
+    rendered=json.dumps(report,indent=2)
+    print(rendered)
+    if a.report: Path(a.report).write_text(rendered+"\n",encoding="utf-8")
+    return 0 if not errors else 2
+
+if __name__=="__main__": raise SystemExit(main())
