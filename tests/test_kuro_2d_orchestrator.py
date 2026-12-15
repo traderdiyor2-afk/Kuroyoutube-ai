@@ -31,7 +31,7 @@ class ManifestValidationTests(unittest.TestCase):
             "assets": {
                 "hero": {"approved_model_sheet": "assets/hero/model-sheet-approved.png", "layers": layers},
                 "environment": {"primary": "assets/environment/background.png"},
-                "props": {"katana": "assets/props/katana.png}
+                "props": {"katana": "assets/props/katana.png"}
             },
             "shots": [{
                 "id": "S01", "start_seconds": 0, "end_seconds": 5,
