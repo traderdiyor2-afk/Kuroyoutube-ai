@@ -121,7 +121,7 @@ blade=cube("Katana steel blade",(0.42,0.05,1.12),(0.055,0.72,0.035),silver,0.012
 leaf=uv("Fallen leaf",(0.8,-2.1,0.08),(0.12,0.045,0.018),leafmat)
 # Short walk-in, stop, turn and controlled draw gesture. Repeated keys keep the
 # figure grounded while giving the five-shot edit visible character motion.
-walk_parts=[torso,head,haircap,pony,armL,foreL,armR,foreR,legL,legR,footL,footR,scabbard,guard,blade]
+walk_parts=[torso,head,eye_white,iris,ink,eyeL,eyeR,irisL,irisR,browL,browR,nose,mouth,haircap,pony,armL,foreL,armR,foreR,legL,legR,footL,footR,scabbard,guard,blade]+[o for o in bpy.data.objects if o.name.startswith("Silver grey hair strand")]
 walk_base={obj:obj.location.copy() for obj in walk_parts}
 for fr,x in [(1,-1.15),(36,-0.55),(72,0.0),(120,0.0),(180,0.0),(240,0.0),(300,0.0)]:
  for obj in walk_parts:
