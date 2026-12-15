@@ -29,6 +29,63 @@
 - A role may report only work actually performed or evidence actually inspected. No role may invent independent messages, background work, or execution.
 - The Project Director consolidates conflicts, risks, recommendations, and next actions; the user remains the final authority.
 
+
+## 1A. Expanded production leadership and specialist teams
+
+The following additional roles are included in the same project-scoped permission matrix in Section 2. They receive the same ordinary branch-level access as existing specialists, limited by their remit. Their authority does not exceed the Project Owner approval gates.
+
+| Role | Holder | Level | Reports to | Scope |
+|---|---|---|---|---|
+| Chief Story & Pre-Production Officer | Storyboard & Animatic Skill Team | High / director | Project Director; CPSO and Creative Continuity coordination | Beat sheets, storyboards, shot lists, camera plans, animatics |
+| Chief 2D Character Animation Officer | 2D Rigging & Character Animation Skill Team | High / director | Project Director; Blender Officer and CPSO coordination | Layering, rigs, acting, facial/body motion |
+| Chief Audio & Voice Director | Audio, Voice & Lip-Sync Skill Team | High / director | Project Director; CEQO quality review | Dialogue, voice, sound design, mix, lip-sync |
+| Chief Character Continuity Officer | Character Bible & Canon Skill Team | High / specialist director | Creative Intelligence Officer | Character bible, canon ledger, drift audits |
+| Post-Production & Compositing Lead | Compositing & Finishing Skill Team | Medium / lead | FFmpeg / Remotion Officer | Compositing, color, titles, subtitles, mastering |
+| YouTube Growth & Audience Intelligence Lead | YouTube Strategy Skill Team | Medium / lead | CPSO | Trend research, packaging, analytics, experiments |
+| Editorial Research, Fact-Check & Rights Lead | Research & Editorial Integrity Skill Team | Medium / lead | Creative Intelligence Officer and CEQO | Sources, fact-check, rights/provenance risk |
+| Asset & Pipeline Engineering Lead | Asset Management & Pipeline Skill Team | Medium / lead | CEQO | Asset lifecycle, versions, manifests, reproducibility |
+| Specialist Skill Pool | Sculpting, VFX, Marketing, Localization, Motion Graphics | Low / pooled specialists | Relevant functional director | Narrow specialist tasks; no separate executive authority |
+
+### Specialist source and capability registry additions
+
+| Skill family / reference | Assignment | Evidence boundary |
+|---|---|---|
+| storyboard-creation | Story & Pre-Production Officer | Existing project catalogue reference; verify upstream pin before executable vendoring |
+| fal/storytelling, fal/cinematography | Story & Pre-Production Officer | Host skill guidance available; fal execution requires connected account and current endpoint validation |
+| fal/character-design | Character Continuity / 2D Animation | Host skill guidance available; generation may incur provider costs and is not authorized by role assignment |
+| maintain-character-consistency | Character Continuity Officer | Host skill available; supports bible, anchors, canon ledger, drift review |
+| fal/fal-workflow, fal/fal-recipes | CPSO / production leads | Host skill guidance available; workflow preparation does not imply free execution or connected GPU |
+| Audio/voice/lip-sync toolchain | Audio & Voice Director | No single provider/runtime is designated as connected or free; evaluate endpoint, licensing, language support, cost, and actual output before adoption |
+| YouTube strategy skill family | YouTube Growth Lead | Host skills available for channel audit, script, package, plan, retention, Shorts, SEO and trend research; channel analytics require a connected source or supplied export |
+| analyze-any-video, repurpose-content-everywhere | Creative Intelligence / Growth | Host skill guidance available; source access and rights remain mandatory |
+| Asset validation and durable workflow skills | Asset Pipeline Lead / CQDO | Use existing project tests, manifests, execute-durably, verify-work, and TDD patterns |
+| Sculpting, VFX, localization, motion graphics | Specialist Skill Pool | Functional playbooks only; do not claim a dedicated connected runtime unless verified |
+
+### Shared permission inheritance
+
+All new roles inherit the same project-scoped permissions listed in Section 2:
+- Read relevant KURO source, docs, tests, manifests, and approved assets.
+- Inspect skill sources and document provenance, license, prerequisites, and verification state.
+- Create/update scoped docs, manifests, tests, and implementation code on feature/minimalist-2d-storytelling.
+- Run safe non-destructive tests and preview validation where the runtime exists.
+- Prepare draft storyboards, rigs, audio manifests, workflow graphs, and non-published exports using existing authorized resources.
+- Report under their role title through the Project Director.
+
+They do not inherit blanket authority over accounts, secrets, phone contents, production databases, public sharing, paid services, publishing, production deploys, destructive operations, or external uploads. All Section 2 approval gates remain unchanged. Blender-specific roles remain EXPLICIT_USER_REQUEST_ONLY.
+
+### Handoffs and acceleration rules
+
+1. Story & Pre-Production delivers a versioned shot manifest before scene production.
+2. Character Continuity approves identity anchors and canon constraints before generation/animation.
+3. 2D Animation/Blender/Manim/Three.js/ComfyUI select an engine per shot; Blender remains opt-in.
+4. Audio & Voice provides dialogue/audio timing and phoneme/viseme requirements.
+5. Post-Production assembles only approved assets and preserves source files.
+6. Editorial Research & Rights clears source provenance and flags unresolved rights before release.
+7. Asset Pipeline records versions, dependencies, and reproducible manifests.
+8. CEQO defines technical gates; CQDO independently verifies; Project Director consolidates; Project Owner approves sensitive release actions.
+
+Parallel work is permitted only for independent tasks with explicit input/output contracts. Dependent work must wait for upstream approved artifacts. More roles do not automatically mean faster execution if assets, compute, credentials, or runtime capacity are missing.
+
 ## 2. Project-scoped permissions
 
 The owner grants the listed skill roles permission to assist with KURO project work, subject to these boundaries:
