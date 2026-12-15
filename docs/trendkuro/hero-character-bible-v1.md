@@ -18,7 +18,9 @@ Purpose: establish a repeatable anime character design before building the produ
 
 ## 2. Visual direction
 
-Target: premium 2D anime film language, with carefully controlled linework, expressive but restrained facial acting, deliberate silhouettes, painterly backgrounds, and cinematic composition.
+Target: premium hand-drawn 2D anime film language. KURO must read as a beautifully illustrated anime movie hero, not a basic cartoon, cheap 2D puppet, generic AI variation, or 3D game character. Require carefully controlled expressive linework, natural facial anatomy, detailed but restrained beard/hair shapes, multi-level cel shading with subtle painterly shading, detailed painted backgrounds, cinematic lighting, atmospheric depth, and consistent character proportions in every shot.
+
+Visual quality is a hard acceptance gate: inspect actual full-resolution rendered frames. Reject primitive geometric 3D bodies, low-poly or Workbench proxy appearance, flat vector-cartoon styling, plastic-looking skin, disconnected facial features, mechanically moving puppet-like deformation, inconsistent face/hair/beard, and backgrounds visibly below the character-art quality. Smoothness alone is not quality; use deliberate key poses, clean in-betweens, anticipation, follow-through, expressive acting, and natural hair/cloth motion. Use frame-by-frame animation selectively for close-up acting and important gestures where a simple rig looks mechanical.
 
 Avoid:
 - toy-like or spherical 3D anatomy;
@@ -117,10 +119,20 @@ A technically successful MP4 is not proof of anime quality. A preview, animatic,
 
 - Existing Blender scene is a procedural proxy/animatic only. It is not the final hero character.
 - First priority: complete and review the current render bug-fix run; this validates only the proxy pipeline.
-- Next: create the complete model sheet and lock the character design.
+- A first generated visual model-sheet concept has been created as a design reference; it is not yet a production-ready model sheet and requires consistency review and correction against every non-negotiable identity constraint.
+- Next: refine and approve the complete model sheet, then create the actual layered production asset.
 - Then: build the reusable production asset, body rig, face rig, hair/cloth system, animation library, and camera language.
 - Only after those gates pass: produce the complete TrendKuro episode with narration, sound design, captions, and final quality control.
 
 ## 9. Approval boundary
 
 Confirmed by the user: the bearded 25–27-year-old appearance is the canonical direction, with no earrings or ear jewelry. The generated reference sheet is a visual concept, not yet a production-ready layered model. Unspecified details such as exact facial geometry, costume ornament, and final rendering technique remain subject to model-sheet refinement. Do not publish or treat the production asset as complete without rendered approval.
+
+
+## 10. Premium anime visual-quality directive
+
+- Final target is a hand-drawn anime film hero with illustrated linework and painterly/cel-shaded finish; never present the procedural Blender proxy as final art.
+- Character and environment must share the same visual quality level: detailed painted environments, cinematic light, coherent perspective, atmospheric depth, and deliberate color grading.
+- Use layered 2D artwork and a carefully authored 2D rig for reusable scenes; use frame-by-frame drawings for high-value acting shots when necessary. Optional 2.5D camera/depth support is acceptable only if the final image remains visibly 2D anime.
+- Each release candidate must pass visual review at full resolution and on a mobile screen. A successful encode or workflow run is not visual approval.
+- The current generated sheet is a concept reference only. Confirm that both ears are unadorned, beard shape remains neat and young-adult, hair tie and silver streak placement remain consistent, and all views depict the same face before locking it.
