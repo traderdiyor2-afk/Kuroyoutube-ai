@@ -9,6 +9,7 @@ Purpose: establish a repeatable anime character design before building the produ
 - Approved age appearance: approximately 25–27; mature young adult, never elderly.
 - Approved facial hair: neat, short-to-medium black beard and moustache, clearly visible but not heavy or aged-looking. Beard shape and density must stay consistent across views and animation.
 - No hat, helmet, headband, or head-covering silhouette.
+- No earrings or ear jewelry on either ear; ears remain natural and unadorned. This is a fixed character-design constraint.
 - Long black hair tied back in a ponytail; visible white and silver-grey strands are part of the signature design, not random highlights.
 - Dark, understated clothing. Avoid ornate fantasy armor, excessive accessories, glowing effects, or a generic game-character look.
 - The character communicates discipline, restraint, patience, resolve, and empathy. He is not presented as an aggressive fighter.
@@ -38,7 +39,7 @@ These are art-direction targets to validate on the model sheet, not immutable ca
 - Mature young-adult silhouette (approximately 25–27); lean, athletic, balanced proportions.
 - Facial hair: tidy black beard with a defined but natural outline; no grey beard or exaggerated length. Silver/white accents belong primarily to the hair, not to an aged appearance.
 - Narrow waist, naturally broad shoulders, long but believable limbs.
-- Face: calm, focused eyes; defined but not exaggerated jaw; readable brows; subtle nose and mouth.
+- Face: calm, focused eyes; defined but not exaggerated jaw; readable brows; subtle nose and mouth. No earrings or other ear accessories.
 - Hair silhouette: long tied-back ponytail with a few controlled loose locks; black base with clearly placed silver/white-grey strands.
 - Clothing silhouette: layered dark kimono-inspired travel clothing, practical and quiet; fabric folds should support movement rather than obscure the body.
 - Palette: charcoal/near-black, muted indigo, cool grey, restrained off-white accents, natural skin tones. Accent colors only when story-relevant.
@@ -122,4 +123,4 @@ A technically successful MP4 is not proof of anime quality. A preview, animatic,
 
 ## 9. Approval boundary
 
-Confirmed by the user: the bearded 25–27-year-old appearance is the canonical direction. The generated reference sheet is a visual concept, not yet a production-ready layered model. Unspecified details such as exact facial geometry, costume ornament, and final rendering technique remain subject to model-sheet refinement. Do not publish or treat the production asset as complete without rendered approval.
+Confirmed by the user: the bearded 25–27-year-old appearance is the canonical direction, with no earrings or ear jewelry. The generated reference sheet is a visual concept, not yet a production-ready layered model. Unspecified details such as exact facial geometry, costume ornament, and final rendering technique remain subject to model-sheet refinement. Do not publish or treat the production asset as complete without rendered approval.
