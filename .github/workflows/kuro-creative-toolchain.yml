@@ -57,6 +57,13 @@ jobs:
         run: |
           python3 -m py_compile engine_router.py blender_scene.py blender_character_pipeline.py blender_mcp_server.py
           python3 -m unittest -v test_blender_mcp.py
+      - name: Test KURO 2D production manifest gate
+        run: |
+          python3 -m unittest -v visual-workers/test_kuro_2d_orchestrator.py
+          python3 visual-workers/kuro_2d_orchestrator.py --manifest production/trendkuro/short-01.json --report /tmp/kuro-manifest-report.json || test "$?" -eq 2
+          grep -q '"ready_to_render": false' /tmp/kuro-manifest-report.json
+          grep -q 'hero layer not present yet' /tmp/kuro-manifest-report.json
+
       - name: Real CPU Blender render smoke test
         working-directory: cloud
         run: |
