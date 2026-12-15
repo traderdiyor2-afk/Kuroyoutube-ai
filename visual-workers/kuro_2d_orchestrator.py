@@ -55,7 +55,12 @@ def validate_manifest(manifest: dict, root: Path) -> list[str]:
     if not model_sheet:
         errors.append("missing approved hero model-sheet mapping")
     else:
-        _require_png(root, model_sheet, "hero.approved_model_sheet", errors)
+        source_path = _asset_path(root, model_sheet, "hero.approved_model_sheet", errors)
+        if source_path is not None:
+            if source_path.suffix.lower() not in {".png", ".webp"}:
+                errors.append("approved model-sheet must be PNG or WebP")
+            elif source_path.suffix.lower() == ".png" and _png_dimensions(source_path) is None:
+                errors.append(f"approved model-sheet is not a readable PNG: {model_sheet}")
     layers = hero.get("layers", {})
     if not isinstance(layers, dict): layers = {}
     for layer in REQUIRED_HERO_LAYERS:
