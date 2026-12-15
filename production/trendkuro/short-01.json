@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "project": "TrendKuro - What You Cannot Control",
+  "status": "BLOCKED",
+  "format": "cinematic hand-drawn 2D anime",
+  "delivery": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "duration_seconds": 25,
+    "safe_subtitle_bottom_px": 240
+  },
+  "publish": {
+    "enabled": false,
+    "requires_explicit_user_approval": true
+  },
+  "assets": {
+    "hero": {
+      "approved_model_sheet": "assets/trendkuro/hero/model-sheet-approved.png",
+      "layers": {
+        "head": "assets/trendkuro/hero/layers/head.png",
+        "face": "assets/trendkuro/hero/layers/face.png",
+        "eyes": "assets/trendkuro/hero/layers/eyes.png",
+        "brows": "assets/trendkuro/hero/layers/brows.png",
+        "mouth": "assets/trendkuro/hero/layers/mouth-visemes.png",
+        "beard": "assets/trendkuro/hero/layers/beard-moustache.png",
+        "hair_back": "assets/trendkuro/hero/layers/hair-back.png",
+        "hair_front": "assets/trendkuro/hero/layers/hair-front.png",
+        "ponytail": "assets/trendkuro/hero/layers/ponytail.png",
+        "torso": "assets/trendkuro/hero/layers/torso.png",
+        "arms": "assets/trendkuro/hero/layers/arms.png",
+        "hands": "assets/trendkuro/hero/layers/hands.png",
+        "legs": "assets/trendkuro/hero/layers/legs.png",
+        "costume": "assets/trendkuro/hero/layers/costume.png"
+      }
+    },
+    "environment": {
+      "primary": "assets/trendkuro/environments/dawn-riverside/background.png",
+      "depth_layers": "assets/trendkuro/environments/dawn-riverside/depth-layers/"
+    },
+    "props": {
+      "katana": "assets/trendkuro/props/katana/katana.png"
+    }
+  },
+  "shots": [
+    {
+      "id": "S01",
+      "start_seconds": 0,
+      "end_seconds": 5,
+      "camera": "Wide establishing; slow forward dolly; 9:16 safe composition",
+      "visual_action": "Dawn mist crosses a quiet river; KURO stands on a wooden bridge in back three-quarter view; ponytail and robe move subtly."
+    },
+    {
+      "id": "S02",
+      "start_seconds": 5,
+      "end_seconds": 10,
+      "camera": "Low river insert; lateral drift; match cut on drifting maple leaf",
+      "visual_action": "A maple leaf drifts across the water; KURO remains a stable painterly reflection."
+    },
+    {
+      "id": "S03",
+      "start_seconds": 10,
+      "end_seconds": 15,
+      "camera": "Medium three-quarter push-in; eye-line at upper third",
+      "visual_action": "KURO slowly turns toward the first light; restrained eye movement and subtle breathing."
+    },
+    {
+      "id": "S04",
+      "start_seconds": 15,
+      "end_seconds": 20,
+      "camera": "Close-up; gentle parallax; hold for narration emphasis",
+      "visual_action": "Thoughtful eyes, natural blink, restrained expression change; hair follows head turn with soft overlap."
+    },
+    {
+      "id": "S05",
+      "start_seconds": 20,
+      "end_seconds": 25,
+      "camera": "Wide closing composition; slow ease-out; subtitle-safe lower frame",
+      "visual_action": "KURO faces the dawn; river and village settle into stillness; finish on a calm cinematic hold."
+    }
+  ],
+  "audio": {
+    "narration": "assets/captions/what-you-cannot-control.en.srt",
+    "voice_status": "IN_PROGRESS",
+    "music_status": "NOT_STARTED",
+    "foley_status": "NOT_STARTED",
+    "lip_sync_status": "BLOCKED_UNTIL_VISEMES_EXIST"
+  },
+  "quality_gates": {
+    "same_character_all_shots": "NOT_STARTED",
+    "both_ears_unadorned": "NOT_STARTED",
+    "hair_beard_costume_consistency": "NOT_STARTED",
+    "two_d_hand_drawn_visual_review": "NOT_STARTED",
+    "mobile_review": "NOT_STARTED",
+    "audio_mix_qa": "NOT_STARTED",
+    "final_encode_qa": "NOT_STARTED"
+  },
+  "orchestration": {
+    "layout_camera": "Blender",
+    "character_animation": "layered 2D asset rig; no primitive 3D proxy",
+    "compositing": "Blender compositor",
+    "audio_editing": "FFmpeg",
+    "final_validation": "ffprobe plus visual review",
+    "gpu_required": false,
+    "cpu_fallback": true
+  }
+}
