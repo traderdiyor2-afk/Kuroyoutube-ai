@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowUpRight, AudioLines, BookOpen, Boxes, Building2,
   ChevronRight, Clock3, Crown, Film, LayoutDashboard,
@@ -72,6 +72,25 @@ export function OfficeExperience() {
   const [selected, setSelected] = useState<string | null>("project-director");
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("all");
+  const [telemetry, setTelemetry] = useState<{ generatedAt: string; counts: { activeWorkers: number; runningTasks: number; queued: number; renderingProjects: number; failedTasks: number } } | null>(null);
+  const [telemetryState, setTelemetryState] = useState<"loading" | "connected" | "unavailable">("loading");
+
+  useEffect(() => {
+    let alive = true;
+    const refresh = async () => {
+      try {
+        const response = await fetch("/api/office/telemetry", { cache: "no-store" });
+        if (!response.ok) throw new Error("Telemetry unavailable");
+        const data = await response.json();
+        if (alive) { setTelemetry(data); setTelemetryState("connected"); }
+      } catch {
+        if (alive) setTelemetryState("unavailable");
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 15000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, []);
 
   const visibleStaff = useMemo(() => STAFF.filter((person) => {
     const matchesText = [person.name, person.role, person.department].join(" ").toLowerCase().includes(query.toLowerCase());
@@ -99,7 +118,7 @@ export function OfficeExperience() {
           <div className="grid grid-cols-3 gap-2">
             <Metric value={String(STAFF.length)} label="Staff roles" />
             <Metric value="3" label="Floors" />
-            <Metric value="0" label="Live workers" />
+            <Metric value={String(telemetry?.counts.activeWorkers ?? 0)} label="Online workers" />
           </div>
         </div>
         <div className="relative mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
@@ -107,7 +126,7 @@ export function OfficeExperience() {
             <ModeButton active={mode === "office"} onClick={() => { setMode("office"); setRoom(null); }} icon={<Map className="size-4" />}>Free Roam</ModeButton>
             <ModeButton active={mode === "director"} onClick={() => setMode("director")} icon={<LayoutDashboard className="size-4" />}>Director Mode</ModeButton>
           </div>
-          <div className="inline-flex items-center gap-2 text-xs text-slate-300"><span className="size-2 rounded-full bg-amber-300" /> Role registry connected · execution telemetry unavailable</div>
+          <div className="inline-flex items-center gap-2 text-xs text-slate-300"><span className="size-2 rounded-full bg-amber-300" /> {telemetryState === "connected" ? `Live telemetry · ${telemetry?.counts.runningTasks ?? 0} running tasks · ${telemetry?.counts.renderingProjects ?? 0} renders` : telemetryState === "loading" ? "Connecting to live telemetry…" : "Telemetry unavailable · profiles remain role-only"}</div>
         </div>
       </section>
 
