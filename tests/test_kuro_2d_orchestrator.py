@@ -14,6 +14,10 @@ def write_png(path: Path, width=1080, height=1920):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", width, height))
 
+def write_webp(path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"RIFF" + struct.pack("<I", 4) + b"WEBP")
+
 class ManifestValidationTests(unittest.TestCase):
     def make_manifest(self, root: Path):
         layers = {}
@@ -21,7 +25,7 @@ class ManifestValidationTests(unittest.TestCase):
             rel = f"assets/hero/{name}.png"
             write_png(root / rel)
             layers[name] = rel
-        write_png(root / "assets/hero/model-sheet-approved.png", 2048, 2048)
+        write_webp(root / "assets/hero/model-sheet-approved.webp")
         write_png(root / "assets/environment/background.png")
         write_png(root / "assets/props/katana.png")
         return {
@@ -29,7 +33,7 @@ class ManifestValidationTests(unittest.TestCase):
             "delivery": {"width": 1080, "height": 1920, "fps": 30},
             "publish": {"enabled": False},
             "assets": {
-                "hero": {"approved_model_sheet": "assets/hero/model-sheet-approved.png", "layers": layers},
+                "hero": {"approved_model_sheet": "assets/hero/model-sheet-approved.webp", "layers": layers},
                 "environment": {"primary": "assets/environment/background.png"},
                 "props": {"katana": "assets/props/katana.png"}
             },
