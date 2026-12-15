@@ -10,9 +10,16 @@ OUT = os.environ.get("TRENDKURO_OUTPUT", "/tmp/trendkuro-preview")
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
-# CPU-friendly Workbench preview: avoids the very slow headless Eevee lighting path.
-scene.render.engine="BLENDER_EEVEE"
-scene.eevee.taa_render_samples=32
+# Fast deterministic headless rendering: Workbench avoids software-Eevee
+# per-frame lighting costs on CPU-only hosted runners while preserving materials.
+scene.render.engine="BLENDER_WORKBENCH"
+scene.display.shading.light="STUDIO"
+scene.display.shading.color_type="MATERIAL"
+scene.display.shading.show_shadows=True
+scene.display.shading.show_cavity=True
+scene.display.shading.cavity_type="BOTH"
+scene.display.shading.curvature_ridge_factor=1.25
+scene.display.shading.curvature_valley_factor=1.0
 scene.render.resolution_x=1080; scene.render.resolution_y=1920; scene.render.resolution_percentage=100
 scene.render.image_settings.color_mode="RGBA"
 scene.render.film_transparent=False
