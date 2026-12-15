@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { getKuroAgentRoles } from "@/lib/agent-roles";
 
 export const dynamic = "force-dynamic";
 
@@ -104,7 +105,7 @@ export async function POST(request: Request): Promise<Response> {
         protocolVersion: "2025-03-26",
         capabilities: { tools: {} },
         serverInfo: { name: "kuro-director", version: "1.0.0" },
-        instructions: "KURO director bridge. Creating a task only queues it as PENDING_APPROVAL; it never renders or publishes.",
+        instructions: "KURO director bridge. ChatGPT is Project Director. OmniSkill is Chief Engineering & Quality Officer (CEQO), reporting to the Project Director and responsible for engineering governance, quality gates, and evidence-based sign-off. Use kuro_get_team_roles to inspect the roster. Creating a task only queues it as PENDING_APPROVAL; it never renders or publishes.",
       },
     });
   }
@@ -127,6 +128,11 @@ export async function POST(request: Request): Promise<Response> {
               properties: { limit: { type: "integer", minimum: 1, maximum: 50, default: 20 } },
               additionalProperties: false,
             },
+          },
+          {
+            name: "kuro_get_team_roles",
+            description: "Read the KURO leadership roster and the delegated OmniSkill CEQO responsibilities and authority boundaries.",
+            inputSchema: { type: "object", properties: {}, additionalProperties: false },
           },
           {
             name: "kuro_create_task",
@@ -155,6 +161,8 @@ export async function POST(request: Request): Promise<Response> {
       let result: unknown;
       if (name === "kuro_list_tasks") {
         result = { tasks: await listTasks(args.limit) };
+      } else if (name === "kuro_get_team_roles") {
+        result = { roles: getKuroAgentRoles() };
       } else if (name === "kuro_create_task") {
         result = {
           task: await createTask(args),
