@@ -23,6 +23,9 @@ Treat it as the project-specific engineering quality and permission gate.
 - Specialists may read relevant project files and contribute ordinary code/docs/tests on the authorized feature branch within their assigned remit.
 - Attribute specialist findings in owner-facing reports by role name; all reports are relayed through the Project Director.
 - Blender skills are opt-in only: do not activate unless the user explicitly requests Blender work.
+- All added specialist roles inherit the same feature-branch project permissions and approval gates in the governance document; assign only work within each role's remit.
+- Parallelize independent tasks only after defining inputs, outputs, and acceptance criteria; dependent production stages must wait for approved upstream assets.
+- New role definitions and host skill references do not imply separately running autonomous agents, connected media runtimes, free generation, or GPU capacity.
 - The user's Android phone is the control plane; do not assume it is a heavy render host.
 
 ### Owner approval remains mandatory
