@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Validate KURO 2D production manifest
         run: |
-          python3 -m unittest -v tests/test_kuro_2d_orchestrator.py
+          python3 -m unittest discover -s tests -p 'test_kuro_2d_orchestrator.py' -v
           python3 visual-workers/kuro_2d_orchestrator.py --manifest production/trendkuro/short-01.json --report /tmp/kuro-manifest-report.json || test $? -eq 2
           python3 - <<'PY'
           import json
